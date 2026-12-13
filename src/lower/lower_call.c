@@ -122,6 +122,15 @@ void compile_call(L *l, AstNode *n) {
         emit_u32(l, argc);
         return;
     }
+    if (lower_name_is(l, callee->as.ident.name, "grant")) {
+        if (argc != 1) {
+            diag_l(l, "E0204", n->span, "`grant` expects one argument");
+            return;
+        }
+        compile_args(l, n);
+        emit_op(l, OP_GRANT);
+        return;
+    }
     if (lower_name_is(l, callee->as.ident.name, "str")) {
         if (argc != 1) {
             diag_l(l, "E0204", n->span, "`str` expects one argument");

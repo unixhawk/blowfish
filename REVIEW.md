@@ -71,8 +71,9 @@ locally.
   resolved at runtime by `(class, name)`.
 - Mark-and-sweep GC on the host: roots = globals + stack; threshold 1024, then
   `2 × live`. `BLOW_GC_TRACE=1` shows the cycles.
-- Gills v0 is the VM heap: every block records its size, peak and an optional
-  `BLOW_MAX_BYTES` limit. Regions, grants and pointers do not exist yet.
+- Gills tracks every VM heap block with its size, peak and an optional
+  `BLOW_MAX_BYTES` limit. Host grants add bounds-checked byte pointers with
+  permissions and generation checks; arithmetic, `slice` and `raw` are missing.
 
 ## Bytecode
 
@@ -126,13 +127,13 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    copying on assignment; v0 uses shared maps.
 2. **Enums with a base are `V_ENUM`**, not raw integers; `as u8` and the C
    layout are missing.
-3. **No threads/tasks/pointers/native**; `spawn`, `thread`, `raw`, `ref`,
-   `ptr`, `extern` have no execution yet.
-4. **Gills v0 only**: one size-tracked heap per VM; no regions, grants or
-   per-thread heaps yet.
+3. **No threads/tasks/native**; `spawn`, `thread`, `raw`, `ref`, `slice` and
+   pointer arithmetic have no execution yet. Host-grant byte pointers work.
+4. **Gills partial**: one size-tracked heap per VM, host grants with
+   read/write/offset and revocation between runs; no per-thread heaps yet.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v5** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v6** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or
@@ -156,8 +157,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Major remaining steps
 
-1. **Gills**: regions, grants, generation pointers, `slice`, `raw` on top of
-   the v0 accounting layer.
+1. **Gills**: host grants and byte pointers exist; next are arithmetic,
+   `slice`, `raw`, and per-thread heaps.
 2. **Tasks and threads**: `spawn`/`await`, `thread`, channels, `Shared`/`atom`.
 3. **Object model with value semantics** for classes.
 4. **`native c` + `extern`** and the runner profile without libc.

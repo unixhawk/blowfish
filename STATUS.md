@@ -47,15 +47,16 @@ the local machine.
 | 34 | Gills v0: size-tracked heap, peak, limit |
 | 35 | fixed-width integer range checks |
 | 36 | minimal C embedding API |
+| 37 | Gills v1: host grants + byte pointers |
 
 **Total: 85 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
-checks, Gills v0 heap accounting, small VM, managed layer. Still missing:
-Gills regions/grants, pointers/`raw`, layout, `native c`, value semantics,
-MCU profile, tasks and threads.
+checks, Gills heap accounting, host grants + byte pointers, small VM, managed
+layer. Still missing: pointer arithmetic, `slice`, `raw`, layout, `native c`,
+value semantics, MCU profile, tasks and threads.
 
 | Suite | Checks |
 |---|---|
@@ -137,6 +138,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   catchable `E0304`-style error;
 - C embedding API: `blow_vm_new`, `blow_run_source`, `blow_last_error`, each VM
   with its own Gills heap and optional byte limit;
+- host grants: `blow_grant` / `blow_revoke`, language access via
+  `grant("name")`, byte pointers with `read`, `write`, `offset`, permission and
+  bounds checks;
 - `&&` / `||` with short-circuit evaluation;
 - `try` / `catch` / `throw`, including unwinding across frames and cleanup
   on `return`, `break` and `continue`;
@@ -220,7 +224,7 @@ print("total:", total)
 ## What does not run yet
 
 - nested patterns in `match` (`Variant(Other(x))`);
-- pointers, `raw`, `native`;
+- pointer arithmetic, `slice`, `raw`, `native`;
 - tasks, threads;
 - cryptographic signatures and embedded profiles for `.neb`.
 
@@ -237,7 +241,7 @@ print("total:", total)
 
 1. Mutations through methods on container fields.
 2. Inlining on receivers with known type (`p.m()`).
-3. Gills: separate heaps, once threads and pointers come in.
+3. Gills: pointer arithmetic, `slice`, `raw`, then per-thread heaps.
 
 v0 note: enums with a base are still represented as `V_ENUM`, not as raw
 integers; the `as u8` conversion and the C layout will come with the
@@ -261,6 +265,20 @@ Gills v0:
 ```
 BLOW_MEM_TRACE=1 ./blow run file.x      # used/peak/blocks on exit
 BLOW_MAX_BYTES=65536 ./blow run file.x  # hard heap limit
+```
+
+From C:
+
+```c
+BlowfishGrant g = { "uart0", buf, sizeof(buf),
+                    BLOW_PERM_READ | BLOW_PERM_WRITE };
+blow_grant(vm, &g);
+```
+
+```neura
+val p = grant("uart0")
+p.write(65)
+p.offset(1).write(66)
 ```
 
 On the host:

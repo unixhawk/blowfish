@@ -13,7 +13,8 @@ typedef enum {
     V_STR,
     V_LIST,
     V_MAP,
-    V_ENUM
+    V_ENUM,
+    V_PTR
 } ValueKind;
 
 typedef struct List {
@@ -37,6 +38,11 @@ typedef struct Value {
         List    *list;
         struct Map *map;
         EnumVal *enumv;
+        struct {
+            uint32_t grant;
+            uint32_t offset;
+            uint32_t gen;
+        } ptr;
     } as;
 } Value;
 
@@ -72,6 +78,7 @@ Value value_str(const char *s, uint32_t len);
 Value value_list(List *list);
 Value value_map(Map *map);
 Value value_enum(EnumVal *enumv);
+Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen);
 
 void value_print(FILE *out, Value v);
 bool value_equal(Value a, Value b);

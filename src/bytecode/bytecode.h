@@ -66,6 +66,7 @@ typedef enum {
     OP_SHR,
     OP_BNOT,
     OP_RANGE,
+    OP_GRANT,
     OP_HALT
 } OpCode;
 
@@ -89,7 +90,10 @@ typedef enum {
     M_JOIN,
     M_REVERSE,
     M_FIRST,
-    M_LAST
+    M_LAST,
+    M_READ,
+    M_WRITE,
+    M_OFFSET
 } MethodId;
 
 typedef struct {

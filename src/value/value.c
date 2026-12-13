@@ -59,6 +59,15 @@ Value value_enum(EnumVal *enumv) {
     return v;
 }
 
+Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen) {
+    Value v = value_nil();
+    v.kind = V_PTR;
+    v.as.ptr.grant = grant;
+    v.as.ptr.offset = offset;
+    v.as.ptr.gen = gen;
+    return v;
+}
+
 const char *value_kind_name(ValueKind k) {
     switch (k) {
     case V_NIL: return "nil";
@@ -69,6 +78,7 @@ const char *value_kind_name(ValueKind k) {
     case V_LIST: return "list";
     case V_MAP: return "map";
     case V_ENUM: return "enum";
+    case V_PTR: return "pointer";
     }
     return "?";
 }
@@ -117,6 +127,9 @@ void value_print(FILE *out, Value v) {
         }
         fputc('}', out);
         break;
+    case V_PTR:
+        fprintf(out, "ptr<%u:%u>", v.as.ptr.grant, v.as.ptr.offset);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         fwrite(e->enum_text, 1, e->enum_len, out);
@@ -153,6 +166,10 @@ bool value_equal(Value a, Value b) {
         return a.as.list == b.as.list;
     case V_MAP:
         return a.as.map == b.as.map;
+    case V_PTR:
+        return a.as.ptr.grant == b.as.ptr.grant &&
+               a.as.ptr.offset == b.as.ptr.offset &&
+               a.as.ptr.gen == b.as.ptr.gen;
     case V_ENUM: {
         EnumVal *x = a.as.enumv;
         EnumVal *y = b.as.enumv;

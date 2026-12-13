@@ -17,12 +17,27 @@ typedef struct {
  * identity. Regions, grants and per-thread heaps build on top of this.
  */
 typedef struct {
+    const char *name;
+    uint32_t    name_len;
+    uint8_t    *base;
+    size_t      len;
+    uint32_t    perms;
+    uint32_t    gen;
+    bool        alive;
+} GillsGrant;
+
+typedef struct {
     GillsBlock *blocks;
     uint32_t    count;
     uint32_t    cap;
     size_t      used;
     size_t      peak;
     size_t      limit; /* 0 = unlimited */
+
+    GillsGrant *grants;
+    uint32_t    gcount;
+    uint32_t    gcap;
+    uint32_t    next_gen;
 } Gills;
 
 void  gills_init(Gills *g);
@@ -30,5 +45,10 @@ void  gills_free_all(Gills *g);
 void *gills_alloc(Gills *g, size_t size);
 void  gills_set_limit(Gills *g, size_t limit);
 void  gills_print_stats(Gills *g, const char *tag);
+
+uint32_t gills_grant(Gills *g, const char *name, uint32_t name_len,
+                     void *base, size_t len, uint32_t perms);
+int      gills_find_grant(Gills *g, const char *name, uint32_t name_len);
+bool     gills_revoke(Gills *g, const char *name, uint32_t name_len);
 
 #endif /* BLOW_GILLS_H */

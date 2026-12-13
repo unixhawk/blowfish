@@ -48,6 +48,20 @@ typedef struct {
     FILE  *out;       /* NULL = stdout */
 } BlowfishConfig;
 
+#define BLOW_PERM_READ   1u
+#define BLOW_PERM_WRITE  2u
+#define BLOW_PERM_DEVICE 4u
+
+typedef struct {
+    const char *name;
+    void       *base;
+    size_t      len;
+    uint32_t    perms;
+} BlowfishGrant;
+
+BlowfishStatus blow_grant(BlowfishVM *vm, const BlowfishGrant *grant);
+BlowfishStatus blow_revoke(BlowfishVM *vm, const char *name);
+
 BlowfishVM *blow_vm_new(const BlowfishConfig *cfg);
 void        blow_vm_free(BlowfishVM *vm);
 

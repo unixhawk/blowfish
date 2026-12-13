@@ -110,6 +110,13 @@ bool vm_run(VM *vm, FILE *out) {
             }
             break;
         }
+        case OP_GRANT: {
+            const char *err = NULL;
+            if (!vm_op_grant(vm, &err)) {
+                return vm_runtime_error(err);
+            }
+            break;
+        }
         case OP_RANGE: {
             uint32_t lo = vm_read_u32(c, &f->ip);
             uint32_t hi = vm_read_u32(c, &f->ip);

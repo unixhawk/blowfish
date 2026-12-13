@@ -92,6 +92,9 @@ static void add_value(StrBuf *b, Value v) {
         add(b, "}", 1);
         break;
     }
+    case V_PTR:
+        addf(b, "ptr<%u:%u>", v.as.ptr.grant, v.as.ptr.offset);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         add(b, e->enum_text, e->enum_len);

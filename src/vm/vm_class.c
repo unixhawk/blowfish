@@ -104,7 +104,8 @@ static int method_id_from_name(Program *p, uint32_t name_id) {
         "delete",      "keys",    "values",   "clear",
         "trim",        "upper",     "lower",    "contains",
         "starts_with", "ends_with", "split",    "index_of",
-        "join",        "reverse",   "first",    "last"};
+        "join",        "reverse",   "first",    "last",
+        "read",        "write",     "offset"};
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
         size_t m = strlen(names[i]);
         if (n == (uint32_t)m && memcmp(s, names[i], m) == 0) {

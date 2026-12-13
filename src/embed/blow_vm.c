@@ -1,4 +1,4 @@
-#include "blow.h"
+#include "embed_internal.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -6,16 +6,6 @@
 #include "cli_compile.h"
 #include "diag.h"
 #include "vm.h"
-
-struct BlowfishVM {
-    BlowfishConfig cfg;
-    BlowfishError  err;
-
-    char *code;
-    char *message;
-    char *hint;
-    char *chunk;
-};
 
 static void clear_error(BlowfishVM *vm) {
     free(vm->code);
@@ -74,9 +64,15 @@ void blow_vm_free(BlowfishVM *vm) {
     if (!vm) {
         return;
     }
+    for (size_t i = 0; i < vm->gcount; i++) {
+        free(vm->grants[i].name);
+    }
+    free(vm->grants);
     clear_error(vm);
     free(vm);
 }
+
+
 
 BlowfishStatus blow_run_source(BlowfishVM *vm, const char *src, size_t len,
                                const char *name) {
@@ -106,6 +102,11 @@ BlowfishStatus blow_run_source(BlowfishVM *vm, const char *src, size_t len,
     vm_init(&machine, &compiled.prog);
     if (vm->cfg.max_bytes) {
         gills_set_limit(&machine.gills, vm->cfg.max_bytes);
+    }
+    for (size_t i = 0; i < vm->gcount; i++) {
+        HostGrant *g = &vm->grants[i];
+        gills_grant(&machine.gills, g->name, (uint32_t)strlen(g->name),
+                    g->base, g->len, g->perms);
     }
     bool ok = vm_run(&machine, vm->cfg.out);
     vm_free(&machine);

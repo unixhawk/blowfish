@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void *xrealloc(void *p, size_t n) {
     void *q = realloc(p, n);
@@ -19,6 +20,50 @@ void gills_init(Gills *g) {
     g->used = 0;
     g->peak = 0;
     g->limit = 0;
+    g->grants = NULL;
+    g->gcount = 0;
+    g->gcap = 0;
+    g->next_gen = 1;
+}
+
+uint32_t gills_grant(Gills *g, const char *name, uint32_t name_len,
+                     void *base, size_t len, uint32_t perms) {
+    if (g->gcount == g->gcap) {
+        uint32_t cap = g->gcap ? g->gcap * 2 : 4;
+        g->grants =
+            (GillsGrant *)xrealloc(g->grants, cap * sizeof(GillsGrant));
+        g->gcap = cap;
+    }
+    GillsGrant *gr = &g->grants[g->gcount];
+    gr->name = name;
+    gr->name_len = name_len;
+    gr->base = (uint8_t *)base;
+    gr->len = len;
+    gr->perms = perms;
+    gr->gen = g->next_gen++;
+    gr->alive = true;
+    return g->gcount++;
+}
+
+int gills_find_grant(Gills *g, const char *name, uint32_t name_len) {
+    for (uint32_t i = 0; i < g->gcount; i++) {
+        GillsGrant *gr = &g->grants[i];
+        if (gr->alive && gr->name_len == name_len &&
+            memcmp(gr->name, name, name_len) == 0) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
+bool gills_revoke(Gills *g, const char *name, uint32_t name_len) {
+    int id = gills_find_grant(g, name, name_len);
+    if (id < 0) {
+        return false;
+    }
+    g->grants[id].alive = false;
+    g->grants[id].gen = g->next_gen++;
+    return true;
 }
 
 void gills_set_limit(Gills *g, size_t limit) { g->limit = limit; }
@@ -60,6 +105,7 @@ void gills_free_all(Gills *g) {
         free(g->blocks[i].ptr);
     }
     free(g->blocks);
+    free(g->grants);
     gills_init(g);
 }
 
