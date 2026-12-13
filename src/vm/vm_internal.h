@@ -7,6 +7,22 @@
 
 #include "vm.h"
 
+/* A suspended execution context (main or a task) kept visible to the GC. */
+typedef struct VMCtx {
+    Value   *stack;
+    uint32_t sp;
+    uint32_t scap;
+    Frame   *frames;
+    uint32_t fp;
+    uint32_t fcap;
+    Handler *handlers;
+    uint32_t hcount;
+    uint32_t hcap;
+    uint32_t steps;
+    Task    *self;
+    Task    *wait_for;
+} VMCtx;
+
 void     vm_push(VM *vm, Value v);
 void    *vm_alloc(VM *vm, size_t size);
 Value    vm_pop(VM *vm);
@@ -25,10 +41,14 @@ bool     vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
 bool     vm_op_spawn(VM *vm, uint32_t chunk, uint32_t argc,
                      const char **err);
 bool     vm_task_await(VM *vm, Task *t, Value *result, const char **err);
-void     vm_task_enqueue(VM *vm, Task *t);
+bool     vm_task_enqueue(VM *vm, Task *t);
 Task    *vm_task_next(VM *vm);
 bool     vm_task_yield(VM *vm);
 bool     vm_task_tick(VM *vm);
+void     vm_ctx_load(VM *vm, VMCtx *c);
+void     vm_task_save(VM *vm, Task *t);
+void     vm_task_release(VM *vm, Task *t);
+void     vm_task_start(VM *vm, Task *t);
 bool     vm_op_thread(VM *vm, uint32_t chunk, uint32_t argc,
                       const char **err);
 bool     vm_thread_join(VM *vm, Thread *t, Value *result, const char **err);

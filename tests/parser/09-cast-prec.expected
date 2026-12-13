@@ -1,0 +1,7 @@
+PROGRAM
+  FUNC f
+    BLOCK
+      VAL a
+        CAST u8
+          UNARY MINUS
+            INT 1

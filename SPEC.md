@@ -35,7 +35,6 @@ Goals, in order:
 ### 1.2 Non-scope (v0.1)
 
 - Inheritance between types, implicit vtables.
-- Garbage collector.
 - Asynchronous OS-level preemption. Task scheduling uses a deterministic
   instruction quantum; `thread` is opt-in and uses exclusively `Shared`,
   `atom`, and channels (§4.8).
@@ -202,7 +201,7 @@ runtime.
 | Field | Bytes | Meaning |
 |---|---|---|
 | magic | 4 | `BLOW` |
-| version | 2 | `11` |
+| version | 2 | `14` |
 | flags | 2 | `0` in v14 |
 | hash | 4 | FNV-1a over the body |
 | main_chunk | 4 | the index of the start chunk |
@@ -218,8 +217,8 @@ Constants accepted in v14: `nil`, `bool`, `int`, `float`, `string`.
 
 `blow build file.x [file.neb]` produces the file; `blow run file.neb`
 loads it without the lexer/parser. The byte sequence is deterministic for the same
-program. The 16-byte hash (BLAKE2s) and the signature remain for the embedded
-profiles.
+program. The current hash is FNV-1a 32-bit; a cryptographic hash (BLAKE2s) and
+a signature remain future work for the embedded profiles.
 
 ### 4.5 Determinism
 

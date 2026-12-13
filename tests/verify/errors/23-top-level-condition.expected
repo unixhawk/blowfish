@@ -1,0 +1,1 @@
+tests/verify/errors/23-top-level-condition.x:1:4: error[E0203]: `if` condition must be bool, got `int`

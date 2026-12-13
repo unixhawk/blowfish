@@ -1,0 +1,1 @@
+tests/parser/errors/08-pub-invalid.x:1:5: error[E0102]: `pub` applies only to functions, classes, enums and interfaces

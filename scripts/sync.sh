@@ -90,8 +90,16 @@ remote() {
 RSYNC_ARGS=(-az -e "$RSYNC_SHELL"
             --exclude '.git/'
             --exclude 'blow'
+            --exclude 'blow-*'
             --exclude '*.o'
             --exclude '*.neb'
+            --exclude '*.native.c'
+            --exclude '*.native.bridge.c'
+            --exclude '*.native.so'
+            --exclude 'TESTING.md'
+            --exclude '.env'
+            --exclude '.env.*'
+            --exclude '*.local.md'
             --exclude '__pycache__/')
 ((DRY)) && RSYNC_ARGS+=(-n)
 ((DELETE)) && RSYNC_ARGS+=(--delete)

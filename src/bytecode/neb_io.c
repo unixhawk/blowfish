@@ -77,12 +77,31 @@ bool neb_save(const char *path, NebBuf *b) {
     if (!b->ok) {
         return false;
     }
-    FILE *f = fopen(path, "wb");
+    size_t n = strlen(path) + 5;
+    char *tmp = (char *)malloc(n);
+    if (!tmp) {
+        return false;
+    }
+    snprintf(tmp, n, "%s.tmp", path);
+    FILE *f = fopen(tmp, "wb");
     if (!f) {
+        free(tmp);
         return false;
     }
     bool ok = fwrite(b->data, 1, b->len, f) == b->len;
-    fclose(f);
+    if (ok && fflush(f) != 0) {
+        ok = false;
+    }
+    if (fclose(f) != 0) {
+        ok = false;
+    }
+    if (ok && rename(tmp, path) != 0) {
+        ok = false;
+    }
+    if (!ok) {
+        remove(tmp);
+    }
+    free(tmp);
     return ok;
 }
 

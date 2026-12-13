@@ -108,3 +108,52 @@ void check_class_interfaces(V *v, AstNode *cls) {
         }
     }
 }
+
+void check_method_args(V *v, Sym *owner, AstNode *member, AstNode *call) {
+    if (!owner || owner->node == BLOW_NONE ||
+        owner->node >= v->ast->node_count) {
+        return;
+    }
+    AstNode *o = &v->ast->nodes[owner->node];
+    NodeId def = BLOW_NONE;
+    if (o->kind == N_CLASS) {
+        def = verify_find_class_method(v, o, member->as.member.name);
+    } else if (o->kind == N_INTERFACE) {
+        def = verify_find_iface_method(v, o, member->as.member.name);
+    }
+    if (def == BLOW_NONE || def >= v->ast->node_count) {
+        return;
+    }
+    AstNode *m = &v->ast->nodes[def];
+    IdRange params;
+    if (m->kind == N_FUNC) {
+        params = m->as.func.params;
+    } else if (m->kind == N_METHOD_SIG) {
+        params = m->as.method_sig.params;
+    } else {
+        return;
+    }
+    uint32_t given = call->as.call.args.count;
+    char nb[64];
+    name_at(v->ast, member->as.member.name, nb, sizeof(nb));
+    if (given != params.count) {
+        diag(v, "E0204", member->span,
+             "method `%s` expects %u argument(s), got %u", nb, params.count,
+             given);
+        return;
+    }
+    for (uint32_t i = 0; i < given; i++) {
+        NodeId pid = v->ast->extra[params.start + i];
+        NodeId aid = v->ast->extra[call->as.call.args.start + i];
+        AstNode *arg = &v->ast->nodes[aid];
+        Ty want = ty_from_type(v, v->ast->nodes[pid].as.param.type);
+        Ty got = infer_expr(v, arg->as.arg.value);
+        if (!ty_assignable(v, want, got)) {
+            char wb[64], gb[64];
+            ty_display(v, want, wb, sizeof(wb));
+            ty_display(v, got, gb, sizeof(gb));
+            diag(v, "E0203", arg->span,
+                 "argument %u: expected `%s`, got `%s`", i + 1, wb, gb);
+        }
+    }
+}

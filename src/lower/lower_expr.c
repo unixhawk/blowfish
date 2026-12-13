@@ -34,20 +34,19 @@ void compile_expr(L *l, NodeId id) {
     case N_INT: {
         uint32_t len = 0;
         const char *s = ast_str(l->ast, n->as.literal.text, &len);
+        int64_t v = 0; lower_int_literal(l, n->span, s, len, &v);
         emit_op(l, OP_CONST);
-        emit_u32(l, add_const(l, value_int(lower_int_literal(s, len))));
+        emit_u32(l, add_const(l, value_int(v)));
         break;
     }
     case N_FLOAT: {
-        uint32_t len = 0;
-        const char *s = ast_str(l->ast, n->as.literal.text, &len);
+        uint32_t len = 0; const char *s = ast_str(l->ast, n->as.literal.text, &len);
         emit_op(l, OP_CONST);
         emit_u32(l, add_const(l, value_float(lower_float_literal(s, len))));
         break;
     }
     case N_STRING: {
-        uint32_t len = 0;
-        const char *s = ast_str(l->ast, n->as.literal.text, &len);
+        uint32_t len = 0; const char *s = ast_str(l->ast, n->as.literal.text, &len);
         emit_op(l, OP_CONST);
         emit_u32(l, add_const(l, value_str(s, len)));
         break;
@@ -59,12 +58,12 @@ void compile_expr(L *l, NodeId id) {
         emit_op(l, OP_NIL);
         break;
     case N_IDENT: {
-        if (lower_emit_order(l, n)) break;
         Binding *b = l_lookup(l, n->as.ident.name);
         if (b) {
             if (!lower_emit_ident(l, b, n)) emit_get(l, b);
             break;
         }
+        if (lower_emit_order(l, n)) break;
         if (lower_function_value(l, n->as.ident.name)) break;
         char nb[64];
         lower_name_buf(l, n->as.ident.name, nb, sizeof(nb));
@@ -164,7 +163,8 @@ void compile_expr(L *l, NodeId id) {
         break;
     case N_MEMBER: {
         AstNode *obj = &l->ast->nodes[n->as.member.object];
-        if (obj->kind == N_IDENT) {
+        if (obj->kind == N_IDENT &&
+            !l_lookup(l, obj->as.ident.name)) {
             int ei = lower_enum_find(l, obj->as.ident.name);
             if (ei >= 0) {
                 EnumEntry *e = &l->enums[ei];

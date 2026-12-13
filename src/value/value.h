@@ -44,6 +44,7 @@ typedef struct SV SV;
 typedef struct Task Task;
 typedef struct Thread Thread;
 typedef struct Frame Frame;
+struct Handler;
 
 typedef struct List {
     struct Value *items;
@@ -138,6 +139,11 @@ struct Task {
     Frame   *frames;
     uint32_t fp;
     uint32_t fcap;
+
+    struct Handler *handlers;
+    uint32_t hcount;
+    uint32_t hcap;
+    uint32_t steps;
 };
 
 struct EnumVal {

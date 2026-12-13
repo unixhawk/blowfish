@@ -14,6 +14,12 @@ static bool extern_declared(V *v, AstNode *prog, StrId name) {
     return false;
 }
 
+static bool is_declaration(NodeKind kind) {
+    return kind == N_FUNC || kind == N_CLASS || kind == N_ENUM ||
+           kind == N_INTERFACE || kind == N_EXTERN || kind == N_VAL ||
+           kind == N_VAR || kind == N_CONST;
+}
+
 bool verify_program(Verifier *verifier, NodeId program) {
     V v;
     memset(&v, 0, sizeof(v));
@@ -48,10 +54,10 @@ bool verify_program(Verifier *verifier, NodeId program) {
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = v.ast->extra[prog->as.program.decls.start + i];
         AstNode *n = &v.ast->nodes[id];
-        if (n->kind == N_FUNC || n->kind == N_CLASS || n->kind == N_ENUM ||
-            n->kind == N_INTERFACE || n->kind == N_EXTERN ||
-            n->kind == N_VAL || n->kind == N_VAR || n->kind == N_CONST) {
+        if (is_declaration(n->kind)) {
             check_decl_body(&v, id);
+        } else {
+            check_stmt(&v, id);
         }
     }
 

@@ -15,6 +15,10 @@ bool vm_map_get(Map *m, Value key, Value *out) {
 void vm_map_set(VM *vm, Map *m, Value key, Value val) {
     for (uint32_t i = 0; i < m->count; i++) {
         if (value_equal(m->entries[i].key, key)) {
+            if (m->entries[i].hidden) {
+                /* Reserved VM marker (class tag); never user-writable. */
+                return;
+            }
             m->entries[i].val = val;
             return;
         }

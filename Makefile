@@ -63,18 +63,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/cli/cli_compile.c src/cli/build_cmd.c \
         src/cli/native_bridge.c src/cli/native_emit.c src/cli/native_cc.c \
         src/cli/native_load.c src/main.c
-HDRS := include/blow.h include/blow_mcu.h \
-        src/lexer/token.h src/lexer/lexer.h \
-        src/ast/ast.h src/ast/ast_kind.h \
-        src/ast/ast_payload.h src/ast/ast_payload_expr.h \
-        src/ast/ast_dump_internal.h \
-        src/diag/diag.h src/parser/parser.h src/parser/parser_internal.h \
-        src/verify/verify.h src/verify/verify_internal.h \
-        src/value/value.h src/gills/gills.h src/bytecode/bytecode.h \
-        src/bytecode/neb.h \
-        src/bytecode/neb_internal.h src/lower/lower.h \
-        src/vm/vm.h src/vm/vm_internal.h src/cli/cli_compile.h \
-        src/opt/opt.h src/opt/opt_internal.h
+HDRS := $(shell find include src -name '*.h' 2>/dev/null)
 BIN       := blow
 RUNNER    := blow-runner
 EMBED_BIN := blow-embed-test
@@ -140,15 +129,20 @@ $(MCU_BIN): $(MCU_SRCS) src/mcu/start.S include/blow_mcu.h \
 test: $(BIN) $(RUNNER) $(EMBED_BIN) $(MCU_BIN)
 	sh tests/run.sh
 
-test-asan:
+test-asan: $(MCU_BIN)
 	$(CC) $(CFLAGS) -fsanitize=address,undefined \
 	    -fno-omit-frame-pointer $(CPPFLAGS) -o $(BIN)-asan $(SRCS) -ldl -lm
 	$(CC) $(CFLAGS) -fsanitize=address,undefined \
 	    -fno-omit-frame-pointer -DBLOW_PROFILE_RUNNER $(CPPFLAGS) \
 	    -o $(RUNNER)-asan $(RUNNER_SRCS) -ldl -lm
-	BIN=./$(BIN)-asan RUNNER=./$(RUNNER)-asan sh tests/run.sh
+	$(CC) $(CFLAGS) -fsanitize=address,undefined \
+	    -fno-omit-frame-pointer $(CPPFLAGS) -o $(EMBED_BIN)-asan \
+	    $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c -ldl -lm
+	ASAN=1 BIN=./$(BIN)-asan RUNNER=./$(RUNNER)-asan \
+	    EMBED=./$(EMBED_BIN)-asan MCU=./$(MCU_BIN) sh tests/run.sh
 
 clean:
-	rm -f $(BIN) $(RUNNER) $(EMBED_BIN) $(MCU_BIN) $(BIN)-asan $(RUNNER)-asan
+	rm -f $(BIN) $(RUNNER) $(EMBED_BIN) $(MCU_BIN) $(BIN)-asan \
+	    $(RUNNER)-asan $(EMBED_BIN)-asan
 
 .PHONY: all test test-asan clean

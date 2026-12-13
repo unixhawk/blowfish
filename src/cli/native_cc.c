@@ -1,8 +1,11 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "native_cc.h"
@@ -39,6 +42,8 @@ static char *read_all(const char *path) {
     return buf;
 }
 
+/* BLOW_CC must be a compiler executable path: it is exec'd directly with a
+ * fixed argument vector, so it cannot carry flags, quoting or shell syntax. */
 bool cli_native_link(const char *so_path, const char *bridge,
                      char **log_out) {
     *log_out = NULL;
@@ -52,18 +57,42 @@ bool cli_native_link(const char *so_path, const char *bridge,
         fprintf(stderr, "blow: cannot create temporary file\n");
         return false;
     }
-    close(fd);
-    char cmd[1400];
-    int n = snprintf(cmd, sizeof(cmd),
-                     "'%s' -shared -fPIC -O2 -Wl,--no-undefined -o '%s' "
-                     "'%s' -lm > '%s' 2>&1", cc, so_path, bridge, tmp);
-    if (n < 0 || (size_t)n >= sizeof(cmd)) {
-        fprintf(stderr, "blow: native link command too long\n");
+    char *argv[] = {(char *)cc,          "-shared", "-fPIC",
+                    "-O2",               "-Wl,--no-undefined",
+                    "-o",                (char *)so_path,
+                    (char *)bridge,      "-lm",
+                    NULL};
+    pid_t pid = fork();
+    if (pid < 0) {
+        fprintf(stderr, "blow: cannot start compiler: %s\n", strerror(errno));
+        close(fd);
         unlink(tmp);
         return false;
     }
-    int st = system(cmd);
+    if (pid == 0) {
+        if (dup2(fd, STDOUT_FILENO) < 0 || dup2(fd, STDERR_FILENO) < 0) {
+            _exit(127);
+        }
+        if (fd != STDOUT_FILENO && fd != STDERR_FILENO) {
+            close(fd);
+        }
+        execvp(cc, argv);
+        {
+            const char *msg = "blow: cannot execute compiler\n";
+            ssize_t ignored = write(STDERR_FILENO, msg, strlen(msg));
+            (void)ignored;
+        }
+        _exit(127);
+    }
+    close(fd);
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) {
+            status = -1;
+            break;
+        }
+    }
     *log_out = read_all(tmp);
     unlink(tmp);
-    return st == 0;
+    return status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }

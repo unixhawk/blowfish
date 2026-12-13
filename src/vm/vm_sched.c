@@ -2,109 +2,99 @@
 
 #include "vm_internal.h"
 
-typedef struct {
-    Value   *stack;
-    uint32_t sp;
-    uint32_t scap;
-    Frame   *frames;
-    uint32_t fp;
-    uint32_t fcap;
-} Ctx;
-
-static void ctx_save(VM *vm, Ctx *c) {
+static void ctx_save(VM *vm, VMCtx *c) {
     c->stack = vm->stack;
     c->sp = vm->sp;
     c->scap = vm->scap;
     c->frames = vm->frames;
     c->fp = vm->fp;
     c->fcap = vm->fcap;
+    c->handlers = vm->handlers;
+    c->hcount = vm->hcount;
+    c->hcap = vm->hcap;
+    c->steps = vm->steps;
+    c->self = vm->current_task;
+    c->wait_for = NULL;
 }
 
-static void ctx_load(VM *vm, Ctx *c) {
+void vm_ctx_load(VM *vm, VMCtx *c) {
     vm->stack = c->stack;
     vm->sp = c->sp;
     vm->scap = c->scap;
     vm->frames = c->frames;
     vm->fp = c->fp;
     vm->fcap = c->fcap;
+    vm->handlers = c->handlers;
+    vm->hcount = c->hcount;
+    vm->hcap = c->hcap;
+    vm->steps = c->steps;
 }
 
-static void task_save(VM *vm, Task *t) {
-    t->stack = vm->stack;
-    t->sp = vm->sp;
-    t->scap = vm->scap;
-    t->frames = vm->frames;
-    t->fp = vm->fp;
-    t->fcap = vm->fcap;
-}
-
-static void task_release(VM *vm, Task *t) {
-    free(vm->stack);
-    free(vm->frames);
-    vm->stack = NULL;
-    vm->sp = 0;
-    vm->scap = 0;
-    vm->frames = NULL;
-    vm->fp = 0;
-    vm->fcap = 0;
-    t->stack = NULL;
-    t->frames = NULL;
-    t->sp = t->fp = 0;
-}
-
-static void task_start(VM *vm, Task *t) {
-    vm->stack = NULL;
-    vm->sp = 0;
-    vm->scap = 0;
-    vm->frames = NULL;
-    vm->fp = 0;
-    vm->fcap = 0;
-    for (uint32_t i = 0; i < t->argc; i++) {
-        vm_push(vm, t->args[i]);
+static void susp_push(VM *vm, VMCtx *c) {
+    if (vm->susp_count == vm->susp_cap) {
+        uint32_t cap = vm->susp_cap ? vm->susp_cap * 2 : 8;
+        VMCtx *p = (VMCtx *)realloc(vm->susp, cap * sizeof(VMCtx));
+        if (!p) {
+            abort();
+        }
+        vm->susp = p;
+        vm->susp_cap = cap;
     }
-    vm_call_stack(vm, t->chunk, t->argc);
-    t->started = true;
+    vm->susp[vm->susp_count++] = *c;
+}
+
+static void susp_pop(VM *vm, VMCtx *c) {
+    if (vm->susp_count > 0) {
+        *c = vm->susp[--vm->susp_count];
+    }
 }
 
 static bool task_step(VM *vm, Task *t, const char **err) {
     if (!t->started) {
-        task_start(vm, t);
+        vm_task_start(vm, t);
     } else {
-        Ctx c = {t->stack, t->sp, t->scap, t->frames, t->fp, t->fcap};
-        ctx_load(vm, &c);
+        VMCtx c = {t->stack, t->sp, t->scap, t->frames, t->fp, t->fcap,
+                   t->handlers, t->hcount, t->hcap, t->steps, t, NULL};
+        vm_ctx_load(vm, &c);
         t->stack = NULL;
         t->frames = NULL;
+        t->handlers = NULL;
     }
     vm->current_task = t;
     vm->yielded = false;
-    vm->steps = vm->quantum;
 
     Value r;
     if (!vm_exec(vm, 0, &r)) {
-        task_release(vm, t);
+        vm_task_release(vm, t);
         vm->current_task = NULL;
         *err = "task failed";
         return false;
     }
     if (vm->yielded) {
-        task_save(vm, t);
+        vm_task_save(vm, t);
         vm->current_task = NULL;
-        vm_task_enqueue(vm, t);
+        if (!vm_task_enqueue(vm, t)) {
+            vm_task_release(vm, t);
+            *err = "out of memory";
+            return false;
+        }
         return true;
     }
     t->done = true;
     t->result = r;
-    task_release(vm, t);
+    vm_task_release(vm, t);
     vm->current_task = NULL;
     return true;
 }
 
 bool vm_sched_await(VM *vm, Task *target, bool has_target, Value *out,
                     const char **err) {
-    Ctx caller;
+    VMCtx caller;
     ctx_save(vm, &caller);
+    caller.wait_for = has_target ? target : NULL;
     Task *caller_task = vm->current_task;
     Task *goal = has_target ? target : NULL;
+    susp_push(vm, &caller);
 
     for (;;) {
         if (has_target && target->done) {
@@ -112,7 +102,8 @@ bool vm_sched_await(VM *vm, Task *target, bool has_target, Value *out,
         }
         Task *t = vm_task_next(vm);
         if (!t) {
-            ctx_load(vm, &caller);
+            susp_pop(vm, &caller);
+            vm_ctx_load(vm, &caller);
             vm->current_task = caller_task;
             *err = "deadlock: no runnable task";
             return false;
@@ -121,7 +112,8 @@ bool vm_sched_await(VM *vm, Task *target, bool has_target, Value *out,
             goal = t;
         }
         if (!task_step(vm, t, err)) {
-            ctx_load(vm, &caller);
+            susp_pop(vm, &caller);
+            vm_ctx_load(vm, &caller);
             vm->current_task = caller_task;
             return false;
         }
@@ -130,8 +122,10 @@ bool vm_sched_await(VM *vm, Task *target, bool has_target, Value *out,
         }
     }
 
-    ctx_load(vm, &caller);
+    susp_pop(vm, &caller);
+    vm_ctx_load(vm, &caller);
     vm->current_task = caller_task;
+    vm->yielded = false;
     if (out) {
         *out = has_target ? target->result : value_nil();
     }
@@ -139,19 +133,22 @@ bool vm_sched_await(VM *vm, Task *target, bool has_target, Value *out,
 }
 
 bool vm_sched_yield_main(VM *vm) {
-    Ctx caller;
+    VMCtx caller;
     ctx_save(vm, &caller);
     Task *caller_task = vm->current_task;
+    susp_push(vm, &caller);
     Task *t = vm_task_next(vm);
     if (t) {
         const char *err = NULL;
         if (!task_step(vm, t, &err)) {
-            ctx_load(vm, &caller);
+            susp_pop(vm, &caller);
+            vm_ctx_load(vm, &caller);
             vm->current_task = caller_task;
             return vm_runtime_error(vm, err);
         }
     }
-    ctx_load(vm, &caller);
+    susp_pop(vm, &caller);
+    vm_ctx_load(vm, &caller);
     vm->current_task = caller_task;
     vm->yielded = false;
     return true;

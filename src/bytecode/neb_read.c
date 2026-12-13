@@ -4,9 +4,11 @@
 #include <string.h>
 
 #include "neb_internal.h"
+#include "neb_validate.h"
 
 #define NEB_VERSION 14u
 #define NEB_MAX_ITEMS (1u << 24)
+#define NEB_MAX_GLOBALS (1u << 20)
 
 static void set_err(char *err, size_t cap, const char *msg) {
     if (cap) {
@@ -24,13 +26,20 @@ static bool parse(Program *p, NebBuf *file, char *err, size_t errcap) {
     uint16_t version = neb_get_u16(&r);
     uint16_t flags = neb_get_u16(&r);
     uint32_t hash = neb_get_u32(&r);
-    if (!r.ok || version != NEB_VERSION || flags != 0) {
+    if (file->len < 12) {
+        set_err(err, errcap, "truncated .neb header");
+        return false;
+    }
+    if (neb_hash(file->data + 12, file->len - 12) != hash) {
+        set_err(err, errcap, "checksum mismatch");
+        return false;
+    }
+    if (version != NEB_VERSION) {
         set_err(err, errcap, "unsupported .neb version");
         return false;
     }
-    if (file->len < 12 ||
-        neb_hash(file->data + 12, file->len - 12) != hash) {
-        set_err(err, errcap, "checksum mismatch");
+    if (flags != 0) {
+        set_err(err, errcap, "unsupported .neb flags");
         return false;
     }
 
@@ -47,10 +56,12 @@ static bool parse(Program *p, NebBuf *file, char *err, size_t errcap) {
     uint32_t field_count = neb_get_u32(&r);
 
     bool bad = !r.ok || chunk_count == 0 ||
-               chunk_count > NEB_MAX_ITEMS ||
-               name_count > NEB_MAX_ITEMS ||
-               method_count > NEB_MAX_ITEMS ||
-               field_count > NEB_MAX_ITEMS || main_chunk >= chunk_count;
+               chunk_count > NEB_MAX_ITEMS || chunk_count > r.len / 16 ||
+               name_count > NEB_MAX_ITEMS || name_count > r.len / 4 ||
+               method_count > NEB_MAX_ITEMS || method_count > r.len / 16 ||
+               field_count > NEB_MAX_ITEMS || field_count > r.len / 8 ||
+               global_count > NEB_MAX_GLOBALS || global_count > r.len ||
+               main_chunk >= chunk_count;
     if (bad) {
         set_err(err, errcap, "invalid .neb header");
         return false;
@@ -65,6 +76,9 @@ static bool parse(Program *p, NebBuf *file, char *err, size_t errcap) {
               neb_read_fields(p, &r, field_count, err, errcap);
     if (ok && (!r.ok || r.pos != r.len)) {
         set_err(err, errcap, "truncated or trailing data");
+        ok = false;
+    }
+    if (ok && !neb_validate_program(p, err, errcap)) {
         ok = false;
     }
     return ok;

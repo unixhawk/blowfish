@@ -1,0 +1,1 @@
+tests/parser/errors/06-iface-stray.x:2:5: error[E0102]: expected method signature, found IDENT

@@ -130,3 +130,65 @@ void scan_returns(V *v, AstNode *fn, Ty *ret, bool *has, bool *conflict) {
         scan_block(v, fn->as.func.body, ret, has, conflict);
     }
 }
+
+static bool exits_with_value(V *v, NodeId id) {
+    if (id == BLOW_NONE || id >= v->ast->node_count) {
+        return false;
+    }
+    AstNode *n = &v->ast->nodes[id];
+    switch (n->kind) {
+    case N_RETURN:
+        return n->as.ret.has_value;
+    case N_THROW:
+        return true;
+    case N_BLOCK:
+        for (uint32_t i = 0; i < n->as.block.stmts.count; i++) {
+            if (exits_with_value(v,
+                                 v->ast->extra[n->as.block.stmts.start + i])) {
+                return true;
+            }
+        }
+        return false;
+    case N_IF:
+        return exits_with_value(v, n->as.if_.then_block) ||
+               (n->as.if_.has_else &&
+                exits_with_value(v, n->as.if_.else_stmt));
+    case N_WHILE:
+        return exits_with_value(v, n->as.while_.body);
+    case N_FOR:
+        return exits_with_value(v, n->as.for_.body);
+    case N_REPEAT:
+        return exits_with_value(v, n->as.repeat.body);
+    case N_MATCH:
+        for (uint32_t i = 0; i < n->as.match.arms.count; i++) {
+            NodeId aid = v->ast->extra[n->as.match.arms.start + i];
+            if (exits_with_value(v,
+                                 v->ast->nodes[aid].as.match_arm.body)) {
+                return true;
+            }
+        }
+        return false;
+    case N_TRY:
+        return exits_with_value(v, n->as.try_.body) ||
+               exits_with_value(v, n->as.try_.catch_body);
+    case N_RAW:
+        return exits_with_value(v, n->as.raw_.body);
+    default:
+        return false;
+    }
+}
+
+void check_func_exit(V *v, AstNode *fn) {
+    if (!fn->as.func.has_ret || fn->as.func.expr_body) {
+        return;
+    }
+    if (exits_with_value(v, fn->as.func.body)) {
+        return;
+    }
+    char nb[64], rb[64];
+    name_at(v->ast, fn->as.func.name, nb, sizeof(nb));
+    ty_display(v, ty_from_type(v, fn->as.func.ret), rb, sizeof(rb));
+    diag(v, "E0203", fn->span,
+         "function `%s` with declared return type `%s` needs a return value",
+         nb, rb);
+}

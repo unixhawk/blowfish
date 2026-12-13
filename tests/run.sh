@@ -1,195 +1,219 @@
 #!/bin/sh
-# Runs the lexer tests: each tests/lexer/*.x has an .expected file next to it.
+# Test driver for Blowfish. Every positive check requires exit status 0 and
+# the expected stdout. Negative checks require a non-zero status. Sanitizer
+# output is kept and a timeout is a failure, never a silent pass.
 set -eu
 
 BIN=${BIN:-./blow}
 RUNNER=${RUNNER:-./blow-runner}
+EMBED=${EMBED:-./blow-embed-test}
+MCU=${MCU:-./blow-mcu-test}
+TIMEOUT=${TIMEOUT:-60}
+MCU_TIMEOUT=${MCU_TIMEOUT:-20}
+ASAN=${ASAN:-0}
 fail=0
 
-for f in tests/lexer/*.x; do
-    base=${f%.x}
-    exp="$base.expected"
+if [ "$ASAN" = "1" ]; then
+    ASAN_OPTIONS=${ASAN_OPTIONS:-halt_on_error=1:detect_leaks=1}
+    export ASAN_OPTIONS
+fi
 
+# Runs a positive command. Keeps stdout in $1, stderr in $2. Returns 1 and
+# records a failure on non-zero/timeout.
+check_ok() {
+    ck_out=$1
+    ck_err=$2
+    ck_label=$3
+    shift 3
+    set +e
+    timeout "$TIMEOUT" "$@" >"$ck_out" 2>"$ck_err"
+    ck_status=$?
+    set -e
+    if [ "$ck_status" -eq 0 ]; then
+        return 0
+    fi
+    echo "FAIL    $ck_label (exit $ck_status)"
+    cat "$ck_err"
+    fail=1
+    return 1
+}
+
+# Runs a command expected to fail. A timeout is a failure, not a rejection.
+check_fail() {
+    ck_out=$1
+    ck_err=$2
+    ck_label=$3
+    shift 3
+    set +e
+    timeout "$TIMEOUT" "$@" >"$ck_out" 2>"$ck_err"
+    ck_status=$?
+    set -e
+    if [ "$ck_status" -eq 124 ]; then
+        echo "FAIL    $ck_label (timeout)"
+        fail=1
+        return 1
+    fi
+    if [ "$ck_status" -eq 0 ]; then
+        echo "FAIL    $ck_label (accepted)"
+        fail=1
+        return 1
+    fi
+    return 0
+}
+
+# Positive stdout comparison.
+check_out() {
+    ck_label=$1
+    ck_expected=$2
+    ck_actual=$3
+    if diff -u "$ck_expected" "$ck_actual" >/dev/null 2>&1; then
+        echo "ok      $ck_label"
+        return 0
+    fi
+    echo "FAIL    $ck_label"
+    diff -u "$ck_expected" "$ck_actual" || true
+    fail=1
+    return 0
+}
+
+for f in tests/lexer/*.x; do
+    [ -e "$f" ] || continue
+    exp="${f%.x}.expected"
     if [ ! -f "$exp" ]; then
         echo "MISSING $exp"
         fail=1
         continue
     fi
-
-    tmp=$(mktemp)
-    if ! "$BIN" lex "$f" >"$tmp" 2>/dev/null; then
-        echo "FAIL    $f (lexer error)"
-        cat "$tmp"
-        rm -f "$tmp"
-        fail=1
-        continue
+    out=$(mktemp)
+    err=$(mktemp)
+    if check_ok "$out" "$err" "$f" "$BIN" lex "$f"; then
+        check_out "$f" "$exp" "$out"
     fi
-
-    if diff -u "$exp" "$tmp" >/dev/null 2>&1; then
-        echo "ok      $f"
-    else
-        echo "FAIL    $f"
-        diff -u "$exp" "$tmp" || true
-        fail=1
-    fi
-    rm -f "$tmp"
+    rm -f "$out" "$err"
 done
 
 if [ -d tests/parser ]; then
     for f in tests/parser/*.x; do
         [ -e "$f" ] || continue
-        base=${f%.x}
-        exp="$base.expected"
-
+        exp="${f%.x}.expected"
         if [ ! -f "$exp" ]; then
             echo "MISSING $exp"
             fail=1
             continue
         fi
-
-        tmp=$(mktemp)
-        "$BIN" parse "$f" >"$tmp" 2>/dev/null || true
-
-        if diff -u "$exp" "$tmp" >/dev/null 2>&1; then
-            echo "ok      $f"
-        else
-            echo "FAIL    $f"
-            diff -u "$exp" "$tmp" || true
-            fail=1
+        out=$(mktemp)
+        err=$(mktemp)
+        if check_ok "$out" "$err" "$f" "$BIN" parse "$f"; then
+            check_out "$f" "$exp" "$out"
         fi
-        rm -f "$tmp"
+        rm -f "$out" "$err"
     done
 fi
 
 if [ -d tests/parser/errors ]; then
     for f in tests/parser/errors/*.x; do
         [ -e "$f" ] || continue
-        base=${f%.x}
-        exp="$base.expected"
-
+        exp="${f%.x}.expected"
         if [ ! -f "$exp" ]; then
             echo "MISSING $exp"
             fail=1
             continue
         fi
-
-        tmp=$(mktemp)
-        "$BIN" parse "$f" >/dev/null 2>"$tmp" || true
-
-        if diff -u "$exp" "$tmp" >/dev/null 2>&1; then
-            echo "ok      $f"
-        else
-            echo "FAIL    $f"
-            diff -u "$exp" "$tmp" || true
-            fail=1
+        out=$(mktemp)
+        err=$(mktemp)
+        if check_fail "$out" "$err" "$f" "$BIN" parse "$f"; then
+            check_out "$f" "$exp" "$err"
         fi
-        rm -f "$tmp"
+        rm -f "$out" "$err"
     done
 fi
 
-for d in tests/verify tests/verify/errors; do
-    [ -d "$d" ] || continue
-    for f in "$d"/*.x; do
-        [ -e "$f" ] || continue
-        base=${f%.x}
-        exp="$base.expected"
+for f in tests/verify/*.x; do
+    [ -e "$f" ] || continue
+    exp="${f%.x}.expected"
+    if [ ! -f "$exp" ]; then
+        echo "MISSING $exp"
+        fail=1
+        continue
+    fi
+    out=$(mktemp)
+    err=$(mktemp)
+    if check_ok "$out" "$err" "$f" "$BIN" check "$f"; then
+        check_out "$f" "$exp" "$err"
+    fi
+    rm -f "$out" "$err"
+done
 
+if [ -d tests/verify/errors ]; then
+    for f in tests/verify/errors/*.x; do
+        [ -e "$f" ] || continue
+        exp="${f%.x}.expected"
         if [ ! -f "$exp" ]; then
             echo "MISSING $exp"
             fail=1
             continue
         fi
-
-        tmp=$(mktemp)
-        "$BIN" check "$f" >/dev/null 2>"$tmp" || true
-
-        if diff -u "$exp" "$tmp" >/dev/null 2>&1; then
-            echo "ok      $f"
-        else
-            echo "FAIL    $f"
-            diff -u "$exp" "$tmp" || true
-            fail=1
+        out=$(mktemp)
+        err=$(mktemp)
+        if check_fail "$out" "$err" "$f" "$BIN" check "$f"; then
+            check_out "$f" "$exp" "$err"
         fi
-        rm -f "$tmp"
+        rm -f "$out" "$err"
     done
-done
+fi
 
 if [ -d tests/lang ]; then
     for f in tests/lang/*.x; do
         [ -e "$f" ] || continue
-        base=${f%.x}
-        exp="$base.expected"
-
+        exp="${f%.x}.expected"
         if [ ! -f "$exp" ]; then
             echo "MISSING $exp"
             fail=1
             continue
         fi
-
-        tmp=$(mktemp)
-        "$BIN" run "$f" >"$tmp" 2>/dev/null || true
-
-        if diff -u "$exp" "$tmp" >/dev/null 2>&1; then
-            echo "ok      $f"
-        else
-            echo "FAIL    $f"
-            diff -u "$exp" "$tmp" || true
-            fail=1
+        out=$(mktemp)
+        err=$(mktemp)
+        if check_ok "$out" "$err" "$f" "$BIN" run "$f"; then
+            check_out "$f" "$exp" "$out"
         fi
-        rm -f "$tmp"
+        rm -f "$out" "$err"
     done
 fi
 
 if [ -d tests/inline ]; then
     for f in tests/inline/*.x; do
         [ -e "$f" ] || continue
-        base=${f%.x}
-        exp="$base.expected"
-
+        exp="${f%.x}.expected"
         if [ ! -f "$exp" ]; then
             echo "MISSING $exp"
             fail=1
             continue
         fi
-
         d=$(mktemp -d)
-        neb="$d/a.neb"
-        out="$d/out"
-        srcout="$d/srcout"
-        trace="$d/trace"
-
-        if BLOW_INLINE_TRACE=1 "$BIN" build "$f" "$neb" >/dev/null 2>"$trace"; then
-            if grep -q "inlined " "$trace"; then
-                echo "ok      $f (inlining)"
-            else
-                echo "FAIL    $f (nothing inlined)"
-                fail=1
-            fi
-
-            "$BIN" run "$neb" >"$out" 2>/dev/null || true
-            "$BIN" run "$f" >"$srcout" 2>/dev/null || true
-
-            if diff -u "$exp" "$out" >/dev/null 2>&1; then
-                echo "ok      $f (.neb)"
-            else
-                echo "FAIL    $f (.neb)"
-                diff -u "$exp" "$out" || true
-                fail=1
-            fi
-
-            if diff -u "$srcout" "$out" >/dev/null 2>&1; then
+        if ! check_ok "$d/build" "$d/err" "$f (build)" \
+            env BLOW_INLINE_TRACE=1 "$BIN" build "$f" "$d/a.neb"; then
+            rm -f "$d"/*
+            rmdir "$d"
+            continue
+        fi
+        if grep -q "inlined " "$d/err"; then
+            echo "ok      $f (inlining)"
+        else
+            echo "FAIL    $f (nothing inlined)"
+            fail=1
+        fi
+        if check_ok "$d/out" "$d/err" "$f (.neb)" "$BIN" run "$d/a.neb"; then
+            check_out "$f (.neb)" "$exp" "$d/out"
+        fi
+        if check_ok "$d/srcout" "$d/err" "$f (source)" "$BIN" run "$f"; then
+            if diff -u "$d/srcout" "$d/out" >/dev/null 2>&1; then
                 echo "ok      $f (source == .neb)"
             else
                 echo "FAIL    $f (source != .neb)"
                 fail=1
             fi
-        else
-            echo "FAIL    $f (build)"
-            cat "$trace"
-            fail=1
         fi
-
-        rm -f "$neb" "$out" "$srcout" "$trace"
+        rm -f "$d"/*
         rmdir "$d"
     done
 fi
@@ -197,54 +221,38 @@ fi
 if [ -d tests/opt ]; then
     for f in tests/opt/*.x; do
         [ -e "$f" ] || continue
-        base=${f%.x}
-        exp="$base.expected"
-
+        exp="${f%.x}.expected"
         if [ ! -f "$exp" ]; then
             echo "MISSING $exp"
             fail=1
             continue
         fi
-
         d=$(mktemp -d)
-        neb="$d/a.neb"
-        out="$d/out"
-        srcout="$d/srcout"
-        trace="$d/trace"
-
-        if BLOW_OPT_TRACE=1 "$BIN" build "$f" "$neb" >/dev/null 2>"$trace"; then
-            if grep -Eq "folded=[1-9]|propagated=[1-9]|removed=[1-9]|threaded=[1-9]" "$trace"; then
-                echo "ok      $f (convolutions)"
-            else
-                echo "FAIL    $f (nothing optimized)"
-                cat "$trace"
-                fail=1
-            fi
-
-            "$BIN" run "$neb" >"$out" 2>/dev/null || true
-            "$BIN" run "$f" >"$srcout" 2>/dev/null || true
-
-            if diff -u "$exp" "$out" >/dev/null 2>&1; then
-                echo "ok      $f (.neb)"
-            else
-                echo "FAIL    $f (.neb)"
-                diff -u "$exp" "$out" || true
-                fail=1
-            fi
-
-            if diff -u "$srcout" "$out" >/dev/null 2>&1; then
+        if ! check_ok "$d/build" "$d/err" "$f (build)" \
+            env BLOW_OPT_TRACE=1 "$BIN" build "$f" "$d/a.neb"; then
+            rm -f "$d"/*
+            rmdir "$d"
+            continue
+        fi
+        if grep -Eq "folded=[1-9]|propagated=[1-9]|removed=[1-9]|threaded=[1-9]" "$d/err"; then
+            echo "ok      $f (convolutions)"
+        else
+            echo "FAIL    $f (nothing optimized)"
+            cat "$d/err"
+            fail=1
+        fi
+        if check_ok "$d/out" "$d/err" "$f (.neb)" "$BIN" run "$d/a.neb"; then
+            check_out "$f (.neb)" "$exp" "$d/out"
+        fi
+        if check_ok "$d/srcout" "$d/err" "$f (source)" "$BIN" run "$f"; then
+            if diff -u "$d/srcout" "$d/out" >/dev/null 2>&1; then
                 echo "ok      $f (source == .neb)"
             else
                 echo "FAIL    $f (source != .neb)"
                 fail=1
             fi
-        else
-            echo "FAIL    $f (build)"
-            cat "$trace"
-            fail=1
         fi
-
-        rm -f "$neb" "$out" "$srcout" "$trace"
+        rm -f "$d"/*
         rmdir "$d"
     done
 fi
@@ -252,66 +260,43 @@ fi
 if [ -d tests/neb ]; then
     for f in tests/neb/*.x; do
         [ -e "$f" ] || continue
-        base=${f%.x}
-        exp="$base.expected"
-
+        exp="${f%.x}.expected"
         if [ ! -f "$exp" ]; then
             echo "MISSING $exp"
             fail=1
             continue
         fi
-
         d=$(mktemp -d)
-        a="$d/a.neb"
-        b="$d/b.neb"
-        out="$d/out"
-        out2="$d/out2"
-        errf="$d/err"
-
-        if ! "$BIN" build "$f" "$a" >/dev/null 2>"$errf"; then
-            echo "FAIL    $f (build)"
-            cat "$errf"
-            fail=1
-        else
-            "$BIN" run "$a" >"$out" 2>/dev/null || true
-            if diff -u "$exp" "$out" >/dev/null 2>&1; then
-                echo "ok      $f (.neb)"
-            else
-                echo "FAIL    $f (.neb)"
-                diff -u "$exp" "$out" || true
-                fail=1
-            fi
-
-            if "$BIN" build "$f" "$b" >/dev/null 2>&1 && cmp -s "$a" "$b"; then
-                echo "ok      $f (deterministic)"
-            else
-                echo "FAIL    $f (nondeterministic)"
-                fail=1
-            fi
-
-            if [ -x "$RUNNER" ]; then
-                "$RUNNER" run "$a" >"$out2" 2>/dev/null || true
-                if diff -u "$exp" "$out2" >/dev/null 2>&1; then
-                    echo "ok      $f (runner)"
-                else
-                    echo "FAIL    $f (runner)"
-                    diff -u "$exp" "$out2" || true
-                    fail=1
-                fi
-
-                if "$RUNNER" run "$f" >/dev/null 2>"$errf"; then
-                    echo "FAIL    $f (runner accepted source)"
-                    fail=1
-                else
-                    echo "ok      $f (runner rejects source)"
-                fi
-            else
-                echo "MISSING $RUNNER"
-                fail=1
-            fi
+        if ! check_ok "$d/build" "$d/err" "$f (build)" \
+            "$BIN" build "$f" "$d/a.neb"; then
+            rm -f "$d"/*
+            rmdir "$d"
+            continue
         fi
-
-        rm -f "$a" "$b" "$out" "$out2" "$errf"
+        if check_ok "$d/out" "$d/err" "$f (.neb)" "$BIN" run "$d/a.neb"; then
+            check_out "$f (.neb)" "$exp" "$d/out"
+        fi
+        if check_ok "$d/build2" "$d/err" "$f (rebuild)" \
+            "$BIN" build "$f" "$d/b.neb" && cmp -s "$d/a.neb" "$d/b.neb"; then
+            echo "ok      $f (deterministic)"
+        else
+            echo "FAIL    $f (nondeterministic)"
+            fail=1
+        fi
+        if [ -x "$RUNNER" ]; then
+            if check_ok "$d/out2" "$d/err" "$f (runner)" \
+                "$RUNNER" run "$d/a.neb"; then
+                check_out "$f (runner)" "$exp" "$d/out2"
+            fi
+            if check_fail "$d/discard" "$d/err" "$f (runner source)" \
+                "$RUNNER" run "$f"; then
+                echo "ok      $f (runner rejects source)"
+            fi
+        else
+            echo "MISSING $RUNNER"
+            fail=1
+        fi
+        rm -f "$d"/*
         rmdir "$d"
     done
 fi
@@ -319,16 +304,15 @@ fi
 if [ -d tests/native ]; then
     for f in tests/native/*.x; do
         [ -e "$f" ] || continue
-        base=${f%.x}
-        exp="$base.expected"
-        d=$(mktemp -d)
+        exp="${f%.x}.expected"
         if [ ! -f "$exp" ]; then
             echo "MISSING $exp"
             fail=1
-            rmdir "$d"
             continue
         fi
-        if "$BIN" build --link "$f" "$d/a.neb" >/dev/null 2>"$d/err" &&
+        d=$(mktemp -d)
+        if check_ok "$d/build" "$d/err" "$f (native c)" \
+            "$BIN" build --link "$f" "$d/a.neb" &&
            [ -f "$d/a.native.c" ] &&
            [ -f "$d/a.native.so" ] &&
            grep -q 'BLOW_NATIVE_MARKER' "$d/a.native.c"; then
@@ -338,29 +322,20 @@ if [ -d tests/native ]; then
             cat "$d/err"
             fail=1
         fi
-        "$BIN" run "$d/a.neb" >"$d/out" 2>/dev/null || true
-        if diff -u "$exp" "$d/out" >/dev/null 2>&1; then
-            echo "ok      $f (native run)"
-        else
-            echo "FAIL    $f (native run)"
-            diff -u "$exp" "$d/out" || true
-            fail=1
+        if check_ok "$d/out" "$d/err" "$f (native run)" \
+            "$BIN" run "$d/a.neb"; then
+            check_out "$f (native run)" "$exp" "$d/out"
         fi
         if [ -x "$RUNNER" ]; then
-            "$RUNNER" run "$d/a.neb" >"$d/out2" 2>/dev/null || true
-            if diff -u "$exp" "$d/out2" >/dev/null 2>&1; then
-                echo "ok      $f (native runner)"
-            else
-                echo "FAIL    $f (native runner)"
-                diff -u "$exp" "$d/out2" || true
-                fail=1
+            if check_ok "$d/out2" "$d/err" "$f (native runner)" \
+                "$RUNNER" run "$d/a.neb"; then
+                check_out "$f (native runner)" "$exp" "$d/out2"
             fi
         else
             echo "MISSING $RUNNER"
             fail=1
         fi
-        rm -f "$d/a.neb" "$d/a.native.c" "$d/a.native.bridge.c" \
-              "$d/a.native.so" "$d/out" "$d/out2" "$d/err"
+        rm -f "$d"/*
         rmdir "$d"
     done
 fi
@@ -371,90 +346,93 @@ if [ -d tests/native/fail ]; then
         d=$(mktemp -d)
         code=$(basename "$f" .x)
         code=${code#*-}
-        if "$BIN" build --link "$f" "$d/a.neb" >/dev/null 2>"$d/err"; then
-            echo "FAIL    $f (native link accepted)"
-            fail=1
-        elif grep -q "\[$code\]" "$d/err"; then
-            echo "ok      $f (native link rejected: $code)"
-        else
-            echo "FAIL    $f (missing $code)"
-            cat "$d/err"
-            fail=1
+        if check_fail "$d/out" "$d/err" "$f (native link)" \
+            "$BIN" build --link "$f" "$d/a.neb"; then
+            if grep -q "\[$code\]" "$d/err"; then
+                echo "ok      $f (native link rejected: $code)"
+            else
+                echo "FAIL    $f (missing $code)"
+                cat "$d/err"
+                fail=1
+            fi
         fi
-        rm -f "$d/a.neb" "$d/a.native.c" "$d/a.native.bridge.c" \
-              "$d/a.native.so" "$d/err"
+        rm -f "$d"/*
         rmdir "$d"
     done
 fi
 
-if [ -x ./blow-mcu-test ]; then
+if [ -x "$MCU" ]; then
     f=tests/mcu/01-core.x
     d=$(mktemp -d)
-    if "$BIN" build "$f" "$d/a.neb" >/dev/null 2>&1; then
-        timeout 20 ./blow-mcu-test "$d/a.neb" >"$d/out" 2>/dev/null || true
-        if diff -u tests/mcu/01-core.expected "$d/out" >/dev/null 2>&1; then
-            echo "ok      $f (mcu profile)"
+    if check_ok "$d/build" "$d/err" "$f (mcu build)" \
+        "$BIN" build "$f" "$d/a.neb"; then
+        set +e
+        timeout "$MCU_TIMEOUT" "$MCU" "$d/a.neb" >"$d/out" 2>"$d/err"
+        status=$?
+        set -e
+        if [ "$status" -eq 0 ]; then
+            check_out "$f (mcu profile)" tests/mcu/01-core.expected "$d/out"
         else
-            echo "FAIL    $f (mcu profile)"
-            diff -u tests/mcu/01-core.expected "$d/out" || true
+            echo "FAIL    $f (mcu profile exit $status)"
+            cat "$d/err"
             fail=1
         fi
-    else
-        echo "FAIL    $f (mcu build)"
-        fail=1
     fi
-    rm -f "$d/a.neb" "$d/out"
+    rm -f "$d"/*
     rmdir "$d"
+else
+    echo "MISSING $MCU"
+    fail=1
 fi
 
-if [ -x ./blow-mcu-test ] && [ -d tests/mcu/fail ]; then
+if [ -x "$MCU" ] && [ -d tests/mcu/fail ]; then
     for f in tests/mcu/fail/*.x; do
         [ -e "$f" ] || continue
         d=$(mktemp -d)
-        if "$BIN" build "$f" "$d/a.neb" >/dev/null 2>&1; then
-            if timeout 20 ./blow-mcu-test "$d/a.neb" >/dev/null 2>"$d/err"; then
+        if check_ok "$d/build" "$d/err" "$f (mcu build)" \
+            "$BIN" build "$f" "$d/a.neb"; then
+            set +e
+            timeout "$MCU_TIMEOUT" "$MCU" "$d/a.neb" >"$d/out" 2>"$d/err"
+            status=$?
+            set -e
+            if [ "$status" -eq 0 ]; then
                 echo "FAIL    $f (mcu accepted)"
+                fail=1
+            elif [ "$status" -eq 124 ]; then
+                echo "FAIL    $f (mcu timeout)"
                 fail=1
             else
                 echo "ok      $f (mcu rejected)"
             fi
-        else
-            echo "FAIL    $f (mcu build)"
-            fail=1
         fi
-        rm -f "$d/a.neb" "$d/err"
+        rm -f "$d"/*
         rmdir "$d"
     done
 fi
 
-if [ -x ./blow-embed-test ]; then
+if [ -x "$EMBED" ]; then
     tmp=$(mktemp)
-    ./blow-embed-test >"$tmp" 2>/dev/null || true
-    if diff -u tests/embed/01-host.expected "$tmp" >/dev/null 2>&1; then
-        echo "ok      tests/embed/01-host.c"
-    else
-        echo "FAIL    tests/embed/01-host.c"
-        diff -u tests/embed/01-host.expected "$tmp" || true
-        fail=1
+    err=$(mktemp)
+    if check_ok "$tmp" "$err" "tests/embed/01-host.c" "$EMBED"; then
+        check_out "tests/embed/01-host.c" tests/embed/01-host.expected "$tmp"
     fi
-    rm -f "$tmp"
+    rm -f "$tmp" "$err"
 else
-    echo "MISSING ./blow-embed-test"
+    echo "MISSING $EMBED"
     fail=1
 fi
 
 tmp=$(mktemp)
-if BLOW_MEM_TRACE=1 "$BIN" run tests/lang/09-gc.x >/dev/null 2>"$tmp"; then
-    if grep -q '\[gills\] exit used=' "$tmp"; then
+err=$(mktemp)
+if check_ok "$tmp" "$err" "gills memory trace" \
+    env BLOW_MEM_TRACE=1 "$BIN" run tests/lang/09-gc.x; then
+    if grep -q '\[gills\] exit used=' "$err"; then
         echo "ok      gills memory trace"
     else
         echo "FAIL    gills memory trace"
         fail=1
     fi
-else
-    echo "FAIL    gills memory trace (run)"
-    fail=1
 fi
-rm -f "$tmp"
+rm -f "$tmp" "$err"
 
 exit $fail

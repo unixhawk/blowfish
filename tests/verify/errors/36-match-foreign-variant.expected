@@ -1,0 +1,1 @@
+tests/verify/errors/36-match-foreign-variant.x:11:9: error[E0206]: pattern `Y` is a variant of enum `B`, not `A`

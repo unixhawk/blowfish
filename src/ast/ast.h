@@ -98,6 +98,11 @@ typedef struct {
     size_t   str_count;
     size_t   str_cap;
 
+    /* Buffers that back decoded string literals; freed with the arena. */
+    char   **owned;
+    size_t   owned_count;
+    size_t   owned_cap;
+
     const char *chunk;
 } Ast;
 
@@ -111,6 +116,9 @@ AstNode *ast_node_mut(Ast *ast, NodeId id);
 /* Interns strings: same content → same id. */
 StrId       ast_str_add(Ast *ast, const char *s, uint32_t len);
 const char *ast_str(const Ast *ast, StrId id, uint32_t *len);
+
+/* Decodes string-literal escapes into AST-owned bytes, then interns. */
+StrId ast_str_decode(Ast *ast, const char *s, uint32_t len);
 
 uint32_t ast_extra_begin(Ast *ast);
 void     ast_extra_push(Ast *ast, uint32_t value);

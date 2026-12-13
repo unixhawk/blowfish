@@ -29,6 +29,9 @@ bool opt_is_bin(uint8_t op) {
 bool opt_fold_unary(OpCode op, Value a, Value *out) {
     if (op == OP_NEG) {
         if (a.kind == V_INT) {
+            if (a.as.i == INT64_MIN) {
+                return false;
+            }
             *out = value_int(-a.as.i);
             return true;
         }
@@ -68,16 +71,26 @@ bool opt_fold_binary(Program *p, OpCode op, Value a, Value b, Value *out) {
     }
     if (a.kind == V_INT) {
         int64_t x = a.as.i, y = b.as.i;
+        int64_t r = 0;
         switch (op) {
-        case OP_ADD: *out = value_int(x + y); return true;
-        case OP_SUB: *out = value_int(x - y); return true;
-        case OP_MUL: *out = value_int(x * y); return true;
+        case OP_ADD:
+            if (__builtin_add_overflow(x, y, &r)) return false;
+            *out = value_int(r);
+            return true;
+        case OP_SUB:
+            if (__builtin_sub_overflow(x, y, &r)) return false;
+            *out = value_int(r);
+            return true;
+        case OP_MUL:
+            if (__builtin_mul_overflow(x, y, &r)) return false;
+            *out = value_int(r);
+            return true;
         case OP_DIV:
-            if (y == 0) return false;
+            if (y == 0 || (x == INT64_MIN && y == -1)) return false;
             *out = value_int(x / y);
             return true;
         case OP_MOD:
-            if (y == 0) return false;
+            if (y == 0 || (x == INT64_MIN && y == -1)) return false;
             *out = value_int(x % y);
             return true;
         case OP_LT: *out = value_bool(x < y); return true;

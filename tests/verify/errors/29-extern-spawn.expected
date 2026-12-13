@@ -1,0 +1,1 @@
+tests/verify/errors/29-extern-spawn.x:4:19: error[E0216]: extern function `host_add` cannot be used as a task

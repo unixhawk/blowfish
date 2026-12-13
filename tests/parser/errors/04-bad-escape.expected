@@ -1,0 +1,1 @@
+tests/parser/errors/04-bad-escape.x:2:13: error[E0001]: invalid escape sequence

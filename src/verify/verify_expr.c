@@ -42,50 +42,6 @@ static void check_call_arg_types(V *v, AstNode *call, Sym *sym) {
     }
 }
 
-static void check_class_args(V *v, AstNode *call, Sym *sym) {
-    if (sym->node == BLOW_NONE || sym->node >= v->ast->node_count) return;
-    AstNode *cls = &v->ast->nodes[sym->node];
-    if (cls->kind != N_CLASS) return;
-    uint32_t given = call->as.call.args.count;
-    if (given > cls->as.class_.fields.count) {
-        diag(v, "E0204", call->span,
-             "constructor takes at most %u argument(s), got %u",
-             cls->as.class_.fields.count, given);
-        return;
-    }
-    for (uint32_t i = 0; i < given; i++) {
-        NodeId aid = v->ast->extra[call->as.call.args.start + i];
-        AstNode *arg = &v->ast->nodes[aid];
-        if (!arg->as.arg.has_name) {
-            continue;
-        }
-        NodeId found = BLOW_NONE;
-        for (uint32_t k = 0; k < cls->as.class_.fields.count; k++) {
-            NodeId fid = v->ast->extra[cls->as.class_.fields.start + k];
-            if (v->ast->nodes[fid].as.field.name == arg->as.arg.name) {
-                found = fid;
-                break;
-            }
-        }
-        char nb[64];
-        name_at(v->ast, arg->as.arg.name, nb, sizeof(nb));
-        if (found == BLOW_NONE) {
-            diag(v, "E0208", arg->span, "class has no field `%s`", nb);
-            continue;
-        }
-        AstNode *f = &v->ast->nodes[found];
-        Ty want = ty_from_type(v, f->as.field.type);
-        Ty got = infer_expr(v, arg->as.arg.value);
-        if (!ty_assignable(v, want, got)) {
-            char wb[64], gb[64];
-            ty_display(v, want, wb, sizeof(wb));
-            ty_display(v, got, gb, sizeof(gb));
-            diag(v, "E0203", arg->span,
-                 "field `%s`: expected `%s`, got `%s`", nb, wb, gb);
-        }
-    }
-}
-
 void check_expr(V *v, NodeId id) {
     if (id == BLOW_NONE || id >= v->ast->node_count) {
         return;
@@ -97,10 +53,14 @@ void check_expr(V *v, NodeId id) {
         check_func_body(v, n);
         break;
     case N_IDENT: {
-        if (!scope_find(v->scope, n->as.ident.name)) {
-            char nb[64];
-            name_at(v->ast, n->as.ident.name, nb, sizeof(nb));
+        Sym *s = scope_find(v->scope, n->as.ident.name);
+        char nb[64];
+        name_at(v->ast, n->as.ident.name, nb, sizeof(nb));
+        if (!s) {
             diag(v, "E0201", n->span, "undefined name `%s`", nb);
+        } else if (s->kind == SYM_EXTERN) {
+            diag(v, "E0216", n->span,
+                 "extern function `%s` cannot be used as a value", nb);
         }
         break;
     }
@@ -123,12 +83,12 @@ void check_expr(V *v, NodeId id) {
                 check_call_arg_types(v, n, sym);
             } else if (sym->kind == SYM_CLASS) {
                 check_class_args(v, n, sym);
-            } else if (sym->kind != SYM_VAR) {
+            } else if (sym->kind != SYM_VAR && sym->kind != SYM_CONST) {
                 diag(v, "E0216", c->span, "`%s` is not callable", nb);
             }
         } else if (c->kind == N_MEMBER) {
             check_expr(v, c->as.member.object);
-            check_member_call(v, c);
+            check_member_call(v, n, c);
         } else {
             check_expr(v, callee);
         }
@@ -143,9 +103,28 @@ void check_expr(V *v, NodeId id) {
         check_expr(v, n->as.index.object);
         check_expr(v, n->as.index.index);
         break;
-    case N_UNARY:
+    case N_UNARY: {
+        TokenKind op = (TokenKind)n->as.unary.op;
+        if ((op == TK_KW_SPAWN || op == TK_KW_THREAD) &&
+            n->as.unary.operand != BLOW_NONE &&
+            n->as.unary.operand < v->ast->node_count) {
+            AstNode *call = &v->ast->nodes[n->as.unary.operand];
+            if (call->kind == N_CALL) {
+                AstNode *cal = &v->ast->nodes[call->as.call.callee];
+                Sym *s = cal->kind == N_IDENT
+                             ? scope_find(v->scope, cal->as.ident.name)
+                             : NULL;
+                if (s && s->kind == SYM_EXTERN) {
+                    char nb[64];
+                    name_at(v->ast, cal->as.ident.name, nb, sizeof(nb));
+                    diag(v, "E0216", cal->span,
+                         "extern function `%s` cannot be used as a task", nb);
+                }
+            }
+        }
         check_expr(v, n->as.unary.operand);
         break;
+    }
     case N_BINARY: {
         TokenKind op = (TokenKind)n->as.binary.op;
         check_expr(v, n->as.binary.lhs);

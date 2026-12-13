@@ -90,6 +90,14 @@ void check_stmt(V *v, NodeId id) {
                          gb);
                 }
             }
+        } else if (v->current_ret != BLOW_NONE) {
+            Ty want = ty_from_type(v, v->current_ret);
+            if (!ty_assignable(v, want, (Ty){TY_NIL, NULL})) {
+                char wb[64];
+                ty_display(v, want, wb, sizeof(wb));
+                diag(v, "E0203", n->span,
+                     "return type mismatch: expected `%s`, got `nil`", wb);
+            }
         }
         break;
     case N_IF:
@@ -140,6 +148,8 @@ void check_stmt(V *v, NodeId id) {
     case N_WAIT:
         check_expr(v, n->as.wait.cond);
         check_condition(v, n->as.wait.cond, "wait until");
+        diag(v, "E0400", n->span,
+             "`wait until` is not supported by bytecode v0");
         break;
     case N_RAW:
         check_block(v, n->as.raw_.body);

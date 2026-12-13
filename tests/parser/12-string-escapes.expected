@@ -1,0 +1,8 @@
+PROGRAM
+  VAL s
+    STRING "A	B\CA"
+  VAL m
+    MAP
+      ENTRY
+        STRING "a	b"
+        INT 1

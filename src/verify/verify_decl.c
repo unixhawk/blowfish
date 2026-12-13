@@ -5,10 +5,10 @@
 void check_func_body(V *v, AstNode *n) {
     Scope scope;
     scope_push(v, &scope);
-    StrId self_id = ast_str_add(v->ast, "self", 4);
-    Sym *self = declare(v, self_id, SYM_VAR, -1, n->span);
-    self->is_mutable = true;
     if (v->current_class != BLOW_NONE) {
+        StrId self_id = ast_str_add(v->ast, "self", 4);
+        Sym *self = declare(v, self_id, SYM_VAR, -1, n->span);
+        self->is_mutable = true;
         self->has_inferred = true;
         self->inferred_kind = TY_CLASS;
         self->inferred_name = v->current_class;
@@ -38,6 +38,7 @@ void check_func_body(V *v, AstNode *n) {
         }
     }
 
+    check_func_exit(v, n);
     v->current_ret = saved_ret;
     scope_pop(v, &scope);
 }
@@ -49,15 +50,13 @@ void check_decl_body(V *v, NodeId id) {
     case N_VAL:
     case N_VAR:
     case N_CONST:
-        if (n->as.var.has_type) {
-            check_type(v, n->as.var.type);
-        }
-        check_expr(v, n->as.var.init);
+        check_var_decl(v, n);
         break;
     case N_FUNC:
         check_func_body(v, n);
         break;
     case N_CLASS: {
+        check_class_unique(v, n);
         check_class_interfaces(v, n);
         for (uint32_t i = 0; i < n->as.class_.fields.count; i++) {
             NodeId fid = v->ast->extra[n->as.class_.fields.start + i];
@@ -72,6 +71,7 @@ void check_decl_body(V *v, NodeId id) {
         break;
     }
     case N_ENUM:
+        check_enum_unique(v, n);
         for (uint32_t i = 0; i < n->as.enum_.variants.count; i++) {
             NodeId vid = v->ast->extra[n->as.enum_.variants.start + i];
             AstNode *var = &v->ast->nodes[vid];
@@ -176,7 +176,6 @@ static void declare_builtin(V *v, const char *name, SymKind kind, int arity) {
 
 void declare_builtins(V *v) {
     declare_builtin(v, "print", SYM_FUNC, -1);
-    declare_builtin(v, "write", SYM_FUNC, -1);
     declare_builtin(v, "str", SYM_FUNC, 1);
     declare_builtin(v, "len", SYM_FUNC, 1);
     declare_builtin(v, "grant", SYM_FUNC, 1);
@@ -189,11 +188,9 @@ void declare_builtins(V *v) {
     declare_builtin(v, "seqcst", SYM_VAR, -1);
     declare_builtin(v, "Shared", SYM_FUNC, -1);
     declare_builtin(v, "atom", SYM_FUNC, -1);
-    declare_builtin(v, "size_of", SYM_FUNC, -1);
-    declare_builtin(v, "align_of", SYM_FUNC, -1);
-    declare_builtin(v, "offset_of", SYM_FUNC, -1);
-    declare_builtin(v, "Error", SYM_FUNC, -1);
-    declare_builtin(v, "list", SYM_VAR, -1);
+    /* size_of/align_of/offset_of/Error/list/write are not implemented by
+     * the bytecode backend; leaving them undeclared makes `check` reject
+     * them instead of passing check and failing later in `build`. */
 }
 
 

@@ -64,6 +64,18 @@ NodeId verify_find_variant(V *v, Sym *en, StrId name) {
     return BLOW_NONE;
 }
 
+static Sym *variant_owner(V *v, StrId name) {
+    for (Scope *s = v->scope; s; s = s->parent) {
+        for (size_t i = 0; i < s->n; i++) {
+            if (s->syms[i].kind == SYM_ENUM &&
+                verify_find_variant(v, &s->syms[i], name) != BLOW_NONE) {
+                return &s->syms[i];
+            }
+        }
+    }
+    return NULL;
+}
+
 void check_match(V *v, AstNode *n) {
     Ty t = infer_expr(v, n->as.match.scrutinee);
     if (t.kind != TY_ENUM || !t.sym || t.sym->node == BLOW_NONE) {
@@ -71,6 +83,36 @@ void check_match(V *v, AstNode *n) {
     }
 
     AstNode *en = &v->ast->nodes[t.sym->node];
+
+    for (uint32_t ai = 0; ai < n->as.match.arms.count; ai++) {
+        NodeId aid = v->ast->extra[n->as.match.arms.start + ai];
+        NodeId pat = v->ast->nodes[aid].as.match_arm.pattern;
+        if (pat == BLOW_NONE || pat >= v->ast->node_count) {
+            continue;
+        }
+        AstNode *p = &v->ast->nodes[pat];
+        StrId pname;
+        if (p->kind == N_PAT_IDENT) {
+            pname = p->as.pat_ident.name;
+        } else if (p->kind == N_PAT_VARIANT) {
+            pname = p->as.pat_variant.name;
+        } else {
+            continue;
+        }
+        if (verify_find_variant(v, t.sym, pname) != BLOW_NONE) {
+            continue;
+        }
+        Sym *own = variant_owner(v, pname);
+        if (own && own != t.sym) {
+            char nb[64], ob[64], sb[64];
+            name_at(v->ast, pname, nb, sizeof(nb));
+            name_at(v->ast, own->name, ob, sizeof(ob));
+            name_at(v->ast, t.sym->name, sb, sizeof(sb));
+            diag(v, "E0206", p->span,
+                 "pattern `%s` is a variant of enum `%s`, not `%s`", nb, ob,
+                 sb);
+        }
+    }
     bool exhaustive = false;
     char missing[256];
     size_t mlen = 0;

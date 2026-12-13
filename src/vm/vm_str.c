@@ -9,6 +9,7 @@ typedef struct {
     char  *s;
     size_t n;
     size_t cap;
+    uint32_t depth;
 } StrBuf;
 
 static void reserve(StrBuf *b, size_t extra) {
@@ -49,6 +50,11 @@ static void addf(StrBuf *b, const char *fmt, ...) {
 }
 
 static void add_value(StrBuf *b, Value v) {
+    if (b->depth >= 64) {
+        add(b, "...", 3);
+        return;
+    }
+    b->depth++;
     switch (v.kind) {
     case V_NIL:
         add(b, "nil", 3);
@@ -146,6 +152,7 @@ static void add_value(StrBuf *b, Value v) {
         break;
     }
     }
+    b->depth--;
 }
 
 Value vm_value_str(VM *vm, Value v) {

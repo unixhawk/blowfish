@@ -31,17 +31,14 @@ typedef struct {
     void       *user;
 } BlowSink;
 
-typedef struct {
+typedef struct Handler {
+    uint32_t chunk;
     uint32_t frame;
     uint32_t sp;
     uint32_t catch_ip;
 } Handler;
 
-typedef struct {
-    Shared  *shared;
-    Value    arg;
-    uint32_t frame;
-} LockEntry;
+typedef struct LockEntry LockEntry;
 
 typedef struct {
     Program *prog;
@@ -80,6 +77,13 @@ typedef struct {
     uint32_t quantum;
     uint32_t steps;
 
+    struct VMCtx *susp;
+    uint32_t susp_count;
+    uint32_t susp_cap;
+
+    bool trace;
+    bool reported;
+
     Thread **threads;
     uint32_t tcount;
     uint32_t tcap;
@@ -102,6 +106,17 @@ typedef struct {
     uint32_t gc_runs;
     uint32_t gc_freed;
 } VM;
+
+/* SVKind lives in vm_sharedval.h, which itself needs VM; include it after the
+ * VM definition so LockEntry can store the locked cell's kind. */
+#include "vm_sharedval.h"
+
+struct LockEntry {
+    Shared  *shared;
+    Value    arg;
+    uint32_t frame;
+    SVKind   kind;
+};
 
 void vm_init(VM *vm, Program *prog);
 void vm_free(VM *vm);

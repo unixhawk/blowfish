@@ -1,5 +1,5 @@
 #include "parser_internal.h"
-NodeId parse_if(P *p) {
+static NodeId parse_if_inner(P *p) {
     BlowfishSpan span = p->cur.span;
     advance(p); /* if */
 
@@ -23,6 +23,15 @@ NodeId parse_if(P *p) {
     n->as.if_.then_block = then_block;
     n->as.if_.has_else = has_else;
     n->as.if_.else_stmt = else_stmt;
+    return id;
+}
+
+NodeId parse_if(P *p) {
+    if (!enter_depth(p)) {
+        return ast_add(p->ast, N_ERROR, p->cur.span);
+    }
+    NodeId id = parse_if_inner(p);
+    leave_depth(p);
     return id;
 }
 

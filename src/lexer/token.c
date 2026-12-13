@@ -30,6 +30,7 @@ bool token_ends_statement(TokenKind kind) {
     case TK_KW_TASK:
     case TK_KW_THREAD:
     case TK_KW_CHANNEL:
+    case TK_KW_ATOM:
     case TK_KW_I8:
     case TK_KW_I16:
     case TK_KW_I32:

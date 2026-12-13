@@ -7,8 +7,10 @@
 static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
                     size_t errlen) {
     char nb[128];
-    nname_of(ast, e->as.extern_.name, nb, sizeof(nb));
-
+    if (!nname_of(ast, e->as.extern_.name, nb, sizeof(nb))) {
+        snprintf(err, errlen, "extern: invalid native symbol name");
+        return false;
+    }
     NumKind rk = NK_VOID;
     const char *rc = "void";
     if (e->as.extern_.has_ret &&
@@ -22,9 +24,7 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
         return false;
     }
     nbuff_addf(b, "extern %s %s(", rc, nb);
-    if (e->as.extern_.params.count == 0) {
-        nbuff_addf(b, "void");
-    }
+    if (e->as.extern_.params.count == 0) nbuff_addf(b, "void");
     for (uint32_t i = 0; i < e->as.extern_.params.count; i++) {
         NodeId pid = ast->extra[e->as.extern_.params.start + i];
         AstNode *p = &ast->nodes[pid];
@@ -42,11 +42,11 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
                   "argc, BlowValue *r, void *user) {\n    (void)user;\n"
                   "    if (argc != %u) return 6;\n", nb,
                e->as.extern_.params.count);
-    if (rk == NK_VOID) {
-        nbuff_addf(b, "    %s(", nb);
-    } else {
-        nbuff_addf(b, "    %s v = %s(", rc, nb);
+    for (uint32_t i = 0; i < e->as.extern_.params.count; i++) {
+        nbuff_addf(b, "    if (a[%u].kind == BLOW_VAL_NIL) return 6;\n", i);
     }
+    if (rk == NK_VOID) nbuff_addf(b, "    %s(", nb);
+    else nbuff_addf(b, "    %s v = %s(", rc, nb);
     for (uint32_t i = 0; i < e->as.extern_.params.count; i++) {
         NodeId pid = ast->extra[e->as.extern_.params.start + i];
         AstNode *p = &ast->nodes[pid];
@@ -73,7 +73,6 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
     nbuff_addf(b, "    return 0;\n}\n\n");
     return true;
 }
-
 static const char *find_line(const char *text, const char *needle) {
     const char *p = text;
     while (p && *p) {
@@ -100,7 +99,6 @@ bool cli_native_diag(const Ast *ast, NodeId program, DiagList *diags,
     }
     const char *code = sig ? "E0903" : "E0902";
     const char *needle = sig ? "conflicting" : "undefined";
-
     AstNode *prog = &ast->nodes[program];
     AstNode *first = NULL;
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
@@ -109,16 +107,13 @@ bool cli_native_diag(const Ast *ast, NodeId program, DiagList *diags,
         if (n->kind != N_EXTERN) {
             continue;
         }
-        if (!first) {
-            first = n;
-        }
+        if (!first) first = n;
         char nb[128];
-        nname_of(ast, n->as.extern_.name, nb, sizeof(nb));
-        if (!strstr(output, nb)) {
+        if (!nname_of(ast, n->as.extern_.name, nb, sizeof(nb))) {
             continue;
         }
-        BlowDiagnostic *d =
-            diag_add(diags, BLOW_SEV_ERROR, code, n->span);
+        if (!strstr(output, nb)) continue;
+        BlowDiagnostic *d = diag_add(diags, BLOW_SEV_ERROR, code, n->span);
         snprintf(d->message, sizeof(d->message),
                  sig ? "native signature mismatch for `%s`"
                      : "unresolved native symbol `%s`", nb);
@@ -130,8 +125,7 @@ bool cli_native_diag(const Ast *ast, NodeId program, DiagList *diags,
         return true;
     }
     if (first) {
-        BlowDiagnostic *d =
-            diag_add(diags, BLOW_SEV_ERROR, code, first->span);
+        BlowDiagnostic *d = diag_add(diags, BLOW_SEV_ERROR, code, first->span);
         snprintf(d->message, sizeof(d->message),
                  sig ? "native signature mismatch" : "unresolved native symbol");
         return true;
@@ -160,9 +154,17 @@ bool cli_bridge_generate(const Ast *ast, NodeId program,
                "typedef struct { const char *name; uint32_t arity;\n"
                "    BlowNativeFn fn; } BlowNativeEntry;\n\n");
     if (native_include && *native_include) {
+        /* Header names do not process escapes; a double quote or newline
+         * cannot be represented in #include "..." so reject it early. */
+        if (strpbrk(native_include, "\"\n\r")) {
+            snprintf(err, errlen,
+                     "native source file name contains an unsupported quote "
+                     "or newline");
+            free(b.s);
+            return false;
+        }
         nbuff_addf(&b, "#include \"%s\"\n\n", native_include);
     }
-
     AstNode *prog = &ast->nodes[program];
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];
@@ -172,7 +174,7 @@ bool cli_bridge_generate(const Ast *ast, NodeId program,
             return false;
         }
     }
-
+    nbuff_addf(&b, "uint32_t blow_native_abi(void) { return 1; }\n\n");
     nbuff_addf(&b, "static BlowNativeEntry blow_entries[] = {\n");
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];
@@ -181,7 +183,9 @@ bool cli_bridge_generate(const Ast *ast, NodeId program,
             continue;
         }
         char nb[128];
-        nname_of(ast, n->as.extern_.name, nb, sizeof(nb));
+        if (!nname_of(ast, n->as.extern_.name, nb, sizeof(nb))) {
+            continue;
+        }
         nbuff_addf(&b, "    {\"%s\", %u, blow_wrap_%s},\n", nb,
                    n->as.extern_.params.count, nb);
     }
@@ -189,10 +193,7 @@ bool cli_bridge_generate(const Ast *ast, NodeId program,
                     "BlowNativeEntry *blow_native_table(void) {\n"
                     "    return blow_entries;\n}\n");
 
-    if (!b.s) {
-        snprintf(err, errlen, "out of memory");
-        return false;
-    }
+    if (!b.s) { snprintf(err, errlen, "out of memory"); return false; }
     *out = b.s;
     *out_len = b.n;
     return true;

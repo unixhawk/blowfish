@@ -160,12 +160,13 @@ void check_member_field(V *v, AstNode *member) {
     diag(v, "E0208", member->span, "class `%s` has no field `%s`", cb, nb);
 }
 
-void check_member_call(V *v, AstNode *member) {
+void check_member_call(V *v, AstNode *call, AstNode *member) {
     Ty t = infer_expr(v, member->as.member.object);
     if ((t.kind != TY_CLASS && t.kind != TY_INTERFACE) || !t.sym) {
         return;
     }
     if (owner_has_method(v, t.sym, member->as.member.name)) {
+        check_method_args(v, t.sym, member, call);
         AstNode *obj = &v->ast->nodes[member->as.member.object];
         if (t.kind == TY_CLASS && obj->kind == N_IDENT) {
             Sym *os = scope_find(v->scope, obj->as.ident.name);

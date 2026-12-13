@@ -59,6 +59,10 @@ void dump_node(const Ast *ast, NodeId id, int depth, FILE *out) {
     if (id == BLOW_NONE || id >= ast->node_count) {
         return;
     }
+    if (depth > 1024) {
+        fputs("...\n", out);
+        return;
+    }
     switch (ast->nodes[id].kind) {
     case N_PROGRAM:
     case N_USE:

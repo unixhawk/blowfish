@@ -21,24 +21,33 @@ static long sys3(long n, long a, long b, long c) {
     __asm__ volatile("syscall"
                      : "=a"(r)
                      : "a"(n), "D"(a), "S"(b), "d"(c)
-                     : "rcx", "r11", "memory");
+                     : "rcx", "r11", "cc", "memory");
     return r;
 }
 
-long mcu_sys_open(const char *path) { return sys3(2, (long)path, 0, 0); }
-long mcu_sys_read(int fd, void *buf, size_t len) {
-    return sys3(0, fd, (long)buf, (long)len);
+#define MCU_EINTR 4L
+
+static long sys3_retry(long n, long a, long b, long c) {
+    long r;
+    do {
+        r = sys3(n, a, b, c);
+    } while (r == -MCU_EINTR);
+    return r;
 }
-long mcu_sys_close(int fd) { return sys3(3, fd, 0, 0); }
+
+long mcu_sys_open(const char *path) { return sys3_retry(2, (long)path, 0, 0); }
+long mcu_sys_read(int fd, void *buf, size_t len) {
+    return sys3_retry(0, fd, (long)buf, (long)len);
+}
+long mcu_sys_close(int fd) { return sys3_retry(3, fd, 0, 0); }
 
 long mcu_sys_write(int fd, const void *buf, size_t len) {
     const char *p = (const char *)buf;
     size_t done = 0;
     while (done < len) {
         long n = sys3(1, fd, (long)(p + done), (long)(len - done));
-        if (n <= 0) {
-            break;
-        }
+        if (n == -MCU_EINTR) continue;
+        if (n <= 0) break;
         done += (size_t)n;
     }
     return (long)done;
@@ -115,9 +124,7 @@ static void heap_init(void) {
 }
 
 static void split(Block *b, size_t size) {
-    if (b->size < size + sizeof(Block) + 16) {
-        return;
-    }
+    if (size > b->size || b->size - size < sizeof(Block) + 16) return;
     Block *n = (Block *)((unsigned char *)(b + 1) + size);
     n->size = b->size - size - sizeof(Block);
     n->next = b->next;
@@ -127,12 +134,9 @@ static void split(Block *b, size_t size) {
 }
 
 void *malloc(size_t size) {
-    if (!head) {
-        heap_init();
-    }
-    if (size == 0) {
-        size = 1;
-    }
+    if (!head) heap_init();
+    if (size == 0) size = 1;
+    if (size > (size_t)-1 - 15) return NULL;
     size = (size + 15) & ~(size_t)15;
     for (Block *b = head; b; b = b->next) {
         if (b->free && b->size >= size) {
@@ -145,14 +149,20 @@ void *malloc(size_t size) {
 }
 
 void free(void *p) {
-    if (!p) {
-        return;
-    }
+    if (!p) return;
     Block *b = (Block *)p - 1;
     b->free = 1;
     while (b->next && b->next->free) {
         b->size += sizeof(Block) + b->next->size;
         b->next = b->next->next;
+    }
+    Block *prev = NULL;
+    for (Block *it = head; it && it != b; it = it->next) {
+        prev = it;
+    }
+    if (prev && prev->free) {
+        prev->size += sizeof(Block) + b->size;
+        prev->next = b->next;
     }
 }
 
@@ -162,20 +172,17 @@ void *calloc(size_t count, size_t size) {
     }
     size_t n = count * size;
     void *p = malloc(n);
-    if (p) {
-        memset(p, 0, n);
-    }
+    if (p) memset(p, 0, n);
     return p;
 }
 
 void *realloc(void *p, size_t size) {
-    if (!p) {
-        return malloc(size);
-    }
+    if (!p) return malloc(size);
     if (size == 0) {
         free(p);
         return NULL;
     }
+    if (size > (size_t)-1 - 15) return NULL;
     Block *b = (Block *)p - 1;
     size_t want = (size + 15) & ~(size_t)15;
     if (b->size >= want) {
@@ -186,7 +193,8 @@ void *realloc(void *p, size_t size) {
     if (!n) {
         return NULL;
     }
-    memcpy(n, p, b->size);
+    size_t old = b->size < size ? b->size : size;
+    memcpy(n, p, old);
     free(p);
     return n;
 }

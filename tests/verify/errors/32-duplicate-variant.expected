@@ -1,0 +1,1 @@
+tests/verify/errors/32-duplicate-variant.x:3:5: error[E0209]: duplicate variant `A` in enum `E`

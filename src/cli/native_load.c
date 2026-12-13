@@ -1,3 +1,5 @@
+#define _GNU_SOURCE
+
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -7,6 +9,8 @@
 
 #include "native_load.h"
 
+#define BLOW_NATIVE_ABI 1u
+
 typedef struct {
     const char       *name;
     uint32_t          arity;
@@ -14,6 +18,7 @@ typedef struct {
 } NativeEntry;
 
 typedef NativeEntry *(*NativeTableFn)(void);
+typedef uint32_t (*NativeAbiFn)(void);
 
 static char *so_path(const char *neb_path) {
     size_t n = strlen(neb_path);
@@ -29,7 +34,54 @@ static char *so_path(const char *neb_path) {
     }
     memcpy(p, neb_path, base);
     memcpy(p + base, suffix, slen + 1);
+    /* dlopen() searches library paths for a bare name, so make the sidecar
+     * next to a relative .neb path explicitly relative to the cwd. */
+    if (!strchr(p, '/')) {
+        size_t len = strlen(p);
+        char *q = (char *)malloc(len + 3);
+        if (!q) {
+            free(p);
+            return NULL;
+        }
+        q[0] = '.';
+        q[1] = '/';
+        memcpy(q + 2, p, len + 1);
+        free(p);
+        p = q;
+    }
     return p;
+}
+
+static bool same_file(const char *a, const char *b) {
+    if (!a || !b) {
+        return true;
+    }
+    const char *x = strrchr(a, '/');
+    const char *y = strrchr(b, '/');
+    x = x ? x + 1 : a;
+    y = y ? y + 1 : b;
+    return strcmp(x, y) == 0;
+}
+
+/* Rejects externs satisfied by libc or another shared object: the ABI requires
+ * each declared symbol to be defined by the native translation unit itself. */
+static bool externs_are_local(void *handle, const char *path,
+                              const NativeEntry *entries, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        void *sym = dlsym(handle, entries[i].name);
+        if (!sym) {
+            continue;
+        }
+        Dl_info info;
+        if (dladdr(sym, &info) && info.dli_fname &&
+            !same_file(info.dli_fname, path)) {
+            fprintf(stderr,
+                    "blow: %s: extern `%s` resolves outside the native unit\n",
+                    path, entries[i].name);
+            return false;
+        }
+    }
+    return true;
 }
 
 bool native_lib_open(NativeLib *lib, const char *neb_path) {
@@ -49,6 +101,15 @@ bool native_lib_open(NativeLib *lib, const char *neb_path) {
         free(path);
         return false;
     }
+    NativeAbiFn abi =
+        (NativeAbiFn)(uintptr_t)dlsym(handle, "blow_native_abi");
+    if (!abi || abi() != BLOW_NATIVE_ABI) {
+        fprintf(stderr, "blow: %s: incompatible native library (rebuild with "
+                        "blow build --link)\n", path);
+        dlclose(handle);
+        free(path);
+        return false;
+    }
     NativeTableFn table =
         (NativeTableFn)(uintptr_t)dlsym(handle, "blow_native_table");
     if (!table) {
@@ -62,6 +123,11 @@ bool native_lib_open(NativeLib *lib, const char *neb_path) {
     uint32_t count = 0;
     while (entries[count].name) {
         count++;
+    }
+    if (!externs_are_local(handle, path, entries, count)) {
+        dlclose(handle);
+        free(path);
+        return false;
     }
     lib->hosts = (BlowHostEntry *)calloc(count ? count : 1,
                                          sizeof(BlowHostEntry));

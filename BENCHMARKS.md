@@ -1,6 +1,8 @@
 # Blowfish — Benchmarks and measurement methodology
 
-Status: specified, nothing measured yet (there is no implementation).
+Status: methodology specified. The compiler/runtime exist, but no benchmark
+harness or committed results exist yet; the numbers below are targets, not
+measurements.
 
 Purpose of the document: to define **what "efficient" means** for Blowfish
 before we write the first optimization. Without this, any discussion about
@@ -47,8 +49,8 @@ same bytecode. If it is not, we have a source of nondeterminism and it is a bug.
 
 ## 3. Workloads
 
-Eight small programs, each isolated on a single axis. All of them have a
-hand-written C equivalent, compiled with `-O2`, as a reference.
+Ten planned small programs, each isolated on a single axis. Each is intended to
+have a hand-written C equivalent, compiled with `-O2`, as a reference.
 
 | # | Name | What it does | What it tests | Primary metric |
 |---|---|---|---|---|
@@ -68,12 +70,12 @@ access to hardware is slow, the whole "embedded" argument falls apart.
 
 ### 3.1 What we do **not** measure yet
 
-- Large programs (over 2 000 lines) — we do not yet have a compiler that can
-  handle them.
-- Concurrency — it does not exist in v0.1.
-- Module loading — it does not exist in v0.1.
+- Large programs (over 2 000 lines) — no large benchmark exists yet.
+- Thread scaling — `thread` exists, but there is no reproducible scaling
+  harness yet.
+- Module loading — cubes/modules do not exist in v0.1.
 
-They are added when the functionality exists, not before.
+They are added when the harness exists, not before.
 
 ### 3.2 How parallelism is measured
 
@@ -87,8 +89,8 @@ For them we report:
 - equivalence of the output with the sequential run, verified byte by byte;
 - the number of threads and the topology of the machine.
 
-The `--deterministic` build does not accept these workloads, and a workload
-that uses `thread` cannot impose a regression threshold on `instructions`.
+There is no `--deterministic` build flag yet; a workload that uses `thread`
+cannot impose a regression threshold on `instructions`.
 
 ---
 

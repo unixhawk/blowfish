@@ -90,14 +90,24 @@ void sv_free(SV *sv) {
     if (sv->kind == SV_STR) {
         free(sv->as.str.s);
     } else if (sv->kind == SV_LIST) {
-        for (uint32_t i = 0; i < sv->as.list.count; i++) {
-            sv_free(sv->as.list.items[i]);
+        if (sv->as.list.items) {
+            for (uint32_t i = 0; i < sv->as.list.count; i++) {
+                sv_free(sv->as.list.items[i]);
+            }
+            free(sv->as.list.items);
         }
-        free(sv->as.list.items);
     } else if (sv->kind == SV_MAP) {
-        for (uint32_t i = 0; i < sv->as.map.count; i++) {
-            free(sv->as.map.keys[i]);
-            sv_free(sv->as.map.vals[i]);
+        /* count is set before the arrays are allocated, so each array may
+         * still be NULL after a partial allocation failure. */
+        if (sv->as.map.keys) {
+            for (uint32_t i = 0; i < sv->as.map.count; i++) {
+                free(sv->as.map.keys[i]);
+            }
+        }
+        if (sv->as.map.vals) {
+            for (uint32_t i = 0; i < sv->as.map.count; i++) {
+                sv_free(sv->as.map.vals[i]);
+            }
         }
         free(sv->as.map.keys);
         free(sv->as.map.klens);

@@ -2,7 +2,13 @@
 
 #include "value.h"
 
-void value_print(FILE *out, Value v) {
+#define PRINT_MAX_DEPTH 64
+
+static void print_value(FILE *out, Value v, unsigned depth) {
+    if (depth >= PRINT_MAX_DEPTH) {
+        fputs("...", out);
+        return;
+    }
     switch (v.kind) {
     case V_NIL:
         fputs("nil", out);
@@ -25,7 +31,7 @@ void value_print(FILE *out, Value v) {
             if (i) {
                 fputs(", ", out);
             }
-            value_print(out, v.as.list->items[i]);
+            print_value(out, v.as.list->items[i], depth + 1);
         }
         fputc(']', out);
         break;
@@ -40,9 +46,9 @@ void value_print(FILE *out, Value v) {
                 fputs(", ", out);
             }
             first = false;
-            value_print(out, v.as.map->entries[i].key);
+            print_value(out, v.as.map->entries[i].key, depth + 1);
             fputs(": ", out);
-            value_print(out, v.as.map->entries[i].val);
+            print_value(out, v.as.map->entries[i].val, depth + 1);
         }
         fputc('}', out);
         break;
@@ -82,11 +88,15 @@ void value_print(FILE *out, Value v) {
                 if (i) {
                     fputs(", ", out);
                 }
-                value_print(out, e->items[i]);
+                print_value(out, e->items[i], depth + 1);
             }
             fputc(')', out);
         }
         break;
     }
     }
+}
+
+void value_print(FILE *out, Value v) {
+    print_value(out, v, 0);
 }

@@ -1,0 +1,1 @@
+tests/verify/errors/27-self-free.x:2:11: error[E0201]: undefined name `self`

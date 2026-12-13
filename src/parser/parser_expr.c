@@ -80,7 +80,7 @@ NodeId parse_postfix(P *p) {
     return e;
 }
 
-NodeId parse_unary(P *p) {
+static NodeId parse_unary_inner(P *p) {
     switch (p->cur.kind) {
     case TK_MINUS:
     case TK_BANG:
@@ -97,7 +97,21 @@ NodeId parse_unary(P *p) {
         break;
     }
 
-    NodeId e = parse_postfix(p);
+    return parse_postfix(p);
+}
+
+NodeId parse_unary(P *p) {
+    if (!enter_depth(p)) {
+        return ast_add(p->ast, N_ERROR, p->cur.span);
+    }
+    NodeId e = parse_unary_inner(p);
+    leave_depth(p);
+    return e;
+}
+
+/* `as` binds looser than unary operators: `-a as u8` is `(-a) as u8`. */
+NodeId parse_cast(P *p) {
+    NodeId e = parse_unary(p);
 
     while (at(p, TK_KW_AS)) {
         BlowfishSpan span = p->cur.span;
@@ -114,7 +128,7 @@ NodeId parse_unary(P *p) {
 }
 
 NodeId parse_bin(P *p, int min_prec) {
-    NodeId lhs = parse_unary(p);
+    NodeId lhs = parse_cast(p);
 
     for (;;) {
         int prec = bin_prec(p->cur.kind);
@@ -131,7 +145,7 @@ NodeId parse_bin(P *p, int min_prec) {
     return lhs;
 }
 
-NodeId parse_expr(P *p) {
+static NodeId parse_expr_inner(P *p) {
     NodeId lhs = parse_bin(p, 1);
 
     if (at(p, TK_DOT_DOT) || at(p, TK_DOT_DOT_EQ)) {
@@ -148,6 +162,15 @@ NodeId parse_expr(P *p) {
     }
 
     return lhs;
+}
+
+NodeId parse_expr(P *p) {
+    if (!enter_depth(p)) {
+        return ast_add(p->ast, N_ERROR, p->cur.span);
+    }
+    NodeId e = parse_expr_inner(p);
+    leave_depth(p);
+    return e;
 }
 
 /* ─────────────────────────── statements ───────────────────────── */

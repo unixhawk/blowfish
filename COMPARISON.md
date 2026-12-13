@@ -40,7 +40,7 @@ How to read the verdicts:
 | exhaustive `match` | ✅ | ✅ | ❌ | ✅ | ✅ |
 | interfaces | ✅ traits | ⚠️ manual | ✅ | ✅ (v0.2) | ✅ |
 | inheritance | ❌ | ❌ | ❌ | ❌ | ❌ refused |
-| classes with value semantics | ✅ | ✅ | ✅ | ✅ | ✅ |
+| classes with value semantics | ✅ | ✅ | ✅ | ⚠️ | ⚠️ |
 | separate string vs bytes | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ |
 | fixed-width integers | ✅ | ✅ | ⚠️ | ✅ | ✅ |
 | local type inference | ✅ | ✅ | ✅ | ✅ | ✅ |

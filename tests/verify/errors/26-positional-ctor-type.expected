@@ -1,0 +1,1 @@
+tests/verify/errors/26-positional-ctor-type.x:5:11: error[E0203]: field `x`: expected `int`, got `string`

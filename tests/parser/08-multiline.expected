@@ -1,0 +1,13 @@
+PROGRAM
+  FUNC f
+    BLOCK
+      EXPR_STMT
+        CALL
+          IDENT print
+          ARGS
+            ARG
+              INT 1
+            ARG
+              LIST
+                INT 2
+                INT 3

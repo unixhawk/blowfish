@@ -14,6 +14,13 @@ static bool compile_worker(L *l, AstNode *n, OpCode op, const char *what) {
                what);
         return false;
     }
+    if (l->funcs[fi].external) {
+        char nb[64];
+        lower_name_buf(l, callee->as.ident.name, nb, sizeof(nb));
+        diag_l(l, "E0400", n->span,
+               "%s cannot target extern function `%s`", what, nb);
+        return false;
+    }
     uint32_t argc = call->as.call.args.count;
     for (uint32_t i = 0; i < argc; i++) {
         NodeId aid = l->ast->extra[call->as.call.args.start + i];

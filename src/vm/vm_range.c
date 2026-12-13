@@ -27,12 +27,14 @@ bool vm_op_range(VM *vm, Chunk *c, uint32_t min_k, uint32_t max_k,
     char tmp[128];
     int n = snprintf(tmp, sizeof(tmp), "integer out of range for %.*s: %lld",
                      (int)nlen, name, (long long)v.as.i);
-    if (n < 0) {
-        n = 0;
+    size_t len = 0;
+    if (n > 0) {
+        len = (size_t)n < sizeof(tmp) ? (size_t)n : sizeof(tmp) - 1;
     }
-    char *s = (char *)vm_alloc(vm, (size_t)n + 1);
-    memcpy(s, tmp, (size_t)n + 1);
-    Value ex = value_str(s, (uint32_t)n);
+    char *s = (char *)vm_alloc(vm, len + 1);
+    memcpy(s, tmp, len);
+    s[len] = '\0';
+    Value ex = value_str(s, (uint32_t)len);
     if (!vm_throw(vm, ex, err)) {
         return false;
     }

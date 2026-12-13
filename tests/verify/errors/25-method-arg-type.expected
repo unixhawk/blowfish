@@ -1,0 +1,1 @@
+tests/verify/errors/25-method-arg-type.x:6:7: error[E0203]: argument 1: expected `int`, got `string`

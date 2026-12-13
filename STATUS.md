@@ -137,8 +137,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   `wait until`;
 - `try` / `catch`, `throw` (as an expression), `return`, `break`, `continue`;
 - `extern func` with parameters and return type; calls lower to host calls and
-  resolve against `blow_register` at run time; `native c { }` blocks are parsed
-  and carried but not compiled or linked.
+  resolve against `blow_register` at run time; `native c { }` blocks are
+  extracted to `<out>.native.c`, and `blow build --link` builds and loads a
+  `<out>.native.so` sidecar.
 - expressions: literals, unary, binary with precedence, `as`, calls with named
   arguments, field access, indexing, lists, maps, ranges.
 

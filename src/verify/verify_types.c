@@ -99,7 +99,9 @@ bool ty_assignable(V *v, Ty to, Ty from) {
         return true;
     }
     if (from.kind == TY_NIL) {
-        return true;
+        /* nil is only valid for nullable types: pointers and `any` are
+         * represented as unknown, interfaces explicitly. */
+        return to.kind == TY_INTERFACE || to.kind == TY_NIL;
     }
     if (to.kind == TY_INTERFACE) {
         if (from.kind == TY_INTERFACE) {
@@ -119,6 +121,60 @@ bool ty_assignable(V *v, Ty to, Ty from) {
         return to.sym == from.sym;
     }
     return true;
+}
+
+void check_class_args(V *v, AstNode *call, Sym *sym) {
+    if (sym->node == BLOW_NONE || sym->node >= v->ast->node_count) {
+        return;
+    }
+    AstNode *cls = &v->ast->nodes[sym->node];
+    if (cls->kind != N_CLASS) {
+        return;
+    }
+    uint32_t given = call->as.call.args.count;
+    if (given > cls->as.class_.fields.count) {
+        diag(v, "E0204", call->span,
+             "constructor takes at most %u argument(s), got %u",
+             cls->as.class_.fields.count, given);
+        return;
+    }
+    for (uint32_t i = 0; i < given; i++) {
+        NodeId aid = v->ast->extra[call->as.call.args.start + i];
+        AstNode *arg = &v->ast->nodes[aid];
+        NodeId found = BLOW_NONE;
+        if (arg->as.arg.has_name) {
+            for (uint32_t k = 0; k < cls->as.class_.fields.count; k++) {
+                NodeId fid = v->ast->extra[cls->as.class_.fields.start + k];
+                if (v->ast->nodes[fid].as.field.name == arg->as.arg.name) {
+                    found = fid;
+                    break;
+                }
+            }
+            if (found == BLOW_NONE) {
+                char nb[64];
+                name_at(v->ast, arg->as.arg.name, nb, sizeof(nb));
+                diag(v, "E0208", arg->span, "class has no field `%s`", nb);
+                continue;
+            }
+        } else if (i < cls->as.class_.fields.count) {
+            found = v->ast->extra[cls->as.class_.fields.start + i];
+        }
+        if (found == BLOW_NONE) {
+            continue;
+        }
+        AstNode *f = &v->ast->nodes[found];
+        char nb[64];
+        name_at(v->ast, f->as.field.name, nb, sizeof(nb));
+        Ty want = ty_from_type(v, f->as.field.type);
+        Ty got = infer_expr(v, arg->as.arg.value);
+        if (!ty_assignable(v, want, got)) {
+            char wb[64], gb[64];
+            ty_display(v, want, wb, sizeof(wb));
+            ty_display(v, got, gb, sizeof(gb));
+            diag(v, "E0203", arg->span,
+                 "field `%s`: expected `%s`, got `%s`", nb, wb, gb);
+        }
+    }
 }
 
 

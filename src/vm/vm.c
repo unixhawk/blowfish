@@ -23,6 +23,7 @@ void vm_init(VM *vm, Program *prog) {
     if (limit && *limit) {
         gills_set_limit(&vm->gills, (size_t)strtoull(limit, NULL, 10));
     }
+    vm->trace = getenv("BLOW_TRACE") != NULL;
 #endif
     vm->prog = prog;
     vm->gcount = prog->global_count;
@@ -44,6 +45,16 @@ void vm_init(VM *vm, Program *prog) {
 #endif
 }
 
+/* Saved task buffers are owned here; loaded vm-> buffers are freed by vm_free.
+ * Completed tasks have already released theirs and hold NULL pointers. */
+static void free_task_mem(VM *vm, Task *t) {
+    if (t->stack && t->stack != vm->stack) free(t->stack);
+    if (t->frames && t->frames != vm->frames) free(t->frames);
+    if (t->handlers && t->handlers != vm->handlers) free(t->handlers);
+    t->stack = NULL;
+    t->frames = NULL;
+    t->handlers = NULL;
+}
 void vm_free(VM *vm) {
     vm_locks_unlock_all(vm);
     vm_threads_join_all(vm);
@@ -56,11 +67,15 @@ void vm_free(VM *vm) {
         gills_print_stats(&vm->gills, "exit");
     }
 #endif
+    for (uint32_t i = 0; i < vm->qcount; i++)
+        free_task_mem(vm, vm->runq[vm->qhead + i]);
+    if (vm->current_task) free_task_mem(vm, vm->current_task);
     gills_free_all(&vm->gills);
     free(vm->globals);
     free(vm->stack);
     free(vm->frames);
     free(vm->handlers);
+    free(vm->susp);
     free(vm->runq);
     free(vm->threads);
     memset(vm, 0, sizeof(*vm));
@@ -109,6 +124,7 @@ void vm_handler_push(VM *vm, uint32_t catch_ip) {
         vm->hcap = cap;
     }
     Handler *h = &vm->handlers[vm->hcount++];
+    h->chunk = vm->frames[vm->fp - 1].chunk;
     h->frame = vm->fp - 1;
     h->sp = vm->sp;
     h->catch_ip = catch_ip;
@@ -173,6 +189,10 @@ bool vm_jump_if_false(VM *vm, Frame *f, uint32_t target, const char **err) {
 }
 
 bool vm_runtime_error(VM *vm, const char *msg) {
+    if (vm->reported) {
+        return false;
+    }
+    vm->reported = true;
     vm_err_cstr(vm, "runtime error: ");
     vm_err_cstr(vm, msg);
     vm_err_cstr(vm, "\n");

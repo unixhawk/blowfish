@@ -1,0 +1,21 @@
+PROGRAM
+  VAL m
+    MAP
+      ENTRY
+        INT 1
+        STRING "a"
+      ENTRY
+        BOOL true
+        STRING "b"
+      ENTRY
+        NIL
+        STRING "c"
+      ENTRY
+        FLOAT 2.5
+        STRING "d"
+      ENTRY
+        STRING "key"
+        STRING "e"
+      ENTRY
+        IDENT k
+        STRING "f"

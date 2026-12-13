@@ -16,6 +16,7 @@ static GillsGrant *host_grant(VM *vm, uint32_t id, uint32_t gen) {
 }
 
 static bool to_public(VM *vm, Value v, BlowfishValue *out) {
+    memset(out, 0, sizeof(*out));
     switch (v.kind) {
     case V_NIL:
         out->kind = BLOW_VAL_NIL;

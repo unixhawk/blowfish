@@ -37,7 +37,11 @@ bool vm_ptr_arith(VM *vm, Value p, int64_t delta, Value *out,
     if (!gr) {
         return false;
     }
-    int64_t off = (int64_t)p.as.ptr.offset + delta;
+    int64_t off;
+    if (__builtin_add_overflow((int64_t)p.as.ptr.offset, delta, &off)) {
+        *err = "pointer arithmetic overflow";
+        return false;
+    }
     if (off < 0 || (uint64_t)off > gr->len) {
         *err = "pointer is outside the granted region";
         return false;

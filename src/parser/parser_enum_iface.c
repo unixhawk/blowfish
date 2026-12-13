@@ -97,6 +97,8 @@ NodeId parse_interface(P *p) {
                       "expected method signature, found %s",
                       token_kind_name(p->cur.kind));
             advance(p);
+            sync_stmt(p);
+            skip_newlines(p);
             continue;
         }
         advance(p);

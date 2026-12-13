@@ -95,14 +95,29 @@ bool ntype_info(const Ast *ast, TypeId t, NumKind *kind, const char **ctype) {
     return false;
 }
 
-void nname_of(const Ast *ast, StrId id, char *buf, size_t cap) {
+/* Copies a native symbol name into buf. Returns false when the name does not
+ * fit (no truncation) or is not a plain C identifier, so generated wrappers and
+ * table strings can never be broken by odd identifier characters. */
+bool nname_of(const Ast *ast, StrId id, char *buf, size_t cap) {
     uint32_t len = 0;
     const char *s = ast_str(ast, id, &len);
-    if (len >= cap) {
-        len = cap - 1;
+    if (len == 0 || len >= cap) {
+        return false;
+    }
+    char c = s[0];
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_')) {
+        return false;
+    }
+    for (uint32_t i = 0; i < len; i++) {
+        c = s[i];
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+              (c >= '0' && c <= '9') || c == '_')) {
+            return false;
+        }
     }
     memcpy(buf, s, len);
     buf[len] = '\0';
+    return true;
 }
 
 void narg_expr(NBuf *b, NumKind k, const char *ctype, uint32_t i) {

@@ -1,11 +1,16 @@
-# Credențiale și fișiere locale — nu se comit
+# Local credentials and machine-specific files; never commit.
 TESTING.md
 *.local.md
 .env
 .env.*
 *.neb
+*.native.c
+*.native.bridge.c
+*.native.so
 /blow
 /blow-runner
+/blow-mcu-test
 /blow-asan
 /blow-runner-asan
 /blow-embed-test
+/blow-embed-test-asan

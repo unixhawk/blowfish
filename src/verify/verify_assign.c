@@ -1,3 +1,4 @@
+#include "token.h"
 #include "verify_internal.h"
 
 void check_assign(V *v, AstNode *n) {
@@ -5,6 +6,13 @@ void check_assign(V *v, AstNode *n) {
     check_expr(v, n->as.assign.value);
 
     AstNode *target = &v->ast->nodes[n->as.assign.target];
+    if ((TokenKind)n->as.assign.op != TK_ASSIGN &&
+        (target->kind == N_MEMBER || target->kind == N_INDEX)) {
+        diag(v, "E0400", n->span,
+             "compound assignment to a field or index is not supported by "
+             "bytecode v0");
+        return;
+    }
     Sym *sym = target->kind == N_IDENT
                    ? scope_find(v->scope, target->as.ident.name)
                    : NULL;

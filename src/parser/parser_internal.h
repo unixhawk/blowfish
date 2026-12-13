@@ -16,6 +16,7 @@
 #include "token.h"
 
 #define DEFAULT_MAX_ERRORS 20
+#define MAX_PARSE_DEPTH 256
 
 typedef struct {
     uint32_t *v;
@@ -37,6 +38,8 @@ typedef struct {
 
     bool   has_last_error;
     size_t last_error_offset;
+
+    int depth; /* expression/type recursion, capped at MAX_PARSE_DEPTH */
 } P;
 
 void   vec_push(Vec *v, uint32_t x);
@@ -44,11 +47,14 @@ IdRange vec_commit(P *p, Vec *v);
 
 void   advance(P *p);
 Token  peek1(P *p);
+bool   enter_depth(P *p);
+void   leave_depth(P *p);
 bool   at(P *p, TokenKind kind);
 bool   match(P *p, TokenKind kind);
 void   diag_here(P *p, const char *code, BlowfishSpan span, const char *fmt,
                  ...);
 bool   check_lexer_error(P *p);
+bool   check_lexer_error_token(P *p, Token t);
 bool   expect(P *p, TokenKind kind, const char *code, const char *what);
 StrId  expect_ident(P *p);
 void   skip_newlines(P *p);
@@ -72,6 +78,7 @@ NodeId  parse_map(P *p);
 NodeId  parse_primary(P *p);
 NodeId  parse_postfix(P *p);
 NodeId  parse_unary(P *p);
+NodeId  parse_cast(P *p);
 NodeId  parse_bin(P *p, int min_prec);
 NodeId  parse_expr(P *p);
 

@@ -13,8 +13,7 @@ static bool literal_int(L *l, NodeId id, int64_t *out) {
     }
     uint32_t len = 0;
     const char *s = ast_str(l->ast, n->as.literal.text, &len);
-    *out = lower_int_literal(s, len);
-    return true;
+    return lower_int_literal(l, n->span, s, len, out);
 }
 
 int lower_enum_find(L *l, StrId name) {

@@ -1,0 +1,1 @@
+tests/verify/errors/35-missing-return.x:1:1: error[E0203]: function `f` with declared return type `int` needs a return value

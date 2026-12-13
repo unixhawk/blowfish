@@ -77,7 +77,7 @@ NodeId parse_func_decl(P *p) {
 }
 
 NodeId parse_decl(P *p) {
-    (void)match(p, TK_KW_PUB);
+    bool had_pub = match(p, TK_KW_PUB);
 
     bool repr_c = false;
     bool device = false;
@@ -91,6 +91,26 @@ NodeId parse_decl(P *p) {
         parse_annotations(p, &repr_c, &device, &is_vol, &has_endian,
                           &endian_big);
         skip_newlines(p);
+    }
+
+    if (had_annotation && !at(p, TK_KW_CLASS)) {
+        diag_here(p, "E0102", p->cur.span,
+                  "annotations apply only to `class`");
+    }
+    if (had_pub) {
+        switch (p->cur.kind) {
+        case TK_KW_FUNC:
+        case TK_KW_FN:
+        case TK_KW_CLASS:
+        case TK_KW_ENUM:
+        case TK_KW_INTERFACE:
+            break;
+        default:
+            diag_here(p, "E0102", p->cur.span,
+                      "`pub` applies only to functions, classes, enums and "
+                      "interfaces");
+            break;
+        }
     }
 
     switch (p->cur.kind) {

@@ -160,3 +160,29 @@ Ty infer_expr(V *v, NodeId id) {
         return u;
     }
 }
+
+void check_var_decl(V *v, AstNode *n) {
+    if (n->as.var.has_type) {
+        check_type(v, n->as.var.type);
+        Ty want = ty_from_type(v, n->as.var.type);
+        Ty got = infer_expr(v, n->as.var.init);
+        if (!ty_assignable(v, want, got)) {
+            char wb[64], gb[64];
+            ty_display(v, want, wb, sizeof(wb));
+            ty_display(v, got, gb, sizeof(gb));
+            diag(v, "E0203", n->span,
+                 "type mismatch: expected `%s`, got `%s`", wb, gb);
+        }
+    }
+    check_expr(v, n->as.var.init);
+    Sym *sym = scope_find(v->scope, n->as.var.name);
+    if (!sym) {
+        return;
+    }
+    if (n->as.var.has_type) {
+        sym->type = n->as.var.type;
+    } else {
+        infer_store(v, sym, n->as.var.init);
+    }
+    sym->is_mutable = n->kind == N_VAR;
+}

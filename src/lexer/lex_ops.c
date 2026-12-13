@@ -27,28 +27,22 @@ Token lex_operator(Lexer *lx) {
 
     switch (c) {
     case '(':
-        lx->paren_depth++;
+        lex_push(lx, '(');
         ONE(TK_LPAREN);
     case ')':
-        if (lx->paren_depth > 0) {
-            lx->paren_depth--;
-        }
+        lex_pop(lx, '(');
         ONE(TK_RPAREN);
     case '[':
-        lx->paren_depth++;
+        lex_push(lx, '[');
         ONE(TK_LBRACKET);
     case ']':
-        if (lx->paren_depth > 0) {
-            lx->paren_depth--;
-        }
+        lex_pop(lx, '[');
         ONE(TK_RBRACKET);
     case '{':
-        lx->brace_depth++;
+        lex_push(lx, '{');
         ONE(TK_LBRACE);
     case '}':
-        if (lx->brace_depth > 0) {
-            lx->brace_depth--;
-        }
+        lex_pop(lx, '{');
         ONE(TK_RBRACE);
     case ',':
         ONE(TK_COMMA);

@@ -45,6 +45,18 @@ bool lower_function_value(L *l, StrId name) {
     if (fi < 0) {
         return false;
     }
+    if (l->funcs[fi].external) {
+        char nb[64];
+        NodeId nid = l->funcs[fi].node;
+        BlowfishSpan span =
+            nid < l->ast->node_count ? l->ast->nodes[nid].span
+                                     : (BlowfishSpan){0};
+        lower_name_buf(l, name, nb, sizeof(nb));
+        diag_l(l, "E0400", span,
+               "extern function `%s` cannot be used as a value", nb);
+        emit_op(l, OP_NIL);
+        return true;
+    }
     emit_op(l, OP_CLOSURE);
     emit_u32(l, l->funcs[fi].chunk);
     emit_u32(l, 0);

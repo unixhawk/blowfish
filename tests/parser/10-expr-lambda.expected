@@ -1,0 +1,22 @@
+PROGRAM
+  VAL sq
+    FUNC lambda
+      PARAM x: i32
+      BODY_EXPR
+        BINARY STAR
+          IDENT x
+          IDENT x
+  VAL inc
+    CALL
+      IDENT apply
+      ARGS
+        ARG
+          INT 1
+        ARG
+          FUNC lambda
+            PARAM x: i32
+            BLOCK
+              RETURN
+                BINARY PLUS
+                  IDENT x
+                  INT 1

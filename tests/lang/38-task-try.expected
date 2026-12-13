@@ -1,0 +1,4 @@
+after first yield: 40
+await in try: 10
+main caught: main-boom
+done

@@ -34,7 +34,7 @@ NodeId empty_block(P *p, BlowfishSpan span) {
     return id;
 }
 
-NodeId parse_block(P *p) {
+static NodeId parse_block_inner(P *p) {
     BlowfishSpan span = p->cur.span;
 
     if (!expect(p, TK_LBRACE, "E0102", "`{`")) {
@@ -61,6 +61,16 @@ NodeId parse_block(P *p) {
 
     NodeId id = ast_add(p->ast, N_BLOCK, span);
     ast_node(p->ast, id)->as.block.stmts = vec_commit(p, &v);
+    return id;
+}
+
+NodeId parse_block(P *p) {
+    BlowfishSpan span = p->cur.span;
+    if (!enter_depth(p)) {
+        return empty_block(p, span);
+    }
+    NodeId id = parse_block_inner(p);
+    leave_depth(p);
     return id;
 }
 

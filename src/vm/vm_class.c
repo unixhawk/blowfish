@@ -8,14 +8,38 @@ static Value name_value(Program *p, uint32_t id) {
     return value_str(s, len);
 }
 
+static bool is_marker(Value k) {
+    return k.kind == V_STR && k.as.str.len == 7 &&
+           memcmp(k.as.str.s, "__class", 7) == 0;
+}
+
 static bool instance_class(Value v, uint32_t *out) {
     if (v.kind != V_MAP) {
         return false;
     }
     Map *m = v.as.map;
     for (uint32_t i = 0; i < m->count; i++) {
-        if (m->entries[i].hidden) {
-            *out = (uint32_t)m->entries[i].val.as.i;
+        MapEntry *e = &m->entries[i];
+        if (e->hidden && e->val.kind == V_INT && is_marker(e->key) &&
+            e->val.as.i >= 0 && e->val.as.i <= (int64_t)UINT32_MAX) {
+            *out = (uint32_t)e->val.as.i;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_instance(Value v) {
+    uint32_t id;
+    return instance_class(v, &id);
+}
+
+/* Field lookup ignores hidden VM bookkeeping entries. */
+static bool field_get(Map *m, Value key, Value *out) {
+    for (uint32_t i = 0; i < m->count; i++) {
+        if (!m->entries[i].hidden &&
+            value_equal(m->entries[i].key, key)) {
+            *out = m->entries[i].val;
             return true;
         }
     }
@@ -27,7 +51,8 @@ bool vm_op_new(VM *vm, uint32_t class_id, uint32_t argc, const char **err) {
     uint32_t start = vm->sp - 2 * argc;
     Map *m = (Map *)vm_alloc(vm, sizeof(Map));
 
-    /* Hidden tag: the class id, used for dispatch. */
+    /* Hidden tag: the class id, used for dispatch. Declared fields with the
+     * same name are ignored by vm_map_set so the tag cannot be overwritten. */
     vm_map_set(vm, m, value_str("__class", 7), value_int(class_id));
     m->entries[0].hidden = true;
 
@@ -77,9 +102,15 @@ bool vm_field_get(VM *vm, uint32_t name_id, const char **err) {
         return false;
     }
     Value out;
-    if (!vm_map_get(obj.as.map, name_value(vm->prog, name_id), &out)) {
-        *err = "no such field";
-        return false;
+    if (!field_get(obj.as.map, name_value(vm->prog, name_id), &out)) {
+        /* Dot access on a plain map is indexing: a missing key reads nil.
+         * Class instances keep the stricter field error. */
+        if (is_instance(obj)) {
+            *err = "no such field";
+            return false;
+        }
+        vm_push(vm, value_nil());
+        return true;
     }
     vm_push(vm, out);
     return true;
@@ -92,6 +123,7 @@ bool vm_field_set(VM *vm, uint32_t name_id, const char **err) {
         *err = "field assignment requires a class instance";
         return false;
     }
+    /* vm_map_set ignores writes to the hidden class tag. */
     vm_map_set(vm, obj.as.map, name_value(vm->prog, name_id), val);
     return true;
 }
@@ -137,6 +169,11 @@ static bool call_method(VM *vm, uint32_t class_id, uint32_t name_id,
         }
         vm_push_frame(vm, m->chunk, base);
         return true;
+    }
+    /* Declared class methods win; `any` receivers fall back to map methods. */
+    int mid = method_id_from_name(p, name_id);
+    if (mid >= 0 && vm->stack[vm->sp - argc - 1].kind == V_MAP) {
+        return vm_method_stack(vm, (uint32_t)mid, argc, err);
     }
     *err = "undefined method";
     return false;

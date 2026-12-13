@@ -1,0 +1,1 @@
+tests/parser/errors/03-deep-nesting.x:1:137: error[E0102]: nesting too deep

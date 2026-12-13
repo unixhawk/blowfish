@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -30,27 +31,36 @@ static bool parse_int_core(const char *s, uint32_t n, int64_t *out) {
     }
 
     char *end = NULL;
+    errno = 0;
     long long v = strtoll(p, &end, base);
-    if (end == p) {
+    if (end == p || *end != '\0' || errno == ERANGE) {
         return false;
     }
     *out = (int64_t)v;
     return true;
 }
 
-int64_t lower_int_literal(const char *s, uint32_t n) {
+bool lower_int_literal(L *l, BlowfishSpan span, const char *s, uint32_t n,
+                       int64_t *out) {
     static const char *S[] = {"usize", "u64", "u32", "u16", "u8",
                               "i64",   "i32", "i16", "i8"};
-    int64_t v = 0;
     for (size_t i = 0; i < sizeof(S) / sizeof(S[0]); i++) {
         size_t m = strlen(S[i]);
-        if (n > m && memcmp(s + n - m, S[i], m) == 0 &&
-            parse_int_core(s, (uint32_t)(n - m), &v)) {
-            return v;
+        if (n > m && memcmp(s + n - m, S[i], m) == 0) {
+            if (parse_int_core(s, (uint32_t)(n - m), out)) {
+                return true;
+            }
+            diag_l(l, "E0400", span, "integer literal out of range");
+            *out = 0;
+            return false;
         }
     }
-    parse_int_core(s, n, &v);
-    return v;
+    if (parse_int_core(s, n, out)) {
+        return true;
+    }
+    diag_l(l, "E0400", span, "integer literal out of range");
+    *out = 0;
+    return false;
 }
 
 double lower_float_literal(const char *s, uint32_t n) {

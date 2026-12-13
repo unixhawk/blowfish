@@ -2,6 +2,17 @@
 
 #include "vm_internal.h"
 
+/* Map lookup that ignores hidden VM bookkeeping entries (the class tag). */
+static bool map_get_visible(Map *m, Value key, Value *out) {
+    for (uint32_t i = 0; i < m->count; i++) {
+        if (!m->entries[i].hidden && value_equal(m->entries[i].key, key)) {
+            *out = m->entries[i].val;
+            return true;
+        }
+    }
+    return false;
+}
+
 void vm_op_list(VM *vm, uint32_t n) {
     List *l = (List *)vm_alloc(vm, sizeof(List));
     l->count = n;
@@ -41,10 +52,9 @@ bool vm_op_index(Value obj, Value idx, Value *out, const char **err) {
         return true;
     }
     if (obj.kind == V_MAP) {
-        if (vm_map_get(obj.as.map, idx, out)) {
-            return true;
+        if (!map_get_visible(obj.as.map, idx, out)) {
+            *out = value_nil();
         }
-        *out = value_nil();
         return true;
     }
     *err = "index requires a list, string or map";

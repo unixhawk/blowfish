@@ -10,7 +10,7 @@ TypeId make_type(P *p, NodeKind kind, BlowfishSpan span, TypeId inner,
     return id;
 }
 
-TypeId parse_type(P *p) {
+static TypeId parse_type_inner(P *p) {
     BlowfishSpan span = p->cur.span;
     switch (p->cur.kind) {
     case TK_KW_PTR: {
@@ -59,6 +59,16 @@ TypeId parse_type(P *p) {
         return make_type(p, N_TYPE_BASE, span, BLOW_NONE,
                          ast_str_add(p->ast, "?", 1), false);
     }
+}
+
+TypeId parse_type(P *p) {
+    if (!enter_depth(p)) {
+        return make_type(p, N_TYPE_BASE, p->cur.span, BLOW_NONE,
+                         ast_str_add(p->ast, "?", 1), false);
+    }
+    TypeId t = parse_type_inner(p);
+    leave_depth(p);
+    return t;
 }
 
 /* ───────────────────────────── expressions ──────────────────────── */

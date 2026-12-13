@@ -1,0 +1,1 @@
+tests/verify/errors/33-duplicate-discriminant.x:3:5: error[E0209]: duplicate discriminant value 1 in enum `E`

@@ -31,9 +31,29 @@ void mcu_entry(long *sp) {
         mcu_sys_exit(2);
     }
     size_t used = 0;
-    while (used < sizeof(neb)) {
+    for (;;) {
+        if (used == sizeof(neb)) {
+            uint8_t extra = 0;
+            long n = mcu_sys_read((int)fd, &extra, 1);
+            if (n < 0) {
+                mcu_sys_close((int)fd);
+                fail("cannot read input");
+                mcu_sys_exit(2);
+            }
+            if (n > 0) {
+                mcu_sys_close((int)fd);
+                fail("input too large (max 1 MiB)");
+                mcu_sys_exit(2);
+            }
+            break;
+        }
         long n = mcu_sys_read((int)fd, neb + used, sizeof(neb) - used);
-        if (n <= 0) {
+        if (n < 0) {
+            mcu_sys_close((int)fd);
+            fail("cannot read input");
+            mcu_sys_exit(2);
+        }
+        if (n == 0) {
             break;
         }
         used += (size_t)n;

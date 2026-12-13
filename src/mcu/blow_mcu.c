@@ -9,6 +9,9 @@
 BlowMcuStatus blow_mcu_run(const uint8_t *neb, size_t len,
                            const BlowMcuConfig *cfg, char *err,
                            size_t errcap) {
+    if (err && errcap) {
+        err[0] = '\0';
+    }
     if (!neb || len == 0) {
         if (err && errcap) {
             snprintf(err, errcap, "empty bytecode");
@@ -36,5 +39,11 @@ BlowMcuStatus blow_mcu_run(const uint8_t *neb, size_t len,
     bool ok = vm_run(&vm);
     vm_free(&vm);
     program_free(&prog);
-    return ok ? BLOW_MCU_OK : BLOW_MCU_RUNTIME;
+    if (!ok) {
+        if (err && errcap) {
+            snprintf(err, errcap, "runtime error");
+        }
+        return BLOW_MCU_RUNTIME;
+    }
+    return BLOW_MCU_OK;
 }

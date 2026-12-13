@@ -98,7 +98,15 @@ bool vm_atom_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
     memory_order mo;
     if (m == M_LOAD && argc == 1) {
         *handled = true;
-        if (arg.kind != V_INT || !load_order((int)arg.as.i, &mo)) {
+        if (arg.kind != V_INT) {
+            *err = "atom.load needs a memory order";
+            return false;
+        }
+        if ((int)arg.as.i == ORDER_ACQREL) {
+            *err = "atom.load rejects acqrel; use relaxed, acquire or seqcst";
+            return false;
+        }
+        if (!load_order((int)arg.as.i, &mo)) {
             *err = "atom.load needs relaxed, acquire or seqcst";
             return false;
         }
@@ -112,7 +120,16 @@ bool vm_atom_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             *err = "atom.store type mismatch";
             return false;
         }
-        if (arg2.kind != V_INT || !store_order((int)arg2.as.i, &mo)) {
+        if (arg2.kind != V_INT) {
+            *err = "atom.store needs a memory order";
+            return false;
+        }
+        if ((int)arg2.as.i == ORDER_ACQREL) {
+            *err = "atom.store rejects acqrel; use relaxed, release or "
+                   "seqcst";
+            return false;
+        }
+        if (!store_order((int)arg2.as.i, &mo)) {
             *err = "atom.store needs relaxed, release or seqcst";
             return false;
         }

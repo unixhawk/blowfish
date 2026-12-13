@@ -86,7 +86,8 @@ bool neb_read_chunks(Program *p, NebRd *r, uint32_t count, char *err,
         c->cap = n;
 
         uint32_t cc = neb_get_u32(r);
-        if (!r->ok || cc > NEB_MAX_ITEMS) {
+        if (!r->ok || cc > NEB_MAX_ITEMS ||
+            (size_t)cc > r->len - r->pos) {
             set_err(err, errcap, "bad constant count");
             return false;
         }

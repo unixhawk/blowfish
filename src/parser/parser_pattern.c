@@ -1,5 +1,5 @@
 #include "parser_internal.h"
-NodeId parse_pattern(P *p) {
+static NodeId parse_pattern_inner(P *p) {
     BlowfishSpan span = p->cur.span;
 
     if (at(p, TK_IDENT)) {
@@ -50,6 +50,15 @@ NodeId parse_pattern(P *p) {
     diag_here(p, "E0102", span, "expected pattern, found %s",
               token_kind_name(p->cur.kind));
     return ast_add(p->ast, N_ERROR, span);
+}
+
+NodeId parse_pattern(P *p) {
+    if (!enter_depth(p)) {
+        return ast_add(p->ast, N_ERROR, p->cur.span);
+    }
+    NodeId id = parse_pattern_inner(p);
+    leave_depth(p);
+    return id;
 }
 
 NodeId parse_match(P *p) {

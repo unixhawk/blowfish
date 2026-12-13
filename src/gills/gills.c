@@ -70,6 +70,7 @@ bool gills_revoke(Gills *g, const char *name, uint32_t name_len) {
 
 void gills_set_limit(Gills *g, size_t limit) { g->limit = limit; }
 
+/* Limit violations abort: callers have no BLOW_ERR_LIMIT recovery path yet. */
 void *gills_alloc(Gills *g, size_t size) {
     if (size == 0) {
         size = 1;
@@ -77,7 +78,8 @@ void *gills_alloc(Gills *g, size_t size) {
     if (g->limit && g->used + size > g->limit) {
 #ifndef BLOW_PROFILE_MCU
         fprintf(stderr,
-                "blow: gills limit exceeded (need %zu, used %zu, limit %zu)\n",
+                "blow: gills limit exceeded (need %zu, used %zu, limit %zu); "
+                "aborting because limit errors are not propagated\n",
                 size, g->used, g->limit);
 #endif
         abort();

@@ -41,26 +41,20 @@ NodeId parse_map(P *p) {
         for (;;) {
             BlowfishSpan key_span = p->cur.span;
             NodeId key = BLOW_NONE;
-
-            if (at(p, TK_IDENT) && peek1(p).kind == TK_COLON) {
+            if ((at(p, TK_IDENT) || at(p, TK_KW_SELF)) &&
+                peek1(p).kind == TK_COLON) {
                 StrId name = ast_str_add(p->ast, p->cur.start,
                                          (uint32_t)p->cur.len);
                 advance(p);
                 key = make_string_literal(p, key_span, name);
-            } else if (at(p, TK_STRING)) {
-                const char *text = p->cur.start;
-                size_t len = p->cur.len;
-                if (len >= 2) {
-                    text++;
-                    len -= 2;
-                }
-                StrId id = ast_str_add(p->ast, text, (uint32_t)len);
-                advance(p);
-                key = make_string_literal(p, key_span, id);
             } else if (at(p, TK_LPAREN)) {
                 advance(p);
                 key = parse_expr(p);
                 expect(p, TK_RPAREN, "E0102", "`)`");
+            } else if (at(p, TK_STRING) || at(p, TK_INT) || at(p, TK_FLOAT) ||
+                       at(p, TK_KW_TRUE) || at(p, TK_KW_FALSE) ||
+                       at(p, TK_KW_NIL)) {
+                key = parse_primary(p);
             } else {
                 diag_here(p, "E0102", key_span,
                           "expected map key, found %s",
@@ -70,9 +64,7 @@ NodeId parse_map(P *p) {
 
             expect(p, TK_COLON, "E0102", "`:`");
             NodeId value = parse_expr(p);
-
-            BlowfishSpan espan = p->cur.span;
-            NodeId e = ast_add(p->ast, N_MAP_ENTRY, espan);
+            NodeId e = ast_add(p->ast, N_MAP_ENTRY, key_span);
             AstNode *en = ast_node(p->ast, e);
             en->as.map_entry.key = key;
             en->as.map_entry.value = value;
@@ -109,11 +101,16 @@ NodeId parse_primary(P *p) {
                             : (p->cur.kind == TK_FLOAT ? N_FLOAT : N_STRING);
         const char *text = p->cur.start;
         size_t len = p->cur.len;
-        if (p->cur.kind == TK_STRING && len >= 2) {
-            text++;
-            len -= 2;
+        StrId id;
+        if (p->cur.kind == TK_STRING) {
+            if (len >= 2) {
+                text++;
+                len -= 2;
+            }
+            id = ast_str_decode(p->ast, text, (uint32_t)len);
+        } else {
+            id = ast_str_add(p->ast, text, (uint32_t)len);
         }
-        StrId id = ast_str_add(p->ast, text, (uint32_t)len);
         advance(p);
         NodeId node = ast_add(p->ast, kind, span);
         ast_node(p->ast, node)->as.literal.text = id;
@@ -170,13 +167,20 @@ NodeId parse_primary(P *p) {
             ret = parse_type(p);
             has_ret = true;
         }
-        if (!at(p, TK_LBRACE)) {
+        NodeId body = BLOW_NONE;
+        NodeId body_expr = BLOW_NONE;
+        bool expr_body = false;
+        if (at(p, TK_LBRACE)) {
+            body = parse_block(p);
+        } else if (match(p, TK_ASSIGN)) {
+            expr_body = true;
+            body_expr = parse_expr(p);
+        } else {
             diag_here(p, "E0102", p->cur.span,
                       "expected lambda body, found %s",
                       token_kind_name(p->cur.kind));
             return ast_add(p->ast, N_ERROR, span);
         }
-        NodeId body = parse_block(p);
         NodeId id = ast_add(p->ast, N_FUNC, span);
         AstNode *n = ast_node(p->ast, id);
         n->as.func.name = ast_str_add(p->ast, "lambda", 6);
@@ -184,8 +188,8 @@ NodeId parse_primary(P *p) {
         n->as.func.ret = ret;
         n->as.func.has_ret = has_ret;
         n->as.func.body = body;
-        n->as.func.body_expr = BLOW_NONE;
-        n->as.func.expr_body = false;
+        n->as.func.body_expr = body_expr;
+        n->as.func.expr_body = expr_body;
         return id;
     }
     default:

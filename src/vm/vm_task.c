@@ -3,6 +3,59 @@
 
 #include "vm_internal.h"
 
+void vm_task_save(VM *vm, Task *t) {
+    t->stack = vm->stack;
+    t->sp = vm->sp;
+    t->scap = vm->scap;
+    t->frames = vm->frames;
+    t->fp = vm->fp;
+    t->fcap = vm->fcap;
+    t->handlers = vm->handlers;
+    t->hcount = vm->hcount;
+    t->hcap = vm->hcap;
+    t->steps = vm->steps;
+}
+
+void vm_task_release(VM *vm, Task *t) {
+    free(vm->stack);
+    free(vm->frames);
+    free(vm->handlers);
+    vm->stack = NULL;
+    vm->sp = 0;
+    vm->scap = 0;
+    vm->frames = NULL;
+    vm->fp = 0;
+    vm->fcap = 0;
+    vm->handlers = NULL;
+    vm->hcount = 0;
+    vm->hcap = 0;
+    t->stack = NULL;
+    t->frames = NULL;
+    t->handlers = NULL;
+    t->sp = t->fp = 0;
+}
+
+void vm_task_start(VM *vm, Task *t) {
+    vm->stack = NULL;
+    vm->sp = 0;
+    vm->scap = 0;
+    vm->frames = NULL;
+    vm->fp = 0;
+    vm->fcap = 0;
+    vm->handlers = NULL;
+    vm->hcount = 0;
+    vm->hcap = 0;
+    vm->steps = vm->quantum;
+    t->handlers = NULL;
+    t->hcount = 0;
+    t->hcap = 0;
+    for (uint32_t i = 0; i < t->argc; i++) {
+        vm_push(vm, t->args[i]);
+    }
+    vm_call_stack(vm, t->chunk, t->argc);
+    t->started = true;
+}
+
 bool vm_op_spawn(VM *vm, uint32_t chunk, uint32_t argc, const char **err) {
     if (argc > vm->sp) {
         *err = "spawn: missing arguments";
@@ -21,13 +74,16 @@ bool vm_op_spawn(VM *vm, uint32_t chunk, uint32_t argc, const char **err) {
             t->args[i] = vm->stack[start + i];
         }
     }
+    if (!vm_task_enqueue(vm, t)) {
+        *err = "out of memory";
+        return false;
+    }
     vm->sp = start;
     vm_push(vm, value_task(t));
-    vm_task_enqueue(vm, t);
     return true;
 }
 
-void vm_task_enqueue(VM *vm, Task *t) {
+bool vm_task_enqueue(VM *vm, Task *t) {
     if (vm->qhead > 0 && vm->qhead + vm->qcount == vm->qcap) {
         memmove(vm->runq, vm->runq + vm->qhead,
                 (size_t)vm->qcount * sizeof(Task *));
@@ -37,13 +93,14 @@ void vm_task_enqueue(VM *vm, Task *t) {
         uint32_t cap = vm->qcap ? vm->qcap * 2 : 8;
         Task **p = (Task **)realloc(vm->runq, cap * sizeof(Task *));
         if (!p) {
-            return;
+            return false;
         }
         vm->runq = p;
         vm->qcap = cap;
     }
     vm->runq[vm->qhead + vm->qcount] = t;
     vm->qcount++;
+    return true;
 }
 
 bool vm_task_yield(VM *vm) {
@@ -97,6 +154,7 @@ bool vm_task_tick(VM *vm) {
         return false;
     }
     if (vm->steps == 0) {
+        vm->steps = vm->quantum;
         vm->yielded = true;
         return true;
     }

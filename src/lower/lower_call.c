@@ -65,7 +65,7 @@ void compile_call(L *l, AstNode *n) {
 
     if (callee->kind == N_MEMBER) {
         AstNode *obj = &l->ast->nodes[callee->as.member.object];
-        if (obj->kind == N_IDENT) {
+        if (obj->kind == N_IDENT && !l_lookup(l, obj->as.ident.name)) {
             int ci = lower_class_find(l, obj->as.ident.name);
             if (ci >= 0) {
                 emit_op(l, OP_NIL);
@@ -124,6 +124,11 @@ void compile_call(L *l, AstNode *n) {
         return;
     }
 
+    if (l_lookup(l, callee->as.ident.name)) {
+        lower_value_call(l, n, n->as.call.callee, argc);
+        return;
+    }
+
     int ci = lower_class_find(l, callee->as.ident.name);
     if (ci >= 0) {
         compile_new(l, n, &l->classes[ci]);
@@ -175,10 +180,6 @@ void compile_call(L *l, AstNode *n) {
         emit_op(l, OP_CALL_HOST);
         emit_u32(l, lower_name_id(l, callee->as.ident.name));
         emit_u32(l, argc);
-        return;
-    }
-    if (l_lookup(l, callee->as.ident.name)) {
-        lower_value_call(l, n, n->as.call.callee, argc);
         return;
     }
     if (lower_extern_call(l, n, callee->as.ident.name, argc)) return;

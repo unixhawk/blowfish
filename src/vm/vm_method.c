@@ -91,6 +91,10 @@ static bool method_call(VM *vm, MethodId m, uint32_t argc, const char **err) {
         Map *map = obj.as.map;
         uint32_t found = map->count;
         for (uint32_t i = 0; i < map->count; i++) {
+            /* Hidden entries (the class tag) are not user-visible keys. */
+            if (map->entries[i].hidden) {
+                continue;
+            }
             if (value_equal(map->entries[i].key, arg)) {
                 found = i;
                 break;
@@ -140,7 +144,7 @@ static bool method_call(VM *vm, MethodId m, uint32_t argc, const char **err) {
         break;
     }
 
-    case M_CLEAR:
+    case M_CLEAR: {
         if (argc != 0) {
             *err = "clear expects no arguments";
             return false;
@@ -149,8 +153,17 @@ static bool method_call(VM *vm, MethodId m, uint32_t argc, const char **err) {
             *err = "clear requires a map";
             return false;
         }
-        obj.as.map->count = 0;
+        Map *map = obj.as.map;
+        uint32_t keep = 0;
+        for (uint32_t i = 0; i < map->count; i++) {
+            /* Preserve hidden entries so class dispatch survives clear(). */
+            if (map->entries[i].hidden) {
+                map->entries[keep++] = map->entries[i];
+            }
+        }
+        map->count = keep;
         break;
+    }
 
     default:
         *err = "method is not supported for this value";

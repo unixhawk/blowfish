@@ -1,0 +1,12 @@
+sum: 7
+fields: 3 4
+p: {x: 3, y: 4}
+stable: 3 {x: 1, y: 2}
+tagged: 5 {n: 5}
+plain: 7 {__class: 7}
+tag: nil
+has: false del: false
+ping: 1 n: 9 len: 1
+del n: true ping: 1
+after clear: 1 len: 0
+tag again: nil

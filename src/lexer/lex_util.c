@@ -21,7 +21,10 @@ void adv(Lexer *lx) {
         return;
     }
     char c = lx->src[lx->pos++];
-    if (c == '\n') {
+    if (c == '\r' && lx->pos < lx->len && lx->src[lx->pos] == '\n') {
+        /* CRLF counts as one newline; the LF increments the line. */
+        lx->col = 1;
+    } else if (c == '\n' || c == '\r') {
         lx->line++;
         lx->col = 1;
     } else {

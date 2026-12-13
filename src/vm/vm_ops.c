@@ -14,12 +14,43 @@ static bool numeric_pair(Value a, Value b) {
     return both_int(a, b) || both_float(a, b);
 }
 
+/* Checked integer arithmetic: overflow becomes a runtime error instead of
+ * undefined behaviour. */
+static bool int_add(Value a, Value b, Value *out, const char **err) {
+    int64_t r;
+    if (__builtin_add_overflow(a.as.i, b.as.i, &r)) {
+        *err = "integer overflow in addition";
+        return false;
+    }
+    *out = value_int(r);
+    return true;
+}
+
+static bool int_sub(Value a, Value b, Value *out, const char **err) {
+    int64_t r;
+    if (__builtin_sub_overflow(a.as.i, b.as.i, &r)) {
+        *err = "integer overflow in subtraction";
+        return false;
+    }
+    *out = value_int(r);
+    return true;
+}
+
+static bool int_mul(Value a, Value b, Value *out, const char **err) {
+    int64_t r;
+    if (__builtin_mul_overflow(a.as.i, b.as.i, &r)) {
+        *err = "integer overflow in multiplication";
+        return false;
+    }
+    *out = value_int(r);
+    return true;
+}
+
 bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
     switch (op) {
     case OP_ADD:
         if (both_int(a, b)) {
-            *out = value_int(a.as.i + b.as.i);
-            return true;
+            return int_add(a, b, out, err);
         }
         if (both_float(a, b)) {
             *out = value_float(a.as.f + b.as.f);
@@ -30,8 +61,7 @@ bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
 
     case OP_SUB:
         if (both_int(a, b)) {
-            *out = value_int(a.as.i - b.as.i);
-            return true;
+            return int_sub(a, b, out, err);
         }
         if (both_float(a, b)) {
             *out = value_float(a.as.f - b.as.f);
@@ -42,8 +72,7 @@ bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
 
     case OP_MUL:
         if (both_int(a, b)) {
-            *out = value_int(a.as.i * b.as.i);
-            return true;
+            return int_mul(a, b, out, err);
         }
         if (both_float(a, b)) {
             *out = value_float(a.as.f * b.as.f);
@@ -56,6 +85,10 @@ bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
         if (both_int(a, b)) {
             if (b.as.i == 0) {
                 *err = "division by zero";
+                return false;
+            }
+            if (a.as.i == INT64_MIN && b.as.i == -1) {
+                *err = "integer overflow in division";
                 return false;
             }
             *out = value_int(a.as.i / b.as.i);
@@ -72,6 +105,10 @@ bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
         if (both_int(a, b)) {
             if (b.as.i == 0) {
                 *err = "division by zero";
+                return false;
+            }
+            if (a.as.i == INT64_MIN && b.as.i == -1) {
+                *err = "integer overflow in modulo";
                 return false;
             }
             *out = value_int(a.as.i % b.as.i);
@@ -125,6 +162,10 @@ bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
 bool vm_op_unary(OpCode op, Value a, Value *out, const char **err) {
     if (op == OP_NEG) {
         if (a.kind == V_INT) {
+            if (a.as.i == INT64_MIN) {
+                *err = "integer overflow in negation";
+                return false;
+            }
             *out = value_int(-a.as.i);
             return true;
         }

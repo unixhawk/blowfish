@@ -946,7 +946,7 @@ These are current limits, not hidden surprises.
 - [`SPEC.md`](./SPEC.md) — language specification, source of truth
 - [`STATUS.md`](./STATUS.md) — delivered slices and current gaps
 - [`REVIEW.md`](./REVIEW.md) — architecture, invariants, deviations, risks
-- [`TESTING.md`](./TESTING.md) — test log and host workflow
+- `TESTING.md` — the local test log (kept on the test host, not committed)
 - [`BENCHMARKS.md`](./BENCHMARKS.md) — what is measured
 - [`COMPARISON.md`](./COMPARISON.md) — design comparison
 - [`PRACTICES.md`](./PRACTICES.md) — implementation practices

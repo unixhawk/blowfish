@@ -1,0 +1,1 @@
+tests/verify/errors/28-extern-value.x:4:13: error[E0216]: extern function `host_add` cannot be used as a value

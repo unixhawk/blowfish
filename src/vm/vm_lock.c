@@ -50,6 +50,7 @@ bool vm_op_lock_begin(VM *vm, const char **err) {
     e->shared = s;
     e->arg = cur;
     e->frame = vm->fp - 1;
+    e->kind = s->val->kind;
 
     vm->stack[vm->sp - 2] = clv;
     vm->stack[vm->sp - 1] = cur;
@@ -73,6 +74,13 @@ bool vm_op_lock_end(VM *vm, const char **err) {
     if (!nv) {
         pthread_mutex_unlock(&e->shared->lock);
         vm->lcount--;
+        return false;
+    }
+    if (nv->kind != e->kind) {
+        sv_free(nv);
+        pthread_mutex_unlock(&e->shared->lock);
+        vm->lcount--;
+        *err = "Shared.lock type mismatch";
         return false;
     }
     sv_free(e->shared->val);

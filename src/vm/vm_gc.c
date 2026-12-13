@@ -22,6 +22,8 @@ static bool mark_ptr(VM *vm, const void *p) {
     return false;
 }
 
+static void mark_frames(VM *vm, Frame *frames, uint32_t fp);
+
 static void mark_value(VM *vm, Value v) {
     switch (v.kind) {
     case V_STR:
@@ -70,6 +72,14 @@ static void mark_value(VM *vm, Value v) {
         for (uint32_t i = 0; i < t->argc; i++) {
             mark_value(vm, t->args[i]);
         }
+        if (t->started && t->stack) {
+            for (uint32_t i = 0; i < t->sp; i++) {
+                mark_value(vm, t->stack[i]);
+            }
+        }
+        if (t->frames) {
+            mark_frames(vm, t->frames, t->fp);
+        }
         if (t->done) {
             mark_value(vm, t->result);
         }
@@ -104,6 +114,16 @@ static void mark_value(VM *vm, Value v) {
     }
 }
 
+static void mark_frames(VM *vm, Frame *frames, uint32_t fp) {
+    for (uint32_t i = 0; i < fp; i++) {
+        Frame *f = &frames[i];
+        if (!f->captures) continue;
+        mark_ptr(vm, f->captures);
+        for (uint32_t j = 0; j < f->cap_count; j++)
+            mark_value(vm, f->captures[j]);
+    }
+}
+
 static void mark_roots(VM *vm) {
     for (uint32_t i = 0; i < vm->gcount; i++) {
         mark_value(vm, vm->globals[i]);
@@ -111,14 +131,21 @@ static void mark_roots(VM *vm) {
     for (uint32_t i = 0; i < vm->sp; i++) {
         mark_value(vm, vm->stack[i]);
     }
+    if (vm->frames) mark_frames(vm, vm->frames, vm->fp);
     for (uint32_t i = 0; i < vm->qcount; i++) {
-        Task *t = vm->runq[vm->qhead + i];
-        mark_value(vm, value_task(t));
-        if (t->started && t->stack) {
-            for (uint32_t j = 0; j < t->sp; j++) {
-                mark_value(vm, t->stack[j]);
-            }
+        mark_value(vm, value_task(vm->runq[vm->qhead + i]));
+    }
+    for (uint32_t i = 0; i < vm->susp_count; i++) {
+        VMCtx *c = &vm->susp[i];
+        for (uint32_t j = 0; j < c->sp; j++) {
+            mark_value(vm, c->stack[j]);
         }
+        if (c->frames) mark_frames(vm, c->frames, c->fp);
+        if (c->self) mark_value(vm, value_task(c->self));
+        if (c->wait_for) mark_value(vm, value_task(c->wait_for));
+    }
+    for (uint32_t i = 0; i < vm->lcount; i++) {
+        mark_value(vm, vm->locks[i].arg);
     }
     if (vm->current_task) {
         mark_value(vm, value_task(vm->current_task));

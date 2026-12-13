@@ -1,0 +1,1 @@
+tests/parser/errors/07-annotation-nonclass.x:1:9: error[E0102]: annotations apply only to `class`

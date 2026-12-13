@@ -7,6 +7,8 @@
 #include "blow.h"
 #include "token.h"
 
+#define LEX_MAX_DELIMS 128
+
 typedef struct {
     const char *src;
     size_t      len;
@@ -17,12 +19,11 @@ typedef struct {
 
     const char *chunk;
 
-    /* Depth of round and square brackets. While > 0, newlines
-     * do not end statements (lists and calls can be written across multiple
-     * lines). Inside braces newlines are meaningful again, so lambdas can be
-     * passed as multi-line call arguments. */
-    int paren_depth;
-    int brace_depth;
+    /* Innermost open delimiter. Newlines do not end statements inside
+     * `(...)` and `[...]`, but remain meaningful inside `{...}` so a lambda
+     * can be passed as a multi-line call argument. */
+    char delims[LEX_MAX_DELIMS];
+    int  delim_depth;
 
     TokenKind last_kind;
     int       after_newline;

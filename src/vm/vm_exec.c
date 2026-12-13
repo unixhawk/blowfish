@@ -1,6 +1,5 @@
 #include "vm_internal.h"
 #include <stdio.h>
-#include <stdlib.h>
 bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
     for (;;) {
         vm_maybe_gc(vm);
@@ -16,7 +15,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
 
         OpCode op = (OpCode)c->code[f->ip++];
 #ifndef BLOW_PROFILE_MCU
-        if (getenv("BLOW_TRACE")) fprintf(stderr, "[vm] op=%d\n", (int)op);
+        if (vm->trace) fprintf(stderr, "[vm] op=%d\n", (int)op);
 #endif
 
         switch (op) {
@@ -195,6 +194,8 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
                 *result = value_nil();
             }
             return true;
+        default:
+            return vm_runtime_error(vm, "unknown opcode");
         }
     }
 }

@@ -33,12 +33,35 @@ void advance(P *p) {
     } else {
         p->cur = lexer_next(&p->lx);
     }
+    if (p->cur.kind == TK_ERROR && !p->aborted) {
+        check_lexer_error(p); /* forwards E0001/E0110 and aborts cleanly */
+    }
+}
+
+bool enter_depth(P *p) {
+    if (p->aborted) {
+        return false;
+    }
+    if (p->depth >= MAX_PARSE_DEPTH) {
+        diag_here(p, "E0102", p->cur.span, "nesting too deep");
+        p->aborted = true;
+        return false;
+    }
+    p->depth++;
+    return true;
+}
+
+void leave_depth(P *p) {
+    if (p->depth > 0) {
+        p->depth--;
+    }
 }
 
 Token peek1(P *p) {
     if (!p->has_nxt) {
         p->nxt = lexer_next(&p->lx);
         p->has_nxt = true;
+        check_lexer_error_token(p, p->nxt);
     }
     return p->nxt;
 }

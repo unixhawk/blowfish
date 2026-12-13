@@ -64,7 +64,8 @@ bool vm_op_channel(VM *vm, const char **err) {
 
 bool vm_channel_send(Channel *ch, Value v, const char **err) {
     if (!portable(v)) {
-        *err = "channel values must be primitive";
+        /* Strings would need an owned copy in the receiver's heap. */
+        *err = "channel values must be primitive (strings are not copied yet)";
         return false;
     }
     pthread_mutex_lock(&ch->lock);

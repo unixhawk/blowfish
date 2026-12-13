@@ -12,13 +12,19 @@ void lexer_init(Lexer *lx, const char *src, size_t len, const char *chunk) {
     lx->chunk = chunk;
     lx->last_kind = TK_EOF;
     lx->after_newline = 1;
+
+    /* Skip a UTF-8 byte-order mark; it is not part of the program. */
+    if (len >= 3 && (unsigned char)src[0] == 0xEF &&
+        (unsigned char)src[1] == 0xBB && (unsigned char)src[2] == 0xBF) {
+        lx->pos = 3;
+    }
 }
 
 Token lexer_next(Lexer *lx) {
     for (;;) {
         while (lx->pos < lx->len) {
             char c = lx->src[lx->pos];
-            if (c == ' ' || c == '\t' || c == '\r') {
+            if (c == ' ' || c == '\t') {
                 adv(lx);
             } else {
                 break;
@@ -32,7 +38,8 @@ Token lexer_next(Lexer *lx) {
         char c = lx->src[lx->pos];
 
         if (c == '/' && peek(lx, 1) == '/') {
-            while (lx->pos < lx->len && lx->src[lx->pos] != '\n') {
+            while (lx->pos < lx->len && lx->src[lx->pos] != '\n' &&
+                   lx->src[lx->pos] != '\r') {
                 adv(lx);
             }
             continue;
@@ -61,21 +68,22 @@ Token lexer_next(Lexer *lx) {
             continue;
         }
 
-        if (c == '\n') {
+        if (c == '\n' || c == '\r') {
             uint32_t line = lx->line;
             uint32_t col = lx->col;
             size_t start = lx->pos;
-            adv(lx);
             for (;;) {
                 char d = peek(lx, 0);
-                if (d == ' ' || d == '\t' || d == '\r' || d == '\n') {
+                if (d == ' ' || d == '\t') {
+                    adv(lx);
+                } else if (d == '\n' || d == '\r') {
                     adv(lx);
                 } else {
                     break;
                 }
             }
-            if (!lx->after_newline &&
-                (lx->paren_depth == 0 || lx->brace_depth > 0) &&
+            char inner = lex_inner(lx);
+            if (!lx->after_newline && (inner == '\0' || inner == '{') &&
                 token_ends_statement(lx->last_kind)) {
                 return emit(lx, mk(lx, TK_NEWLINE, start, 1, line, col));
             }
