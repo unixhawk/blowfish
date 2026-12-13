@@ -91,6 +91,7 @@ bool vm_op_new(VM *vm, uint32_t class_id, uint32_t argc, const char **err) {
             e[tab[h].idx - 1].val = vm->stack[start + 2 * (i - 1) + 1];
     }
 
+    vm_map_rehash(vm, m);
     vm->sp = start;
     vm_push(vm, value_map(m));
     return true;
@@ -107,10 +108,7 @@ bool vm_field_get(VM *vm, uint32_t name_id, const char **err) {
         /* Dot access on a plain map is indexing: a missing key reads nil.
          * Class instances keep the stricter field error. */
         uint32_t cls;
-        if (instance_class(obj, &cls)) {
-            *err = "no such field";
-            return false;
-        }
+        if (instance_class(obj, &cls)) { *err = "no such field"; return false; }
         vm_push(vm, value_nil());
         return true;
     }
@@ -146,6 +144,7 @@ static int method_id_from_name(Program *p, uint32_t name_id) {
         [57]={"as_slice",23},[58]={"push",0},
     };
     if (n < 3) return -1;
+    if (n == 5 && memcmp(s, "close", 5) == 0) return 33;
     uint32_t h = (s[0] + s[1] + 4 * s[n - 1] + 18 * n + 31 * s[2]) & 63;
     return tab[h].name && strlen(tab[h].name) == n &&
            memcmp(tab[h].name, s, n) == 0 ? tab[h].id : -1;
@@ -156,9 +155,7 @@ static bool call_method(VM *vm, uint32_t class_id, uint32_t name_id,
     Program *p = vm->prog;
     for (uint32_t i = 0; i < p->method_count; i++) {
         MethodDesc *m = &p->methods[i];
-        if (m->class_name != class_id || m->method_name != name_id) {
-            continue;
-        }
+        if (m->class_name != class_id || m->method_name != name_id) continue;
         Chunk *c = &p->chunks[m->chunk];
         if ((int)argc + 1 != c->arity) {
             *err = "wrong number of arguments for method";

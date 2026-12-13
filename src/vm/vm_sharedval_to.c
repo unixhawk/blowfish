@@ -71,6 +71,7 @@ static bool to_value(VM *vm, SV *sv, Value *out, int depth,
                 return false;
             }
         }
+        vm_map_rehash(vm, m);
         *out = value_map(m);
         return true;
     }

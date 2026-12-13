@@ -139,7 +139,6 @@ int bytecode_instr_len(OpCode op) {
     case OP_PRINT:
     case OP_FIELD_GET:
     case OP_FIELD_SET:
-    case OP_ENUM_IS:
     case OP_ENUM_ARG:
     case OP_TRY:
     case OP_GET_CAPTURE:
@@ -151,6 +150,8 @@ int bytecode_instr_len(OpCode op) {
     case OP_CALL_HOST:
     case OP_SPAWN:
     case OP_THREAD:
+        return 9;
+    case OP_ENUM_IS:
         return 9;
     case OP_INVOKE_STATIC:
     case OP_NEW_ENUM:

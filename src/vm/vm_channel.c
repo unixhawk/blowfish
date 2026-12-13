@@ -49,6 +49,7 @@ bool vm_op_channel(VM *vm, const char **err) {
     ch->cap = cap;
     ch->count = 0;
     ch->head = 0;
+    ch->closed = false;
     pthread_mutex_init(&ch->lock, NULL);
     pthread_cond_init(&ch->not_empty, NULL);
     pthread_cond_init(&ch->not_full, NULL);
@@ -80,17 +81,23 @@ bool vm_channel_send(Channel *ch, Value v, const char **err) {
         *err = "channel values must be primitive or string";
         return false;
     }
+    pthread_mutex_lock(&ch->lock);
+    while (ch->count == ch->cap && !ch->closed) {
+        pthread_cond_wait(&ch->not_full, &ch->lock);
+    }
+    if (ch->closed) {
+        pthread_mutex_unlock(&ch->lock);
+        *err = "send on a closed channel";
+        return false;
+    }
     if (v.kind == V_STR) {
         char *copy = NULL;
         if (!dup_str(v.as.str.s, v.as.str.len, &copy)) {
+            pthread_mutex_unlock(&ch->lock);
             *err = "out of memory";
             return false;
         }
         v = value_str(copy, v.as.str.len);
-    }
-    pthread_mutex_lock(&ch->lock);
-    while (ch->count == ch->cap) {
-        pthread_cond_wait(&ch->not_full, &ch->lock);
     }
     uint32_t tail = (ch->head + ch->count) % ch->cap;
     ch->buf[tail] = v;
@@ -103,8 +110,14 @@ bool vm_channel_send(Channel *ch, Value v, const char **err) {
 bool vm_channel_recv(VM *vm, Channel *ch, Value *out, const char **err) {
     (void)err;
     pthread_mutex_lock(&ch->lock);
-    while (ch->count == 0) {
+    while (ch->count == 0 && !ch->closed) {
         pthread_cond_wait(&ch->not_empty, &ch->lock);
+    }
+    if (ch->count == 0) {
+        /* Closed and drained: receivers observe nil. */
+        pthread_mutex_unlock(&ch->lock);
+        *out = value_nil();
+        return true;
     }
     Value v = ch->buf[ch->head];
     ch->buf[ch->head] = value_nil();
@@ -122,6 +135,16 @@ bool vm_channel_recv(VM *vm, Channel *ch, Value *out, const char **err) {
     } else {
         *out = v;
     }
+    return true;
+}
+
+bool vm_channel_close(Channel *ch, const char **err) {
+    (void)err;
+    pthread_mutex_lock(&ch->lock);
+    ch->closed = true;
+    pthread_cond_broadcast(&ch->not_empty);
+    pthread_cond_broadcast(&ch->not_full);
+    pthread_mutex_unlock(&ch->lock);
     return true;
 }
 

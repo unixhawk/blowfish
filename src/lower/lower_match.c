@@ -47,6 +47,12 @@ static void expect_false(L *l, Pending *p) {
     emit_u32(l, 0);
 }
 
+static void emit_enum_is(L *l, StrId en, StrId variant) {
+    emit_op(l, OP_ENUM_IS);
+    emit_u32(l, en == BLOW_NONE ? BLOW_NONE : lower_name_id(l, en));
+    emit_u32(l, lower_name_id(l, variant));
+}
+
 static void bind_ident(L *l, StrId name) {
     Binding *b = l_lookup_local(l->scope, name);
     if (!b) {
@@ -79,8 +85,7 @@ static void test_arg(L *l, NodeId sid, uint32_t arg, bool global, int index,
     if (sp->kind == N_PAT_IDENT) {
         StrId name = sp->as.pat_ident.name;
         if (lower_variant_exists(l, name)) {
-            emit_op(l, OP_ENUM_IS);
-            emit_u32(l, lower_name_id(l, name));
+            emit_enum_is(l, sp->as.pat_ident.enum_name, name);
             expect_false(l, next);
         } else {
             bind_ident(l, name);
@@ -105,8 +110,7 @@ static void test_pattern(L *l, NodeId pid, bool global, int index,
         StrId name = p->as.pat_ident.name;
         if (lower_variant_exists(l, name)) {
             emit_get_at(l, global, index);
-            emit_op(l, OP_ENUM_IS);
-            emit_u32(l, lower_name_id(l, name));
+            emit_enum_is(l, p->as.pat_ident.enum_name, name);
             expect_false(l, next);
         } else {
             emit_get_at(l, global, index);
@@ -122,8 +126,8 @@ static void test_pattern(L *l, NodeId pid, bool global, int index,
         break;
     case N_PAT_VARIANT: {
         emit_get_at(l, global, index);
-        emit_op(l, OP_ENUM_IS);
-        emit_u32(l, lower_name_id(l, p->as.pat_variant.name));
+        emit_enum_is(l, p->as.pat_variant.enum_name,
+                     p->as.pat_variant.name);
         expect_false(l, next);
         for (uint32_t i = 0; i < p->as.pat_variant.args.count; i++) {
             NodeId sid = l->ast->extra[p->as.pat_variant.args.start + i];

@@ -22,6 +22,8 @@ void gills_init(Gills *g) {
     g->used = 0;
     g->peak = 0;
     g->limit = 0;
+    atomic_init(&g->own_used, 0);
+    g->group_used = &g->own_used;
     g->grants = NULL;
     g->gcount = 0;
     g->gcap = 0;
@@ -71,20 +73,35 @@ bool gills_revoke(Gills *g, const char *name, uint32_t name_len) {
 
 void gills_set_limit(Gills *g, size_t limit) { g->limit = limit; }
 
+/* Charges one allocation to the shared group budget. Threads race on the
+ * same counter, so the check and the add form one compare-exchange loop. */
+static void reserve_group(Gills *g, size_t size) {
+    size_t cur = atomic_load_explicit(g->group_used, memory_order_relaxed);
+    for (;;) {
+        bool over = g->limit && (cur > g->limit || size > g->limit - cur);
+        if (over) {
+#ifndef BLOW_PROFILE_MCU
+            fprintf(stderr,
+                    "blow: gills limit exceeded (need %zu, used %zu, "
+                    "limit %zu); aborting because limit errors are not "
+                    "propagated\n", size, cur, g->limit);
+#endif
+            abort();
+        }
+        if (atomic_compare_exchange_weak_explicit(
+                g->group_used, &cur, cur + size, memory_order_relaxed,
+                memory_order_relaxed)) {
+            return;
+        }
+    }
+}
+
 /* Limit violations abort: callers have no BLOW_ERR_LIMIT recovery path yet. */
 void *gills_alloc(Gills *g, size_t size) {
     if (size == 0) {
         size = 1;
     }
-    if (g->limit && g->used + size > g->limit) {
-#ifndef BLOW_PROFILE_MCU
-        fprintf(stderr,
-                "blow: gills limit exceeded (need %zu, used %zu, limit %zu); "
-                "aborting because limit errors are not propagated\n",
-                size, g->used, g->limit);
-#endif
-        abort();
-    }
+    reserve_group(g, size);
     void *p = calloc(1, size);
     if (!p) {
 #ifndef BLOW_PROFILE_MCU
@@ -111,6 +128,8 @@ void *gills_alloc(Gills *g, size_t size) {
 
 void gills_free_all(Gills *g) {
     for (uint32_t i = 0; i < g->count; i++) {
+        atomic_fetch_sub_explicit(g->group_used, g->blocks[i].size,
+                                  memory_order_relaxed);
         free(g->blocks[i].ptr);
     }
     free(g->blocks);

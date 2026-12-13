@@ -1,0 +1,7 @@
+val ch = channel(2)
+ch.send(1)
+ch.send(2)
+ch.close()
+ch.close()
+print("drain:", ch.recv(), ch.recv(), ch.recv())
+print("closed")

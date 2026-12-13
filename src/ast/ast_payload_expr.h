@@ -99,11 +99,13 @@ typedef struct {
 
 typedef struct {
     StrId name;
+    StrId enum_name; /* resolved by the verifier; BLOW_NONE if unknown */
 } AstPatIdent;
 
 typedef struct {
     StrId   name;
-    IdRange args; /* NodeId patterns */
+    StrId   enum_name; /* resolved by the verifier; BLOW_NONE if unknown */
+    IdRange args;      /* NodeId patterns */
 } AstPatVariant;
 
 typedef struct {

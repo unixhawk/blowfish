@@ -148,8 +148,6 @@ void check_stmt(V *v, NodeId id) {
     case N_WAIT:
         check_expr(v, n->as.wait.cond);
         check_condition(v, n->as.wait.cond, "wait until");
-        diag(v, "E0400", n->span,
-             "`wait until` is not supported by bytecode v0");
         break;
     case N_RAW:
         check_block(v, n->as.raw_.body);

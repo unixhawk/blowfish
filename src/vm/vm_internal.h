@@ -70,6 +70,7 @@ void     vm_shared_free_all(VM *vm);
 void     vm_atom_free_all(VM *vm);
 bool     vm_channel_send(Channel *ch, Value v, const char **err);
 bool     vm_channel_recv(VM *vm, Channel *ch, Value *out, const char **err);
+bool     vm_channel_close(Channel *ch, const char **err);
 void     vm_channels_free_all(VM *vm);
 bool     vm_op_lock_begin(VM *vm, const char **err);
 bool     vm_op_lock_end(VM *vm, const char **err);
@@ -113,6 +114,7 @@ bool vm_op_len(Value o, Value *out, const char **err);
 void vm_op_map(VM *vm, uint32_t n);
 bool vm_map_get(Map *m, Value key, Value *out);
 void vm_map_set(VM *vm, Map *m, Value key, Value val);
+void vm_map_rehash(VM *vm, Map *m);
 bool vm_op_index_set_stack(VM *vm, const char **err);
 bool vm_op_map_at_stack(VM *vm, bool want_key, const char **err);
 uint32_t vm_map_visible(Map *m);
@@ -142,7 +144,8 @@ bool vm_invoke_static(VM *vm, uint32_t class_id, uint32_t name_id,
 
 bool vm_op_new_enum(VM *vm, uint32_t enum_id, uint32_t variant_id,
                     uint32_t argc, const char **err);
-bool vm_op_enum_is(VM *vm, uint32_t variant_id, const char **err);
+bool vm_op_enum_is(VM *vm, uint32_t enum_id, uint32_t variant_id,
+                   const char **err);
 bool vm_op_enum_arg(VM *vm, uint32_t index, const char **err);
 
 #endif /* BLOW_VM_INTERNAL_H */

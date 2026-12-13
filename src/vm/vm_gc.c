@@ -48,6 +48,7 @@ static void mark_value(VM *vm, Value v) {
             break;
         }
         mark_ptr(vm, m->entries);
+        mark_ptr(vm, m->slots);
         for (uint32_t i = 0; i < m->count; i++) {
             mark_value(vm, m->entries[i].key);
             mark_value(vm, m->entries[i].val);

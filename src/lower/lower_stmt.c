@@ -65,6 +65,9 @@ void compile_stmt(L *l, NodeId id) {
     case N_REPEAT:
         compile_repeat(l, n);
         break;
+    case N_WAIT:
+        compile_wait(l, n);
+        break;
     case N_TRY:
         compile_try(l, n);
         break;

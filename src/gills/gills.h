@@ -1,6 +1,7 @@
 #ifndef BLOW_GILLS_H
 #define BLOW_GILLS_H
 
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -33,7 +34,12 @@ typedef struct {
     uint32_t    cap;
     size_t      used;
     size_t      peak;
-    size_t      limit; /* 0 = unlimited */
+    size_t      limit; /* 0 = unlimited; applies to the whole group */
+
+    /* Threads share one budget counter. The root VM owns the counter; child
+     * heaps point at the same atomic and are charged against the same limit. */
+    atomic_size_t  own_used;
+    atomic_size_t *group_used;
 
     GillsGrant *grants;
     uint32_t    gcount;

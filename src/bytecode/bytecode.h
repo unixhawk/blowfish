@@ -119,7 +119,7 @@ typedef enum {
     M_SET,
     M_ADD,
     M_LOAD,
-    M_STORE
+    M_STORE, M_CLOSE
 } MethodId;
 
 typedef struct {

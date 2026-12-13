@@ -48,6 +48,14 @@ bool vm_special_method(VM *vm, MethodId m, Value obj, uint32_t argc,
             *handled = true;
             return vm_channel_recv(vm, obj.as.channel, result, err);
         }
+        if (m == M_CLOSE && argc == 0) {
+            *handled = true;
+            if (!vm_channel_close(obj.as.channel, err)) {
+                return false;
+            }
+            *result = value_nil();
+            return true;
+        }
         *handled = false;
         return true;
 #endif

@@ -12,6 +12,7 @@ typedef struct {
     BlowSink out;
     BlowSink err;
     size_t   limit;
+    Gills   *budget;
 } ThreadStart;
 
 static bool primitive(Value v) {
@@ -30,12 +31,13 @@ static void *thread_main(void *p) {
     Program *prog = s->prog;
     BlowSink out = s->out;
     BlowSink err = s->err;
-    size_t limit = s->limit; free(s);
+    size_t limit = s->limit;
+    Gills *budget = s->budget; free(s);
     VM vm;
     vm_init(&vm, prog);
-    /* Gills budgets are per-VM: a child inherits the same limit but does not
-     * debit a shared counter, so N threads can use up to N * limit. A shared
-     * budget needs an allocator hook in gills.h/gills.c. */
+    /* Threads share the root's atomic group counter, so the limit applies to
+     * the sum of all live heaps, not to each thread separately. */
+    vm.gills.group_used = budget->group_used;
     gills_set_limit(&vm.gills, limit);
     vm.out = out;
     vm.err = err;
@@ -93,6 +95,7 @@ bool vm_op_thread(VM *vm, uint32_t chunk, uint32_t argc, const char **err) {
     s->t = t; s->prog = vm->prog;
     s->out = vm->out; s->err = vm->err;
     s->limit = vm->gills.limit;
+    s->budget = &vm->gills;
     if (pthread_create(&t->tid, NULL, thread_main, s) != 0) {
         free(s);
         vm_thread_args_free(t);

@@ -35,14 +35,16 @@ bool vm_op_new_enum(VM *vm, uint32_t enum_id, uint32_t variant_id,
     return true;
 }
 
-bool vm_op_enum_is(VM *vm, uint32_t variant_id, const char **err) {
+bool vm_op_enum_is(VM *vm, uint32_t enum_id, uint32_t variant_id,
+                   const char **err) {
     (void)err;
     Value v = vm_pop(vm);
     if (v.kind != V_ENUM) {
         vm_push(vm, value_bool(false));
         return true;
     }
-    bool hit = v.as.enumv->variant_name == variant_id;
+    bool hit = v.as.enumv->variant_name == variant_id &&
+               (enum_id == UINT32_MAX || v.as.enumv->enum_name == enum_id);
     vm_push(vm, value_bool(hit));
     return true;
 }

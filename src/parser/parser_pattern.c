@@ -30,12 +30,14 @@ static NodeId parse_pattern_inner(P *p) {
             NodeId id = ast_add(p->ast, N_PAT_VARIANT, span);
             AstNode *n = ast_node(p->ast, id);
             n->as.pat_variant.name = name;
+            n->as.pat_variant.enum_name = BLOW_NONE;
             n->as.pat_variant.args = vec_commit(p, &args);
             return id;
         }
 
         NodeId id = ast_add(p->ast, N_PAT_IDENT, span);
         ast_node(p->ast, id)->as.pat_ident.name = name;
+        ast_node(p->ast, id)->as.pat_ident.enum_name = BLOW_NONE;
         return id;
     }
 

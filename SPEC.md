@@ -196,13 +196,13 @@ runtime.
   this means the bytecode can sit directly in flash.
 - **Integrity**: hash at build time, optional signature, verification at load time.
 
-`.neb` header v15, implemented now (little-endian, no padding):
+`.neb` header v16, implemented now (little-endian, no padding):
 
 | Field | Bytes | Meaning |
 |---|---|---|
 | magic | 4 | `BLOW` |
-| version | 2 | `15` |
-| flags | 2 | `0` in v15 |
+| version | 2 | `16` |
+| flags | 2 | `0` in v16 |
 | hash | 4 | FNV-1a over the body |
 | main_chunk | 4 | the index of the start chunk |
 | global_count | 4 | the number of globals |
@@ -213,7 +213,7 @@ runtime.
 
 The body, in order: chunks (code, constant pool, arity, local_count),
 names, methods `(class, name, chunk, arity)`, fields `(class, name)`.
-Constants accepted in v15: `nil`, `bool`, `int`, `float`, `string`.
+Constants accepted in v16: `nil`, `bool`, `int`, `float`, `string`.
 
 `blow build file.x [file.neb]` produces the file; `blow run file.neb`
 loads it without the lexer/parser. The byte sequence is deterministic for the same
@@ -518,8 +518,9 @@ Rules:
   channels; memory is thus predictable.
 - `send` on a full channel suspends the sender. `recv` on an empty channel suspends
   the consumer. No message is lost and no CPU is consumed while waiting.
-- `close()` lets the consumer drain what remains, then `recv`
-  throws `E0606`. A `send` on a closed channel is an error.
+- `close()` lets the consumer drain what remains. In v0 the next `recv`
+  returns `nil`, and a `send` on a closed channel is a runtime error. The
+  catchable `E0606` exception is the v1 target.
 - **A single consumer** produces a deterministic message order. With more
   consumers, the order is nondeterministic.
 - The values sent follow the rules from "Memory boundary": primitives by
@@ -871,8 +872,8 @@ Notes:
 - The mandatory braces eliminate the "dangling else" problem: an `else` always
   belongs to the block it follows.
 - `repeat` checks the condition at the end, so the body runs at least once.
-- `wait until` is not a loop: it suspends the task until the expression becomes
-  true (see §7.10).
+- `wait until` suspends the task until the expression becomes true (see
+  §7.10); v0 implements the wait as a `yield` loop.
 
 `match` on an enum is checked for **exhaustiveness** at load time
 (`E0206`). `_` covers the rest.
@@ -1309,16 +1310,19 @@ print("attempts:", attempts)
 
 #### `wait until cond`
 
-It is not a loop. It suspends the current task until the expression becomes true,
-without consuming CPU and without blocking other tasks.
+It suspends the current task until the expression becomes true. The v0
+implementation lowers it to `while !cond { yield() }`: cooperative tasks make
+progress between checks, but it is a polling loop rather than a true scheduler
+suspension and it has no deadline yet. The target design is a real suspension
+without consuming CPU.
 
 ```blow
 wait until queue.len() > 0
 val item = queue.pop()
 ```
 
-- Valid only in cooperative tasks (`spawn`) and in the main task.
-  In a `thread` it produces `E0804`, because it would block the entire thread.
+- Intended for cooperative tasks (`spawn`) and the main task. v0 does not yet
+  reject it in a `thread` with `E0804`; there it simply polls.
 - The condition must be an expression without side effects. Function
   calls with effects left in the condition are rejected at build time (`E0203`).
 - The scheduler re-evaluates the condition on each pass, in a deterministic order.

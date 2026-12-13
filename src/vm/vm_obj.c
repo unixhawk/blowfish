@@ -34,8 +34,9 @@ bool vm_object_op(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
         return vm_op_new_enum(vm, eid, vid, argc, err);
     }
     case OP_ENUM_IS: {
+        uint32_t eid = vm_read_u32(c, ip);
         uint32_t vid = vm_read_u32(c, ip);
-        return vm_op_enum_is(vm, vid, err);
+        return vm_op_enum_is(vm, eid, vid, err);
     }
     case OP_ENUM_ARG: {
         uint32_t idx = vm_read_u32(c, ip);

@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 202 checks: 160 golden + 42 scripts
+make test            # 208 checks: 163 golden + 45 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -117,15 +117,17 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 160 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 163 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
-- Eight standalone negative scripts add 42 assertions: malformed `.neb`
-  fixtures, native cwd/quoted-path/nil/libc/slice cases, and MCU input/runtime
-  errors. `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
+- Ten standalone negative scripts add 45 assertions: malformed `.neb`
+  fixtures, native cwd/quoted-path/nil/libc/slice cases, MCU input/runtime
+  errors, the thread-budget check and the closed-channel send check.
+  `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
   environment and a timeout; stderr and exit codes are preserved.
-- `as` casts, nested `match`, channel strings, thread failure reporting and
-  `u8` slice returns each have golden tests in this total.
+- `as` casts, nested `match`, enum identity, channel strings/close, thread
+  failure reporting, the shared thread budget and `u8` slice returns each have
+  tests in this total.
 - Suite code lives in `tests/suites/*.sh`; `tests/run.sh` is only the driver
   and the shared helpers.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -186,15 +188,17 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    returned strings are copied into the VM heap.
 4. **Gills partial**: one size-tracked heap per VM, host grants with
    read/write/offset and revocation between runs; thread VMs get their own
-   heaps, and channels live outside them so send/recv can cross threads.
+   heaps but charge one shared atomic budget, and channels live outside them
+   so send/recv can cross threads.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v15** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v16** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or
    finalizers.
-9. **Maps are a list of entries**, not a hash map; `O(n)` on lookup.
+9. **Maps keep insertion order**; string keys use an open-addressed index
+   (expected `O(1)`), while non-string keys use the linear path.
 10. **The CLI** is `blow ...`, not `cube ...`; cubes and manifests are still
     only in the documentation.
 
@@ -214,7 +218,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 ## Major remaining steps
 
 1. **Gills**: host grants, pointer arithmetic, slices and `raw` blocks exist;
-   next are revocation inside a run, layout intrinsics, and per-thread heaps.
+   next are revocation inside a run and layout intrinsics.
 2. **Tasks and threads**: preemptive tasks, isolated threads, channels,
    `Shared`/atomics, closures and `Shared.lock` work; next are `Shared` of
    classes and `ref`.

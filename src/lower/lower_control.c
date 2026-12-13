@@ -37,6 +37,25 @@ void compile_while(L *l, AstNode *n) {
     loop_finish(l);
 }
 
+/* `wait until cond` compiles to `while !cond { yield() }`: cooperative tasks
+ * make progress between checks, and a host without another runnable task
+ * simply polls. */
+void compile_wait(L *l, AstNode *n) {
+    uint32_t loop = l->chunk->count;
+    compile_expr(l, n->as.wait.cond);
+    emit_op(l, OP_JUMP_IF_FALSE);
+    uint32_t wait = l->chunk->count;
+    emit_u32(l, 0);
+    emit_op(l, OP_JUMP);
+    uint32_t end = l->chunk->count;
+    emit_u32(l, 0);
+    patch_u32(l, wait, l->chunk->count);
+    emit_op(l, OP_YIELD);
+    emit_op(l, OP_JUMP);
+    emit_u32(l, loop);
+    patch_u32(l, end, l->chunk->count);
+}
+
 void compile_repeat(L *l, AstNode *n) {
     loop_push(l);
     uint32_t start = l->chunk->count;

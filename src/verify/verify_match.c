@@ -19,6 +19,7 @@ void bind_pattern(V *v, NodeId pattern, Ty scrutinee) {
                          ? verify_find_variant(v, scrutinee.sym, n->as.pat_variant.name)
                          : BLOW_NONE;
         if (vid != BLOW_NONE) {
+            n->as.pat_variant.enum_name = scrutinee.sym->name;
             AstNode *var = &v->ast->nodes[vid];
             if (n->as.pat_variant.args.count != var->as.variant.payload.count) {
                 diag(v, "E0204", n->span,
@@ -121,7 +122,9 @@ static void check_pattern(V *v, NodeId pat, Ty scr, bool top) {
         return;
     }
 
-    if (p->kind == N_PAT_VARIANT) {
+    if (p->kind == N_PAT_IDENT) p->as.pat_ident.enum_name = scr.sym->name;
+    else if (p->kind == N_PAT_VARIANT) {
+        p->as.pat_variant.enum_name = scr.sym->name;
         AstNode *var = &v->ast->nodes[vid];
         for (uint32_t i = 0; i < p->as.pat_variant.args.count; i++) {
             NodeId sid = v->ast->extra[p->as.pat_variant.args.start + i];
@@ -182,10 +185,7 @@ void check_match(V *v, AstNode *n) {
             char nb[64];
             name_at(v->ast, vname, nb, sizeof(nb));
             if (mlen + strlen(nb) + 3 < sizeof(missing)) {
-                if (mlen) {
-                    missing[mlen++] = ',';
-                    missing[mlen++] = ' ';
-                }
+                if (mlen) { missing[mlen++] = ','; missing[mlen++] = ' '; }
                 strcpy(missing + mlen, nb);
                 mlen += strlen(nb);
             }

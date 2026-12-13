@@ -163,7 +163,7 @@ void compile_function(L *l, NodeId id);
 void compile_for(L *l, AstNode *n);
 void compile_if(L *l, AstNode *n);
 void compile_while(L *l, AstNode *n);
-void compile_repeat(L *l, AstNode *n);
+void compile_repeat(L *l, AstNode *n); void compile_wait(L *l, AstNode *n);
 void compile_try(L *l, AstNode *n);
 void compile_raw(L *l, AstNode *n);
 bool compile_spawn(L *l, AstNode *n);

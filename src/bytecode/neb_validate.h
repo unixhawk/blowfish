@@ -113,8 +113,11 @@ static bool neb_validate_chunk(Program *p, uint32_t ci, char *err,
             if (a >= p->name_count || b >= p->name_count) NEB_BAD("name index");
             break;
         case OP_NEW:
-        case OP_ENUM_IS:
             if (a >= p->name_count) NEB_BAD("name index");
+            break;
+        case OP_ENUM_IS:
+            if ((a != UINT32_MAX && a >= p->name_count) ||
+                b >= p->name_count) NEB_BAD("name index");
             break;
         case OP_NEW_ENUM:
             if (a >= p->name_count || b >= p->name_count) NEB_BAD("name index");

@@ -72,7 +72,7 @@ the local machine.
 | 59 | portable MCU core profile (`blow_mcu.h`) |
 | 60 | freestanding static MCU image (no libc) |
 
-**Total: 160 golden checks + 42 standalone negative-script assertions, clean
+**Total: 163 golden checks + 45 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -87,7 +87,7 @@ intrinsics, native ABI types, value semantics and a real MCU port.
 | lexer | 7 |
 | parser + parser errors | 20 |
 | verify + verify errors | 40 |
-| `tests/lang` programs | 55 |
+| `tests/lang` programs | 58 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -95,14 +95,15 @@ intrinsics, native ABI types, value semantics and a real MCU port.
 | MCU core profile | 3 |
 | gills memory trace | 1 |
 | C embedding | 1 |
-| **Total** | **160** |
+| **Total** | **163** |
 
-The suite is split into `tests/suites/*.sh`, sourced by `tests/run.sh`. Eight
+The suite is split into `tests/suites/*.sh`, sourced by `tests/run.sh`. Ten
 standalone negative scripts run under the same driver with the same `BIN`,
 `RUNNER`, `MCU` and `ASAN` settings: malformed `.neb` fixtures (16 files,
 checked in both the VM and the runner), native cwd/quoted-path/nil/libc/slice
-cases, and the MCU oversized-input/runtime-error cases. They add 42 assertions
-and their failures, timeouts and stderr are kept.
+cases, the MCU oversized-input/runtime-error cases, and the thread-budget and
+closed-channel checks. They add 45 assertions and their failures, timeouts and
+stderr are kept.
 
 ## `src/` structure
 
@@ -143,7 +144,7 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 - `match` with wildcard, literal, identifier patterns and variant with
   sub-patterns;
 - `if` / `else if` / `else`, `while`, `for … in`, `repeat … until`,
-  `wait until` (parses; the verifier rejects it with `E0400`);
+  `wait until`;
 - `try` / `catch`, `throw` (as an expression), `return`, `break`, `continue`;
 - `extern func` with parameters and return type; calls lower to host calls and
   resolve against `blow_register` at run time; `native c { }` blocks are
@@ -203,11 +204,14 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   scheduler is FIFO round-robin; `yield()` gives up the remaining timeslice;
   nested awaits work;
 - `thread f(args)` starts a POSIX thread with its own VM and Gills heap;
-  `join()` returns a primitive or string result; thread globals are isolated;
+  the heaps share one atomic budget, so `BLOW_MAX_BYTES` applies to their sum;
+  `join()` returns a primitive or string result and reports a failed thread;
+  thread globals are isolated;
 - `channel(cap)` creates a buffered channel of primitives and strings;
-  `ch.send(v)` blocks when full and `ch.recv()` blocks when empty; channels
-  may be passed to threads, are owned by the creating VM, and are freed after
-  threads join;
+  `ch.send(v)` blocks when full and `ch.recv()` blocks when empty; `ch.close()`
+  wakes waiters, rejects further sends, and lets receivers drain the buffer
+  before observing `nil`; channels may be passed to threads, are owned by the
+  creating VM, and are freed after threads join;
 - `Shared(v)` is a mutex-protected cell with `get`, `set` and `add`; it
   deep-copies primitives, strings, lists and maps/classes into host memory, so
   threads never share heap pointers; map keys must be strings and cycles are
@@ -230,6 +234,10 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,
   permission and bounds checks; pointer dereference requires `raw { }`
   (`E0210` outside);
+- `wait until cond` compiles to `while !cond { yield() }`, so cooperative
+  tasks make progress between checks;
+- string-keyed maps use an open-addressed index while keeping insertion order;
+  non-string keys use the linear path;
 - `&&` / `||` with short-circuit evaluation;
 - `try` / `catch` / `throw`, including unwinding across frames and cleanup
   on `return`, `break` and `continue`;
@@ -249,8 +257,10 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 - enums: variants without payload `State.Idle`, variants with payload
   `Event.Tick(1)`, explicit discriminants in the base form;
 - `match` on enums: wildcard patterns `_`, literals, variants with
-  nested sub-patterns (`Wrap(Num(n))`) and name binding; `match` on an
-  `any`/unknown-typed value accepts only `_` or literals;
+  nested sub-patterns (`Wrap(Num(n))`) and name binding; runtime checks use
+  both the enum and variant identity, so two enums with the same variant name
+  do not collide; `match` on an `any`/unknown-typed value accepts only `_` or
+  literals;
 - mark-and-sweep GC: roots = globals + stack, run only at safe points
   between instructions, initial threshold 1024 allocations; `BLOW_GC_TRACE=1`
   shows the cycles on stderr;
@@ -313,9 +323,8 @@ print("total:", total)
 
 ## What does not run yet
 
-- channel `close` and `select`;
-- an aggregate Gills budget across threads (limits are per-VM today);
-- `wait until` (rejected by the verifier with `E0400`);
+- channel `select` and timeouts;
+- `Shared` of `ref`/pointer values;
 - `Shared` of `ref`/pointer values;
 - a real MCU port (linker script, startup, UART, board hooks);
 - cryptographic signatures and embedded profiles for `.neb`.
@@ -334,8 +343,7 @@ print("total:", total)
 
 1. Mutations through methods on container fields.
 2. Inlining on receivers with known type (`p.m()`).
-3. Gills: revocation inside a run, layout intrinsics, and an aggregate
-   thread budget.
+3. Gills: revocation inside a run and layout intrinsics.
 
 v0 note: enums with a base are still represented as `V_ENUM`, not as raw
 integers. Numeric `as` conversions exist, but the C layout of base enums is

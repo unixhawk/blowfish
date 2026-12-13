@@ -113,6 +113,7 @@ struct Channel {
     uint32_t        cap;
     uint32_t        count;
     uint32_t        head;
+    bool            closed;
 };
 
 struct Shared {
@@ -169,6 +170,9 @@ typedef struct Map {
     MapEntry *entries;
     uint32_t  count;
     uint32_t  cap;
+    /* Open-addressed index for string keys; entries keep insertion order. */
+    uint32_t *slots;
+    uint32_t  hcap;
 } Map;
 
 Value value_nil(void);
