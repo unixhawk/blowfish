@@ -37,12 +37,12 @@ typedef enum {
 typedef struct {
     StrId       name;
     SymKind     kind;
-    int         arity; /* doar pentru funcții */
-    TypeId      type;  /* tipul declarat, dacă există */
-    NodeId      node;  /* declarația, pentru enum/clasă/funcție */
+    int         arity; /* only for functions */
+    TypeId      type;  /* declared type, if any */
+    NodeId      node;  /* the declaration, for enum/class/function */
     BlowfishSpan span;
 
-    /* Tip inferat pentru binding-uri fără adnotare. */
+    /* Inferred type for bindings without an annotation. */
     bool   has_inferred;
     TyKind inferred_kind;
     StrId  inferred_name;
@@ -74,7 +74,7 @@ typedef struct {
     int       errors;
     TypeId    current_ret;
     StrId     current_class;
-    bool      quiet; /* fără diagnostice în pre-pass-uri */
+    bool      quiet; /* no diagnostics in pre-passes */
 
     RetInfer *rets;
     size_t    rcount;

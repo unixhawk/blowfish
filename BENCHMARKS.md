@@ -1,119 +1,120 @@
-# Blowfish — Benchmarks și metodă de măsurare
+# Blowfish — Benchmarks and measurement methodology
 
-Status: specificat, nimic măsurat încă (nu există implementare).
+Status: specified, nothing measured yet (there is no implementation).
 
-Scopul documentului: să definească **ce înseamnă „eficient”** pentru Blowfish
-înainte să scriem prima optimizare. Fără asta, orice discuție despre
-performanță este o opinie.
-
----
-
-## 1. Principii
-
-1. **Măsori înainte să optimizezi.** Nicio optimizare nu intră în cod fără un
-   benchmark care arată câștigul și unul care arată că nu a stricat altceva.
-2. **Numără instrucțiuni, nu doar timp.** Contorul de pași al VM-ului este
-   determinist și reproductibil pe orice host. Timpul pe perete e zgomotos.
-3. **Separat pe profil.** Un rezultat pe desktop nu spune nimic despre un
-   Cortex-M0. Se raportează per țintă.
-4. **Corectitudinea înainte de viteză.** Fiecare benchmark are un rezultat de
-   referință produs de echivalentul lui în C. Dacă output-ul diferă, timpul
-   nu contează.
-5. **Regresie = eșec.** O modificare care încetinește orice workload cu peste
-   5% se respinge sau se justifică explicit.
+Purpose of the document: to define **what "efficient" means** for Blowfish
+before we write the first optimization. Without this, any discussion about
+performance is an opinion.
 
 ---
 
-## 2. Metrici
+## 1. Principles
 
-| Metrică | Unitate | De ce contează |
+1. **Measure before you optimize.** No optimization enters the code without a
+   benchmark that shows the gain and one that shows it did not break anything
+   else.
+2. **Count instructions, not just time.** The VM step counter is deterministic
+   and reproducible on any host. Wall time is noisy.
+3. **Separate per profile.** A result on desktop says nothing about a
+   Cortex-M0. It is reported per target.
+4. **Correctness before speed.** Every benchmark has a reference result
+   produced by its C equivalent. If the output differs, the time does not
+   matter.
+5. **Regression = failure.** A change that slows any workload by more than 5%
+   is rejected or explicitly justified.
+
+---
+
+## 2. Metrics
+
+| Metric | Unit | Why it matters |
 |---|---|---|
-| `bytecode_bytes` | bytes | flash-ul ocupat pe device |
-| `instructions` | pași VM | costul real de execuție, determinist |
-| `arena_peak` | bytes | RAM-ul maxim folosit de script |
-| `frame_peak` | bytes | stiva VM; pe MCU e critică |
-| `heap_peak` | bytes | vârful heap-ului GC pe host |
-| `gc_pause_max` | µs | cea mai lungă pauză a colectorului |
-| `wall_time` | µs | latența reală pe țintă |
-| `worst_case_latency` | µs | bucla de control are nevoie de un maxim, nu de o medie |
-| `host_memory` | bytes | memoria VM-ului însuși (structuri, tabele) |
-| `build_time` | ms | cât durează `cube build` pe host |
+| `bytecode_bytes` | bytes | the flash occupied on the device |
+| `instructions` | VM steps | the real execution cost, deterministic |
+| `arena_peak` | bytes | the maximum RAM used by the script |
+| `frame_peak` | bytes | the VM stack; critical on an MCU |
+| `heap_peak` | bytes | the peak of the GC heap on the host |
+| `gc_pause_max` | µs | the longest pause of the collector |
+| `wall_time` | µs | the real latency on the target |
+| `worst_case_latency` | µs | the control loop needs a maximum, not an average |
+| `host_memory` | bytes | the memory of the VM itself (structures, tables) |
+| `build_time` | ms | how long `cube build` takes on the host |
 
-`instructions` trebuie să fie **identic** pe orice host pentru același input și
-același bytecode. Dacă nu e, avem o sursă de nedeterminism și e un bug.
+`instructions` must be **identical** on any host for the same input and the
+same bytecode. If it is not, we have a source of nondeterminism and it is a bug.
 
 ---
 
-## 3. Workload-uri
+## 3. Workloads
 
-Opt programe mici, fiecare izolat pe o singură axă. Toate au echivalent C scris
-manual, compilat `-O2`, ca referință.
+Eight small programs, each isolated on a single axis. All of them have a
+hand-written C equivalent, compiled with `-O2`, as a reference.
 
-| # | Nume | Ce face | Ce testează | Metrică principală |
+| # | Name | What it does | What it tests | Primary metric |
 |---|---|---|---|---|
-| 1 | `control_loop` | 10 000 iterații cu aritmetică `i32` și ramificații | dispatch, buclă, salturi | `instructions`, `wall_time` |
-| 2 | `ring_buffer` | push/pop pe un buffer circular de 256 bytes | indexare verificată, acces la `list` | `instructions`, `arena_peak` |
-| 3 | `frame_parse` | parcurge un buffer de bytes cu `ptr u8`, calculează checksum | pointeri, `raw`, bounds check | `instructions`, `worst_case_latency` |
-| 4 | `fir_filter` | filtru FIR pe `list` de `f32` | aritmetică float, bucle imbricate | `wall_time` (pe ținte cu FPU) |
-| 5 | `enum_dispatch` | 100 000 de `match` pe un tagged enum cu 4 variante | salturi, densitate de cod | `instructions`, `bytecode_bytes` |
-| 6 | `map_build` | 100 inserări + 1 000 căutări într-un `map` | tabelă hash, alocare | `instructions`, `arena_peak` |
-| 7 | `string_build` | concatenare a 1 000 de fragmente | alocare, copiere, presiune pe arenă | `arena_peak`, `wall_time` |
-| 8 | `mmio_sim` | 10 000 citiri/scrieri volatile pe un bloc de registre simulat | costul verificărilor pe pointeri, bariere | `instructions` |
-| 9 | `threads_scaling` | același calcul rulat pe 1, 2 și 4 fire | overhead de fir, scalare | `wall_time`, `speedup` |
-| 10 | `gc_churn` | alocă și aruncă 1 000 000 de obiecte mici | throughput GC, pauze | `heap_peak`, `gc_pause_max` |
+| 1 | `control_loop` | 10 000 iterations with `i32` arithmetic and branches | dispatch, loop, jumps | `instructions`, `wall_time` |
+| 2 | `ring_buffer` | push/pop on a circular buffer of 256 bytes | checked indexing, access to `list` | `instructions`, `arena_peak` |
+| 3 | `frame_parse` | walks a byte buffer with `ptr u8`, computes a checksum | pointers, `raw`, bounds check | `instructions`, `worst_case_latency` |
+| 4 | `fir_filter` | FIR filter on a `list` of `f32` | float arithmetic, nested loops | `wall_time` (on targets with an FPU) |
+| 5 | `enum_dispatch` | 100 000 `match`es on a tagged enum with 4 variants | jumps, code density | `instructions`, `bytecode_bytes` |
+| 6 | `map_build` | 100 insertions + 1 000 lookups in a `map` | hash table, allocation | `instructions`, `arena_peak` |
+| 7 | `string_build` | concatenation of 1 000 fragments | allocation, copying, arena pressure | `arena_peak`, `wall_time` |
+| 8 | `mmio_sim` | 10 000 volatile reads/writes on a simulated register block | the cost of pointer checks, barriers | `instructions` |
+| 9 | `threads_scaling` | the same computation run on 1, 2 and 4 threads | thread overhead, scaling | `wall_time`, `speedup` |
+| 10 | `gc_churn` | allocates and discards 1 000 000 small objects | GC throughput, pauses | `heap_peak`, `gc_pause_max` |
 
-Workload-ul 8 este cel mai important pentru poziționarea limbajului: dacă
-accesul la hardware e lent, tot argumentul „embedded” cade.
+Workload 8 is the most important one for the positioning of the language: if
+access to hardware is slow, the whole "embedded" argument falls apart.
 
-### 3.1 Ce **nu** măsurăm încă
+### 3.1 What we do **not** measure yet
 
-- Programe mari (peste 2 000 de linii) — nu avem încă un compilator care să le
-  deservescă.
-- Concurență — nu există în v0.1.
-- Încărcare de module — nu există în v0.1.
+- Large programs (over 2 000 lines) — we do not yet have a compiler that can
+  handle them.
+- Concurrency — it does not exist in v0.1.
+- Module loading — it does not exist in v0.1.
 
-Se adaugă când există funcționalitatea, nu înainte.
+They are added when the functionality exists, not before.
 
-### 3.2 Cum se măsoară paralelismul
+### 3.2 How parallelism is measured
 
-Workload-urile care folosesc `thread` nu se măsoară prin `instructions`:
-interleaving-ul este nedeterminist, deci numărul de instrucțiuni nu mai are o
-valoare unică.
+Workloads that use `thread` are not measured through `instructions`: the
+interleaving is nondeterministic, so the number of instructions no longer has a
+single value.
 
-Pentru ele se raportează:
+For them we report:
 
-- `wall_time` și `speedup` față de varianta secvențială;
-- echivalența output-ului cu rularea secvențială, verificată byte cu byte;
-- numărul de fire și topologia mașinii.
+- `wall_time` and `speedup` relative to the sequential variant;
+- equivalence of the output with the sequential run, verified byte by byte;
+- the number of threads and the topology of the machine.
 
-Build-ul `--deterministic` nu acceptă aceste workload-uri, iar un workload care
-folosește `thread` nu poate impune prag de regresie pe `instructions`.
+The `--deterministic` build does not accept these workloads, and a workload
+that uses `thread` cannot impose a regression threshold on `instructions`.
 
 ---
 
-## 4. Ținte de măsurare
+## 4. Measurement targets
 
-| Țintă | De ce | Constrângeri relevante |
+| Target | Why | Relevant constraints |
 |---|---|---|
-| Cortex-M0+ | profilul de referință | fără FPU, 32 KB flash, 8 KB RAM, fără cache |
-| Cortex-M4F | embedded cu FPU | FPU hardware, 256 KB flash, 64 KB RAM |
+| Cortex-M0+ | the reference profile | no FPU, 32 KB flash, 8 KB RAM, no cache |
+| Cortex-M4F | embedded with FPU | hardware FPU, 256 KB flash, 64 KB RAM |
 | ARM64 Linux | embedded Linux / host | FPU, cache, OS |
 
-Pe Cortex-M se măsoară cicluri cu `DWT->CYCCNT`. Pe Linux, `clock_gettime`
-monotonic. Fără `printf` în bucla măsurată.
+On Cortex-M, cycles are measured with `DWT->CYCCNT`. On Linux, with a monotonic
+`clock_gettime`. No `printf` in the measured loop.
 
 ---
 
-## 5. Protocol de măsurare
+## 5. Measurement protocol
 
-1. Compilare cu flag-uri fixe, consemnate în rezultat.
-2. Cinci rulări per workload; se raportează **mediana** și **maximul**.
-3. Fiecare rulare pornește cu arenă resetată și VM proaspăt.
-4. Se consemnează: commit, țintă, flag-uri, versiune bytecode.
-5. Rezultatele intră în `bench/results/<data>-<target>.csv`, nu se editează
-   manual în document.
+1. Compile with fixed flags, recorded in the result.
+2. Five runs per workload; report the **median** and the **maximum**.
+3. Every run starts with the arena reset and a fresh VM.
+4. Record: commit, target, flags, bytecode version.
+5. Results go into `bench/results/<date>-<target>.csv`, they are not edited
+   manually in the document.
 
-Format CSV:
+CSV format:
 
 ```
 workload,bytecode_bytes,instructions,arena_peak,frame_peak,wall_us,worst_us
@@ -122,57 +123,57 @@ control_loop,412,30122,0,128,91,104
 
 ---
 
-## 6. Praguri de acceptare
+## 6. Acceptance thresholds
 
-Se aplică la fiecare release, nu la fiecare commit:
+They apply to every release, not to every commit:
 
-| Criteriu | Prag | Motiv |
+| Criterion | Threshold | Reason |
 |---|---|---|
-| Regresie per workload | ≤ 5% | zgomot de măsurare plus toleranță |
-| `bytecode_bytes` agregat | ≤ 2.0× bytes de sursă | un limbaj care își dublează codul nu e pentru flash mic |
-| `instructions` determinist | identic pe toate host-urile | altfel avem un bug de semantică |
-| `arena_peak` | ≤ limita configurată pentru profilul MCU | altfel nu rulează pe țintă |
-| `gc_pause_max` | ≤ 2 ms pe host | serverele nu pot avea pauze lungi |
-| Corectitudine vs C | output identic | prioritar față de orice metrică |
+| Regression per workload | ≤ 5% | measurement noise plus tolerance |
+| `bytecode_bytes` aggregate | ≤ 2.0× source bytes | a language that doubles its code is not for small flash |
+| `instructions` deterministic | identical on all hosts | otherwise we have a semantics bug |
+| `arena_peak` | ≤ the limit configured for the MCU profile | otherwise it does not run on the target |
+| `gc_pause_max` | ≤ 2 ms on host | servers cannot have long pauses |
+| Correctness vs C | identical output | takes priority over any metric |
 
-Pragul de 2.0× este orientativ pentru v0.1. Se strânge după primele măsurători
-reale, nu înainte.
+The 2.0× threshold is indicative for v0.1. It is tightened after the first real
+measurements, not before.
 
 ---
 
-## 7. Scara de optimizări și când le activăm
+## 7. The ladder of optimizations and when we enable them
 
-Fiecare nivel se activează **doar** dacă benchmark-urile arată câștig și nu
-apare regresie.
+Each level is enabled **only** if the benchmarks show a gain and no regression
+appears.
 
-| Nivel | Optimizare | Când | Așteptare |
+| Level | Optimization | When | Expectation |
 |---|---|---|---|
-| L0 | niciuna — referință corectă | v0.1 | baseline |
-| L1 | constant folding, dead code, jump threading | v0.1, la build | bytecode mai mic |
-| L2 | sloturi statice de variabile, direct threading, superinstrucțiuni | v0.2 | 20–40% mai puține dispatch-uri |
-| L3 | opcode-uri specializate pe tip din faptele verificării | v0.3 | 15–40% pe cod dinamic |
-| L4 | escape analysis → alocare pe stivă | v0.3+ | mai puțină presiune pe arenă |
+| L0 | none — correct reference | v0.1 | baseline |
+| L1 | constant folding, dead code, jump threading | v0.1, at build | smaller bytecode |
+| L2 | static variable slots, direct threading, superinstructions | v0.2 | 20–40% fewer dispatches |
+| L3 | opcodes specialized on type from the verification facts | v0.3 | 15–40% on dynamic code |
+| L4 | escape analysis → stack allocation | v0.3+ | less pressure on the arena |
 
-Regula: **L2 nu începe înainte ca L0 și L1 să fie verzi pe toate cele opt
-workload-uri.**
-
----
-
-## 8. Anti-tipare
-
-- Optimizarea dispatch-ului înainte de a ști dimensiunea bytecode-ului.
-- Măsurarea timpului pe desktop și extrapolarea la MCU.
-- „Arată bine în micro-benchmark” fără un workload realist.
-- Introducerea de cache-uri care ascund costul real pe un target fără cache.
-- Comparații cu Lua/Wren fără același algoritm și aceeași țintă. C este
-  referința; restul e informativ.
-- Optimizări care depind de comportament nedefinit sau de ordinea de evaluare
-  a compilatorului C al host-ului.
+The rule: **L2 does not start before L0 and L1 are green on all eight
+workloads.**
 
 ---
 
-## 9. Legătura cu specificația
+## 8. Anti-patterns
 
-- Formatul bytecode-ului: `SPEC.md` §4.4.
-- Modelul de pointeri și costul verificărilor: `SPEC.md` §9.
-- Codurile de eroare pentru limite: `E0401`–`E0404`, `SPEC.md` §8.2.
+- Optimizing dispatch before knowing the size of the bytecode.
+- Measuring time on desktop and extrapolating to the MCU.
+- "It looks good in a micro-benchmark" without a realistic workload.
+- Introducing caches that hide the real cost on a target without a cache.
+- Comparisons with Lua/Wren without the same algorithm and the same target. C
+  is the reference; the rest is informative.
+- Optimizations that depend on undefined behavior or on the evaluation order
+  of the host's C compiler.
+
+---
+
+## 9. Link to the specification
+
+- The bytecode format: `SPEC.md` §4.4.
+- The pointer model and the cost of checks: `SPEC.md` §9.
+- The error codes for limits: `E0401`–`E0404`, `SPEC.md` §8.2.

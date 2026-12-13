@@ -12,7 +12,7 @@ typedef struct {
     int       max_errors;
 } Verifier;
 
-/* Întoarce true dacă nu au fost erori. */
+/* Returns true if there were no errors. */
 bool verify_program(Verifier *v, NodeId program);
 
 #endif /* BLOW_VERIFY_H */

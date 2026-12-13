@@ -1,176 +1,177 @@
-# Blowfish — stare
+# Blowfish — status
 
-Actualizat: 2026-12-13.
+Updated: 2026-12-13.
 
-Toate verificările rulează pe hostul de test, prin `scripts/sync.sh`. Nimic nu
-se compilează pe mașina locală.
+All checks run on the test host, via `scripts/sync.sh`. Nothing is compiled on
+the local machine.
 
-## Felii livrate
+## Delivered slices
 
-| Felie | Conținut |
+| Slice | Contents |
 |---|---|
-| 1 | lexer, tokeni, harness |
-| 2a | AST cu arenă, diagnostic, parser de bază |
-| 2b | clase, enum, interfețe, `match`, bucle, `try` |
-| 2c | `extern func` și `native c` în AST |
-| 3 | verificator: nume, aritate, duplicate, tipuri |
-| 4 | bytecode, lowering, VM: aritmetică, control, funcții, colecții, metode |
-| 5 | clase: constructori, câmpuri, metode, `self`, metode asociate |
-| 6 | enum-uri (ambele forme) și execuția `match` |
-| 7 | GC mark-and-sweep pe host |
+| 1 | lexer, tokens, harness |
+| 2a | AST with arena, diagnostics, basic parser |
+| 2b | classes, enum, interfaces, `match`, loops, `try` |
+| 2c | `extern func` and `native c` in the AST |
+| 3 | verifier: names, arity, duplicates, types |
+| 4 | bytecode, lowering, VM: arithmetic, control, functions, collections, methods |
+| 5 | classes: constructors, fields, methods, `self`, associated methods |
+| 6 | enums (both forms) and `match` execution |
+| 7 | mark-and-sweep GC on the host |
 | 8 | `.neb`: build, loader, checksum, determinism |
-| 9 | profil runner: VM + loader, fără lexer/parser |
-| 10 | interfețe, inferență de tip, verificare de membri |
+| 9 | runner profile: VM + loader, without lexer/parser |
+| 10 | interfaces, type inference, member verification |
 | 11 | Convolutions: constant folding |
-| 12 | propagarea tipurilor inferite în symbol table |
+| 12 | propagation of inferred types into the symbol table |
 | 13 | Convolutions: dead code elimination |
-| 14 | tipul payload-ului în pattern-uri |
+| 14 | payload type in patterns |
 | 15 | Convolutions: jump threading |
-| 16 | Convolutions: propagarea constantelor |
-| 17 | tipul lui `self` în metode |
-| 18 | inferența tipului de retur |
-| 19 | inferența returului pentru metode |
-| 20 | inlining pentru funcții cu corp-expresie |
-| 21 | fixpoint la inferența returului |
-| 22 | verificarea mutabilității binding-urilor |
-| 23 | inlining pentru funcții cu corp-bloc |
-| 24 | mutabilitatea câmpurilor pe receptori `val` |
-| 25 | inlining pentru metode prin `self` |
-| 26 | hardening: ASan/UBSan + docs de review |
+| 16 | Convolutions: constant propagation |
+| 17 | type of `self` in methods |
+| 18 | return type inference |
+| 19 | return type inference for methods |
+| 20 | inlining for functions with expression bodies |
+| 21 | fixpoint in return inference |
+| 22 | binding mutability verification |
+| 23 | inlining for functions with block bodies |
+| 24 | field mutability on `val` receivers |
+| 25 | inlining for methods through `self` |
+| 26 | hardening: ASan/UBSan + review docs |
 
-**Total: 71 verificări verzi, build curat cu `-Werror`.**
+**Total: 71 green checks, clean build with `-Werror`.**
 
-| Suită | Verificări |
+| Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 18 |
-| programe `tests/lang` | 15 |
+| `tests/lang` programs | 15 |
 | inlining | 9 |
-| optimizări | 12 |
+| optimizations | 12 |
 | `.neb` + runner | 4 |
 
-## Structura `src/`
+## `src/` structure
 
-| Folder | Rol |
+| Folder | Role |
 |---|---|
-| `src/cli/` | comenzi: `lex`, `parse`, `check`, `run`, `build`, plus utilitare |
-| `src/lexer/` | tokeni, scanner, keywords, numere, string-uri, `native c` |
-| `src/ast/` | arenă, payload-uri, dump pe categorii |
-| `src/diag/` | diagnostice |
-| `src/parser/` | recursive descent, împărțit pe zone gramaticale |
-| `src/verify/` | verificator, împărțit pe roluri |
-| `src/value/` | valorile runtime: nil, bool, int, float, string, liste, map-uri |
-| `src/bytecode/` | opcode-uri, chunks, constant pool, format `.neb` |
+| `src/cli/` | commands: `lex`, `parse`, `check`, `run`, `build`, plus utilities |
+| `src/lexer/` | tokens, scanner, keywords, numbers, strings, `native c` |
+| `src/ast/` | arena, payloads, dump by category |
+| `src/diag/` | diagnostics |
+| `src/parser/` | recursive descent, split by grammar area |
+| `src/verify/` | verifier, split by roles |
+| `src/value/` | runtime values: nil, bool, int, float, string, lists, maps |
+| `src/bytecode/` | opcodes, chunks, constant pool, `.neb` format |
 | `src/lower/` | AST → bytecode |
-| `src/opt/` | Convolutions: filtre pe bytecode |
-| `src/vm/` | execuție pe stivă, frame-uri, apeluri |
+| `src/opt/` | Convolutions: bytecode filters |
+| `src/vm/` | stack execution, frames, calls |
 | `src/main.c` | dispatch |
 
-Regulă: niciun fișier peste 200 de linii. Cel mai mare are 199.
+Rule: no file over 200 lines. The largest has 199.
 
-Review complet: [`REVIEW.md`](./REVIEW.md) — pipeline, invariante, abateri
-conștiente de la SPEC, riscuri și pași mari rămași.
+Full review: [`REVIEW.md`](./REVIEW.md) — pipeline, invariants, conscious
+deviations from SPEC, risks and major remaining steps.
 
-Folderele pentru pașii următori (`verify`, `lower`, `bytecode`, `vm`, `gills`,
-`task`, `reactor`, `gc`) sunt rezervate în README.
+The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
+`task`, `reactor`, `gc`) are reserved in the README.
 
-## Ce parsează parserul acum
+## What the parser parses now
 
-- `use` cu `::` și alias;
-- `val` / `var` / `const`, `func` cu corp-bloc sau corp-expresie;
-- `class` cu atribute `@repr(C)`, `@device`, `@volatile`, `@endian(big|little)`,
-  câmpuri, metode și `from` interfețe;
-- `interface` cu semnături;
-- `enum` în ambele forme (întreg cu bază și tagged union);
-- `match` cu pattern-uri wildcard, literal, identificator și variantă cu
-  sub-pattern-uri;
+- `use` with `::` and alias;
+- `val` / `var` / `const`, `func` with block body or expression body;
+- `class` with `@repr(C)`, `@device`, `@volatile`, `@endian(big|little)`
+  attributes, fields, methods and `from` interfaces;
+- `interface` with signatures;
+- `enum` in both forms (integer with a base and tagged union);
+- `match` with wildcard, literal, identifier patterns and variant with
+  sub-patterns;
 - `if` / `else if` / `else`, `while`, `for … in`, `repeat … until`,
   `wait until`;
-- `try` / `catch`, `throw` (ca expresie), `return`, `break`, `continue`;
-- `extern func` cu parametri și tip de retur, și blocuri `native c { }`.
-- expresii: literali, unare, binare cu precedență, `as`, apeluri cu argumente
-  numite, acces la câmp, indexare, liste, map-uri, intervale.
+- `try` / `catch`, `throw` (as an expression), `return`, `break`, `continue`;
+- `extern func` with parameters and return type, and `native c { }` blocks.
+- expressions: literals, unary, binary with precedence, `as`, calls with named
+  arguments, field access, indexing, lists, maps, ranges.
 
-## Ce încă nu parsează
+## What it does not parse yet
 
-- lambda `func(x) = …` în expresie;
-- `spawn` / `thread` ca declarații (ca operatori unari funcționează).
+- lambda `func(x) = …` in an expression;
+- `spawn` / `thread` as declarations (they work as unary operators).
 
-## Ce verifică `blow check`
+## What `blow check` verifies
 
-- nume definite: variabile, funcții, clase, enum-uri, interfețe, builtin-uri;
-- aritate la apelurile de funcții cunoscute;
-- declarații duplicate în același scope;
-- tipuri: primitive, clase, enum-uri, interfețe; altfel `E0217`;
-- `self` este disponibil în corpul funcțiilor.
+- defined names: variables, functions, classes, enums, interfaces, builtins;
+- arity in calls to known functions;
+- duplicate declarations in the same scope;
+- types: primitives, classes, enums, interfaces; otherwise `E0217`;
+- `self` is available in function bodies.
 
-## Ce rulează `blow run`
+## What `blow run` runs
 
-- valori `nil`, `bool`, întregi, `float`, `string`, liste, map-uri;
-- variabile globale și locale, atribuiri simple și compuse;
-- aritmetică întreagă și float, comparații, `!`, `-`;
-- concatenare de string-uri;
-- `if` / `else`, `while`, `for x in a..b`, `a..=b`, `for x in listă` și `for k, v in map`;
-- indexare și scriere `xs[i]`, `m[k] = v`;
-- `len(...)` pentru liste, string-uri și map-uri;
-- metode: `push`, `pop`, `len`, `has`, `delete`, `keys`, `values`, `clear`;
-- clase: constructori cu argumente numite `Point(x: 1, y: 2)`, câmpuri
-  citite/scrise cu `p.x`, metode cu `self`, metode asociate `Ring.empty()`;
-- enum-uri: variante fără payload `State.Idle`, variante cu payload
-  `Event.Tick(1)`, discriminanți explicți în forma cu bază;
-- `match` pe enum-uri: pattern-uri wildcard `_`, literali, variante cu
-  sub-pattern-uri (`Tick(n)`) și legare de nume;
-- GC mark-and-sweep: rădăcini = globale + stivă, rulat doar la puncte sigure
-  între instrucțiuni, prag inițial 1024 de alocări; `BLOW_GC_TRACE=1` arată
-  ciclurile pe stderr;
-- `blow build fisier.x [fisier.neb]` produce bytecode serializat, iar
-  `blow run fisier.neb` îl încarcă direct, fără lexer/parser;
-- `blow-runner run fisier.neb` — binar separat (`BLOW_PROFILE_RUNNER`) cu VM
-  și loader, fără lexer, parser, verificator sau lowering; refuză sursa `.x`;
-- interfețe: `class X from I` verificat structural (metode, aritate, retur),
-  atribuire clasă → interfață, dispatch la runtime prin `OP_INVOKE`;
-- inferență de tip pentru constructori de clasă/enum, câmpuri și metode;
-  accesul la câmp/metodă inexistent pe un tip cunoscut dă `E0208` / `E0218`;
-- tipurile inferite se păstrează în symbol table: `val p = Point(...)` permite
-  verificarea `p.x` / `p.m()` fără adnotare; reassignarea actualizează tipul
-  inferat, iar binding-urile adnotate verifică atribuirea;
-- pattern-urile de variantă leagă payload-ul cu tipul declarat în enum:
-  `A(p)` unde `A(P)` face `p.x` verificabil, iar aritatea greșită dă `E0204`;
-- `self` are tipul clasei în corpul metodelor, deci `self.x` / `self.m()`
-  sunt verificate ca orice alt acces pe clasă;
-- funcțiile fără adnotare de retur primesc tipul inferat din `return`-uri
-  (sau `nil` dacă nu returnează nimic), deci apelurile lor sunt verificate;
-- același lucru pentru metode, cu `self` tipat: `b.make().get()` e verificat
-  cap-coadă, inclusiv câmpurile de pe rezultat;
-- inlining la lowering pentru funcții cu corp-expresie sau corp-bloc (până la
-  8 instrucțiuni): argumentele se evaluează o singură dată în localuri
-  temporare, `return`-urile sar la sfârșitul regiunii inline, cu gardă
-  anti-recursivitate și buget; `BLOW_INLINE_TRACE=1` arată funcțiile
-  inline-ate;
-- inlining pentru metode apelate prin `self.metodă(...)`, folosind clasa
-  curentă; `self` rămâne binding-ul metodei gazdă;
-- inferența returului rulează în fixpoint (până la 8 pass-uri), deci
-  referințele forward între funcții se rezolvă, iar tipurile cunoscute nu se
-  suprascriu;
-- `val` / `const` sunt imutabile: atribuirea către ele dă `E0207`; `var`,
-  parametrii și `self` sunt tratate explicit;
-- câmpurile unui receptor `val` sunt protejate: `p.x = v` dă `E0207`, iar
-  apelul unei metode care scrie `self.<câmp>` pe un `val` dă tot `E0207`
-  (analiză de efecte pe metodele clasei, cu protecție la cicluri);
-- Convolutions rulează la build: constant folding pe întregi, float-uri,
-  comparații, `!`, `-` și concatenare de string-uri; dead code elimination
-  pentru blocuri după `jump`/`return`/`halt`, ramuri cu condiție constantă
-  (`true`/`false`/bool pliat), perechi `push` + `pop` și salturi fără efect;
-  jump threading duce `jump`/`jump-if-false` direct la destinația finală;
-  propagarea constantelor înlocuiește `GET_LOCAL`/`GET_GLOBAL` cu `CONST`
-  într-un bloc de bază, cu invalidare la salturi, apeluri și scrieri;
-  `BLOW_OPT_TRACE=1` arată câte instrucțiuni au fost pliate, propagate,
-  eliminate și redirecționate;
-- funcții cu parametri, apeluri, `return`;
+- values `nil`, `bool`, integers, `float`, `string`, lists, maps;
+- global and local variables, simple and compound assignments;
+- integer and float arithmetic, comparisons, `!`, `-`;
+- string concatenation;
+- `if` / `else`, `while`, `for x in a..b`, `a..=b`, `for x in list` and
+  `for k, v in map`;
+- indexing and writing `xs[i]`, `m[k] = v`;
+- `len(...)` for lists, strings and maps;
+- methods: `push`, `pop`, `len`, `has`, `delete`, `keys`, `values`, `clear`;
+- classes: constructors with named arguments `Point(x: 1, y: 2)`, fields
+  read/written with `p.x`, methods with `self`, associated methods
+  `Ring.empty()`;
+- enums: variants without payload `State.Idle`, variants with payload
+  `Event.Tick(1)`, explicit discriminants in the base form;
+- `match` on enums: wildcard patterns `_`, literals, variants with
+  sub-patterns (`Tick(n)`) and name binding;
+- mark-and-sweep GC: roots = globals + stack, run only at safe points
+  between instructions, initial threshold 1024 allocations; `BLOW_GC_TRACE=1`
+  shows the cycles on stderr;
+- `blow build file.x [file.neb]` produces serialized bytecode, and
+  `blow run file.neb` loads it directly, without lexer/parser;
+- `blow-runner run file.neb` — separate binary (`BLOW_PROFILE_RUNNER`) with
+  VM and loader, without lexer, parser, verifier or lowering; it refuses `.x`
+  source;
+- interfaces: `class X from I` verified structurally (methods, arity, return),
+  class → interface assignment, dispatch at runtime via `OP_INVOKE`;
+- type inference for class/enum constructors, fields and methods; accessing a
+  nonexistent field/method on a known type gives `E0208` / `E0218`;
+- inferred types are kept in the symbol table: `val p = Point(...)` allows
+  verifying `p.x` / `p.m()` without annotation; reassignment updates the
+  inferred type, and annotated bindings verify the assignment;
+- variant patterns bind the payload with the type declared in the enum:
+  `A(p)` where `A(P)` makes `p.x` verifiable, and wrong arity gives `E0204`;
+- `self` has the class type in method bodies, so `self.x` / `self.m()` are
+  verified like any other access on the class;
+- functions without a return annotation get the type inferred from the
+  `return`s (or `nil` if they return nothing), so their calls are verified;
+- the same for methods, with `self` typed: `b.make().get()` is verified end to
+  end, including the fields on the result;
+- inlining at lowering for functions with expression body or block body (up
+  to 8 instructions): arguments are evaluated once into temporary locals,
+  `return`s jump to the end of the inline region, with an anti-recursion guard
+  and budget; `BLOW_INLINE_TRACE=1` shows the inlined functions;
+- inlining for methods called via `self.method(...)`, using the current class;
+  `self` remains the binding of the host method;
+- return inference runs in fixpoint (up to 8 passes), so forward references
+  between functions are resolved, and known types are not overwritten;
+- `val` / `const` are immutable: assigning to them gives `E0207`; `var`,
+  parameters and `self` are handled explicitly;
+- fields of a `val` receiver are protected: `p.x = v` gives `E0207`, and
+  calling a method that writes `self.<field>` on a `val` also gives `E0207`
+  (effect analysis on the class methods, with cycle protection);
+- Convolutions run at build: constant folding on integers, floats,
+  comparisons, `!`, `-` and string concatenation; dead code elimination for
+  blocks after `jump`/`return`/`halt`, branches with constant condition
+  (`true`/`false`/folded bool), `push` + `pop` pairs and no-effect jumps;
+  jump threading takes `jump`/`jump-if-false` directly to the final
+  destination; constant propagation replaces `GET_LOCAL`/`GET_GLOBAL` with
+  `CONST` within a basic block, with invalidation on jumps, calls and writes;
+  `BLOW_OPT_TRACE=1` shows how many instructions were folded, propagated,
+  eliminated and redirected;
+- functions with parameters, calls, `return`;
 - `print(...)`.
 
-Exemplu:
+Example:
 
 ```neura
 func add(a: i32, b: i32): i32 = a + b
@@ -182,45 +183,46 @@ for i in 0..5 {
 print("total:", total)
 ```
 
-## Ce încă nu rulează
+## What does not run yet
 
-- pattern-uri imbricate în `match` (`Variant(Other(x))`);
-- pointeri, `raw`, `native`;
-- task-uri, fire;
-- semnături criptografice și profile embedded pentru `.neb`.
+- nested patterns in `match` (`Variant(Other(x))`);
+- pointers, `raw`, `native`;
+- tasks, threads;
+- cryptographic signatures and embedded profiles for `.neb`.
 
-## Ce încă nu verifică
+## What is not verified yet
 
-- recursivitate pură (fără un tip de bază) în inferența returului;
-- inlining pentru metode apelate pe alt receptor decât `self`;
-- inlining pentru corpuri de peste 8 instrucțiuni;
-- mutații prin metode pe câmpuri-container (`self.items.push(...)` nu e
-  raportat ca mutație de câmp);
-- limitele `raw` / `unsafe`.
+- pure recursion (without a base type) in return inference;
+- inlining for methods called on a receiver other than `self`;
+- inlining for bodies over 8 instructions;
+- mutations through methods on container fields (`self.items.push(...)` is not
+  reported as a field mutation);
+- the `raw` / `unsafe` limits.
 
-## Următorul pas
+## Next step
 
-1. Mutații prin metode pe câmpuri-container.
-2. Inlining pe receptori cu tip cunoscut (`p.m()`).
-3. Gills: heap-uri separate, după ce intră firele și pointerii.
+1. Mutations through methods on container fields.
+2. Inlining on receivers with known type (`p.m()`).
+3. Gills: separate heaps, once threads and pointers come in.
 
-Notă v0: enum-urile cu bază sunt reprezentate tot ca `V_ENUM`, nu ca întregi
-bruti; conversia `as u8` și layout-ul C vor veni cu stratul de reprezentare.
+v0 note: enums with a base are still represented as `V_ENUM`, not as raw
+integers; the `as u8` conversion and the C layout will come with the
+representation layer.
 
-## Cum se rulează
+## How to run
 
 ```
 bash scripts/sync.sh --build --test
 bash scripts/sync.sh --build
 ```
 
-Cu sanitizers, pe host:
+With sanitizers, on the host:
 
 ```
 make test-asan
 ```
 
-Pe host:
+On the host:
 
 ```
 ./blow run tests/lang/01-basic.x

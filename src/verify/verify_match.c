@@ -98,7 +98,7 @@ void check_match(V *v, AstNode *n) {
                 if (p->as.pat_ident.name == vname) {
                     covered = true;
                 } else {
-                    exhaustive = true; /* binding irrefutabil */
+                    exhaustive = true; /* irrefutable binding */
                 }
             }
         }

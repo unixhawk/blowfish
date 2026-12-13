@@ -21,7 +21,7 @@ typedef struct {
 } IdRange;
 
 typedef struct {
-    const char *start; /* pointer în sursă, nu e NUL-terminat */
+    const char *start; /* pointer into source, not NUL-terminated */
     uint32_t    len;
 } BlowStr;
 
@@ -29,9 +29,9 @@ typedef struct {
 #include "ast_payload_expr.h"
 
 /*
- * AST cu arenă și indici: nodurile stau într-un array contiguu, copiii sunt
- * referiți prin indici, listele prin (start, count) în array-ul „extra”.
- * Fiecare nod are un span; nu există pointeri către părinte.
+ * AST with arena and indices: nodes live in a contiguous array, children are
+ * referenced by index, lists by (start, count) in the "extra" array.
+ * Every node has a span; there are no pointers to the parent.
  */
 typedef struct {
     NodeKind     kind;
@@ -106,7 +106,7 @@ NodeId   ast_add(Ast *ast, NodeKind kind, BlowfishSpan span);
 AstNode *ast_node(Ast *ast, NodeId id);
 AstNode *ast_node_mut(Ast *ast, NodeId id);
 
-/* Internează string-urile: același conținut → același id. */
+/* Interns strings: same content → same id. */
 StrId       ast_str_add(Ast *ast, const char *s, uint32_t len);
 const char *ast_str(const Ast *ast, StrId id, uint32_t *len);
 
@@ -114,7 +114,7 @@ uint32_t ast_extra_begin(Ast *ast);
 void     ast_extra_push(Ast *ast, uint32_t value);
 IdRange  ast_extra_end(Ast *ast, uint32_t start);
 
-/* Dump stabil, indendat cu două spații. */
+/* Stable dump, indented with two spaces. */
 void ast_dump(const Ast *ast, NodeId root, FILE *out);
 
 #endif /* BLOW_AST_H */

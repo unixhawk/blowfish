@@ -4,7 +4,7 @@ Token scan_raw_c(Lexer *lx) {
     size_t brace = lx->pos;
     uint32_t brace_line = lx->line;
     uint32_t brace_col = lx->col;
-    adv(lx); /* consumă `{` */
+    adv(lx); /* consume `{` */
 
     size_t content_start = lx->pos;
     uint32_t content_line = lx->line;
@@ -31,7 +31,7 @@ Token scan_raw_c(Lexer *lx) {
                     break;
                 }
                 if (d == '\n') {
-                    break; /* C strings nu trec peste rânduri */
+                    break; /* C strings do not span lines */
                 }
                 adv(lx);
             }

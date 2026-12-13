@@ -10,10 +10,10 @@
 typedef struct {
     Ast      *ast;
     DiagList *diags;
-    int       max_errors; /* 0 → implicit 20 */
+    int       max_errors; /* 0 → default 20 */
 } Parser;
 
-/* Întoarce true dacă nu au fost erori. Programul se scrie în *out_program. */
+/* Returns true if there were no errors. The program is written to *out_program. */
 bool parser_parse(Parser *parser, const char *src, size_t len,
                   const char *chunk, NodeId *out_program);
 

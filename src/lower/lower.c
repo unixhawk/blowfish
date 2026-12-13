@@ -126,7 +126,7 @@ bool lower_program(Lowerer *lowerer, NodeId program) {
     l.root = &root;
     l.top_level = true;
 
-    /* Pre-pass: chunk-uri pentru funcții și binding-uri globale. */
+    /* Pre-pass: chunks for functions and global bindings. */
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = l.ast->extra[prog->as.program.decls.start + i];
         AstNode *n = &l.ast->nodes[id];
@@ -149,7 +149,7 @@ bool lower_program(Lowerer *lowerer, NodeId program) {
         }
     }
 
-    /* Corpul principal. */
+    /* Main body. */
     l.chunk = program_chunk(l.prog, main_chunk);
     l.top_level = true;
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
@@ -162,7 +162,7 @@ bool lower_program(Lowerer *lowerer, NodeId program) {
     emit_op(&l, OP_HALT);
     l.chunk->local_count = l.locals;
 
-    /* Funcțiile. */
+    /* The functions. */
     l.top_level = false;
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = l.ast->extra[prog->as.program.decls.start + i];
@@ -171,7 +171,7 @@ bool lower_program(Lowerer *lowerer, NodeId program) {
         }
     }
 
-    /* Metodele claselor. */
+    /* Class methods. */
     lower_compile_class_methods(&l);
 
     l_scope_pop(&l, &root);

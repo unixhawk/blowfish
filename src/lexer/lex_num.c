@@ -2,7 +2,7 @@
 
 #include "lexer_internal.h"
 
-/* 0 = fără sufix, 1 = sufix întreg, 2 = sufix float. */
+/* 0 = no suffix, 1 = integer suffix, 2 = float suffix. */
 static int try_suffix(Lexer *lx) {
     static const char *SUFFIXES[] = {"usize", "u64", "u32", "u16", "u8",
                                      "i64",   "i32", "i16", "i8",

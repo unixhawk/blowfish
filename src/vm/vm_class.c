@@ -27,7 +27,7 @@ bool vm_op_new(VM *vm, uint32_t class_id, uint32_t argc, const char **err) {
     uint32_t start = vm->sp - 2 * argc;
     Map *m = (Map *)vm_alloc(vm, sizeof(Map));
 
-    /* Marcaj ascuns: id-ul clasei, folosit la dispatch. */
+    /* Hidden tag: the class id, used for dispatch. */
     vm_map_set(vm, m, value_str("__class", 7), value_int(class_id));
     m->entries[0].hidden = true;
 

@@ -7,8 +7,8 @@
 #include "blow.h"
 
 /*
- * Lista completă a tokenilor. Se folosește ca X-macro: din ea se generează
- * enum-ul și tabelul de nume, ca să nu poată diverge.
+ * Complete list of tokens. Used as an X-macro: the enum and the name table
+ * are generated from it, so they cannot diverge.
  */
 #define BLOW_TOKEN_KINDS(X)        \
     X(TK_EOF, "EOF")               \
@@ -133,13 +133,13 @@ typedef enum {
 typedef struct {
     TokenKind    kind;
     BlowfishSpan span;
-    const char  *start; /* pointer în sursă, NU e NUL-terminat */
+    const char  *start; /* pointer into source, NOT NUL-terminated */
     size_t       len;
 } Token;
 
 const char *token_kind_name(TokenKind kind);
 
-/* Adevărat dacă un newline după acest token termină un statement. */
+/* True if a newline after this token ends a statement. */
 bool token_ends_statement(TokenKind kind);
 
 #endif /* BLOW_TOKEN_H */

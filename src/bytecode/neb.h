@@ -7,8 +7,8 @@
 #include "bytecode.h"
 
 /*
- * Format .neb v1 — determinist, little-endian, fără padding.
- * magic "BLOW", version u16, flags u16, hash FNV-1a u32, apoi corpul.
+ * .neb v1 format — deterministic, little-endian, no padding.
+ * magic "BLOW", version u16, flags u16, hash FNV-1a u32, then the body.
  */
 
 bool neb_write(const Program *p, const char *path, char *err, size_t errcap);

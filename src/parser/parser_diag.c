@@ -4,8 +4,8 @@ void diag_here(P *p, const char *code, BlowfishSpan span,
     if (p->aborted) {
         return;
     }
-    /* Suprimă diagnosticele de la același offset: recuperarea nu trebuie să
-     * raporteze aceeași problemă de mai multe ori (PRACTICES.md §4). */
+    /* Suppress diagnostics from the same offset: recovery must not
+     * report the same problem more than once (PRACTICES.md §4). */
     if (p->has_last_error && p->last_error_offset == span.offset) {
         return;
     }

@@ -17,15 +17,15 @@ typedef struct {
 
     const char *chunk;
 
-    /* Nivelul de paranteze rotunde și pătrate. Cât timp e > 0, newline-urile
-     * nu termină statement-uri (liste și apeluri pot fi scrise pe mai multe
-     * linii). Acoladele nu suprimă newline-ul. */
+    /* Depth of round and square brackets. While > 0, newlines
+     * do not end statements (lists and calls can be written across multiple
+     * lines). Braces do not suppress the newline. */
     int paren_depth;
 
     TokenKind last_kind;
     int       after_newline;
 
-    /* 0 = normal, 1 = am văzut `native`, 2 = am văzut `native c`. */
+    /* 0 = normal, 1 = saw `native`, 2 = saw `native c`. */
     int native_state;
 
     int          failed;

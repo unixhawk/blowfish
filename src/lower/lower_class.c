@@ -69,7 +69,7 @@ void compile_class_method(L *l, NodeId id, uint32_t chunk) {
     Chunk *c = program_chunk(l->prog, chunk);
     l->chunk = c;
     l->locals = 0;
-    c->arity = (int)n->as.func.params.count + 1; /* self + parametri */
+    c->arity = (int)n->as.func.params.count + 1; /* self + parameters */
 
     Scope scope;
     l_scope_push(l, &scope);

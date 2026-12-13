@@ -164,7 +164,7 @@ bool class_method_mutates(V *v, Sym *cls, StrId name) {
     }
     for (size_t i = 0; i < v->mut_count; i++) {
         if (v->mut_stack[i] == mid) {
-            return false; /* ciclu: conservator, nu raportăm mutație */
+            return false; /* cycle: conservative, do not report mutation */
         }
     }
     if (v->mut_count == v->mut_cap) {

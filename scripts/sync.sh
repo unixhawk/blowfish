@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 #
-# scripts/sync.sh — sincronizează proiectul pe hostul de test și rulează
-# build/test acolo. Nimic nu se compilează pe mașina locală.
+# scripts/sync.sh — sync the project to the test host and run
+# build/test there. Nothing is compiled on the local machine.
 #
-# Configurare prin variabile de mediu:
-#   REMOTE_HOST   (implicit 192.168.1.10)
-#   REMOTE_PORT   (implicit 2244)
-#   REMOTE_USER   (implicit root)
-#   REMOTE_PATH   (implicit /research/neura-lang)
-#   BLOW_SSH_PASS (opțional; dacă e setat, se folosește `sshpass -e`)
+# Configuration via environment variables:
+#   REMOTE_HOST   (default 192.168.1.10)
+#   REMOTE_PORT   (default 2244)
+#   REMOTE_USER   (default root)
+#   REMOTE_PATH   (default /research/neura-lang)
+#   BLOW_SSH_PASS (optional; if set, `sshpass -e` is used)
 #
-# Opțiuni:
-#   --dry-run   arată ce ar face, fără să modifice nimic
-#   --delete    șterge pe host fișierele care nu există local (cere --yes)
-#   --yes       confirmă explicit operația distructivă
-#   --build     rulează `make` pe host după sincronizare
-#   --test      rulează `make test` pe host după sincronizare
-#   -h, --help  afișează acest text
+# Options:
+#   --dry-run   show what it would do, without changing anything
+#   --delete    delete files on the host that do not exist locally (requires --yes)
+#   --yes       explicitly confirm the destructive operation
+#   --build     run `make` on the host after syncing
+#   --test      run `make test` on the host after syncing
+#   -h, --help  show this text
 
 set -euo pipefail
 
@@ -39,7 +39,7 @@ fi
 
 say()  { printf '%s==>%s %s\n' "$C_DIM" "$C_OFF" "$*"; }
 ok()   { printf '%s ok %s %s\n' "$C_OK" "$C_OFF" "$*"; }
-die()  { printf '%seroare:%s %s\n' "$C_ERR" "$C_OFF" "$*" >&2; exit 2; }
+die()  { printf '%serror:%s %s\n' "$C_ERR" "$C_OFF" "$*" >&2; exit 2; }
 
 usage() {
     sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
@@ -53,7 +53,7 @@ while (($# > 0)); do
         --build)   DO_BUILD=1 ;;
         --test)    DO_TEST=1 ;;
         -h|--help) usage; exit 0 ;;
-        *)         die "opțiune necunoscută: $1" ;;
+        *)         die "unknown option: $1" ;;
     esac
     shift
 done
@@ -63,21 +63,21 @@ if [[ -z "$REMOTE_PATH" || "$REMOTE_PATH" == "/" ]]; then
 fi
 
 if ((DELETE)) && ((!CONFIRM)); then
-    die "--delete cere --yes (este o operație distructivă)"
+    die "--delete requires --yes (it is a destructive operation)"
 fi
 
-command -v rsync >/dev/null || die "rsync lipsește"
-command -v ssh   >/dev/null || die "ssh lipsește"
+command -v rsync >/dev/null || die "rsync is missing"
+command -v ssh   >/dev/null || die "ssh is missing"
 
 if [[ ! -f Makefile ]]; then
-    die "rulează din rădăcina proiectului (lipsește Makefile)"
+    die "run from the project root (Makefile is missing)"
 fi
 
 SSH_CMD=(ssh -p "$PORT")
 RSYNC_SHELL="ssh -p $PORT"
 
 if [[ -n "${BLOW_SSH_PASS:-}" ]]; then
-    command -v sshpass >/dev/null || die "BLOW_SSH_PASS e setat, dar sshpass nu e instalat"
+    command -v sshpass >/dev/null || die "BLOW_SSH_PASS is set, but sshpass is not installed"
     export SSHPASS="$BLOW_SSH_PASS"
     SSH_CMD=(sshpass -e ssh -p "$PORT")
     RSYNC_SHELL="sshpass -e ssh -p $PORT"
@@ -96,25 +96,25 @@ RSYNC_ARGS=(-az -e "$RSYNC_SHELL"
 ((DRY)) && RSYNC_ARGS+=(-n)
 ((DELETE)) && RSYNC_ARGS+=(--delete)
 
-say "sincronizez ./ -> ${REMOTE_USER}@${HOST}:${REMOTE_PATH}/"
+say "syncing ./ -> ${REMOTE_USER}@${HOST}:${REMOTE_PATH}/"
 rsync "${RSYNC_ARGS[@]}" ./ "${REMOTE_USER}@${HOST}:${REMOTE_PATH}/"
 
 if ((DRY)); then
-    ((DO_BUILD)) && say "[dry] make în $REMOTE_PATH"
-    ((DO_TEST))  && say "[dry] make test în $REMOTE_PATH"
+    ((DO_BUILD)) && say "[dry] make in $REMOTE_PATH"
+    ((DO_TEST))  && say "[dry] make test in $REMOTE_PATH"
     exit 0
 fi
 
 if ((DO_BUILD)); then
-    say "build pe host"
+    say "build on host"
     remote "cd '$REMOTE_PATH' && make"
     ok "build"
 fi
 
 if ((DO_TEST)); then
-    say "teste pe host"
+    say "tests on host"
     remote "cd '$REMOTE_PATH' && make test"
-    ok "teste"
+    ok "tests"
 fi
 
-ok "gata"
+ok "done"

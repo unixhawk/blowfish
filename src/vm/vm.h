@@ -42,7 +42,7 @@ typedef struct {
 void vm_init(VM *vm, Program *prog);
 void vm_free(VM *vm);
 
-/* Rulează chunk-ul principal. Întoarce false la eroare de runtime. */
+/* Runs the main chunk. Returns false on a runtime error. */
 bool vm_run(VM *vm, FILE *out);
 
 bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err);

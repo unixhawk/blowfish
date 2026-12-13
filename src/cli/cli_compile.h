@@ -12,7 +12,7 @@ typedef struct {
     char     *src;
 } CliCompiled;
 
-/* 0 = succes, 1 = erori de compilare, 2 = eroare de citire. */
+/* 0 = success, 1 = compilation errors, 2 = read error. */
 int  cli_compile(const char *path, CliCompiled *c);
 void cli_compiled_free(CliCompiled *c);
 

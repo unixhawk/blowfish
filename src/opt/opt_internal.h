@@ -33,8 +33,8 @@ static inline void opt_wr32(uint8_t *p, uint32_t v) {
 bool opt_scan_chunk(Chunk *c, OptScan *s);
 void opt_scan_free(OptScan *s);
 
-/* remove[i] = 1; newk[i] = index în pool sau UINT32_MAX;
-   newjump[i] = țintă veche sau UINT32_MAX. */
+/* remove[i] = 1; newk[i] = index in pool or UINT32_MAX;
+   newjump[i] = old target or UINT32_MAX. */
 bool opt_rebuild(Chunk *c, OptScan *s, const uint8_t *remove,
                  const uint32_t *newk, const uint32_t *newjump);
 

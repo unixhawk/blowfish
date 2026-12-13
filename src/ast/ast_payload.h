@@ -1,15 +1,15 @@
 #ifndef BLOW_AST_PAYLOAD_H
 #define BLOW_AST_PAYLOAD_H
 
-/* Payload-uri pentru declarații și componente. Presupun NodeId/StrId/TypeId
- * și IdRange deja definite. */
+/* Payloads for declarations and components. Assumes NodeId/StrId/TypeId
+ * and IdRange are already defined. */
 
 typedef struct {
     IdRange decls;
 } AstProgram;
 
 typedef struct {
-    IdRange path; /* StrId-uri */
+    IdRange path; /* StrIds */
     StrId   alias;
     bool    has_alias;
 } AstUse;
@@ -26,8 +26,8 @@ typedef struct {
     IdRange params; /* N_PARAM */
     TypeId  ret;
     bool    has_ret;
-    NodeId  body;      /* N_BLOCK, dacă expr_body == false */
-    NodeId  body_expr; /* expresie, dacă expr_body == true */
+    NodeId  body;      /* N_BLOCK, if expr_body == false */
+    NodeId  body_expr; /* expression, if expr_body == true */
     bool    expr_body;
 } AstFunc;
 

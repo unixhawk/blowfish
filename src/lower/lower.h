@@ -14,7 +14,7 @@ typedef struct {
     int       max_errors;
 } Lowerer;
 
-/* Compilează programul în bytecode. Întoarce true dacă nu au fost erori. */
+/* Compiles the program to bytecode. Returns true if there were no errors. */
 bool lower_program(Lowerer *lowerer, NodeId program);
 
 #endif /* BLOW_LOWER_H */

@@ -3,7 +3,7 @@
 
 #include "bytecode.h"
 
-/* Convolutions — pipeline-ul de optimizare pe bytecode. */
+/* Convolutions — the bytecode optimization pipeline. */
 void convolutions_run(Program *p);
 
 #endif /* BLOW_OPT_H */

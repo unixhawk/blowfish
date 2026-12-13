@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rulează testele de lexer: fiecare tests/lexer/*.x are un .expected alături.
+# Runs the lexer tests: each tests/lexer/*.x has an .expected file next to it.
 set -eu
 
 BIN=${BIN:-./blow}

@@ -5,7 +5,7 @@ typedef enum {
     N_ERROR = 0,
     N_PROGRAM,
 
-    /* declarații */
+    /* declarations */
     N_USE,
     N_VAL,
     N_VAR,
@@ -20,12 +20,12 @@ typedef enum {
     N_EXTERN,
     N_NATIVE,
 
-    /* componente */
+    /* components */
     N_PARAM,
     N_ARG,
     N_MAP_ENTRY,
 
-    /* statement-uri */
+    /* statements */
     N_BLOCK,
     N_EXPR_STMT,
     N_ASSIGN,
@@ -35,7 +35,7 @@ typedef enum {
     N_BREAK,
     N_CONTINUE,
 
-    /* expresii */
+    /* expressions */
     N_INT,
     N_FLOAT,
     N_STRING,
@@ -62,7 +62,7 @@ typedef enum {
     N_WAIT,
     N_TRY,
 
-    /* tipuri */
+    /* types */
     N_TYPE_BASE,
     N_TYPE_PTR,
     N_TYPE_REF,

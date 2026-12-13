@@ -4,7 +4,7 @@ Token scan_string(Lexer *lx) {
     size_t start = lx->pos;
     uint32_t line = lx->line;
     uint32_t col = lx->col;
-    adv(lx); /* consumă ghilimeaua de deschidere */
+    adv(lx); /* consume the opening quote */
 
     while (lx->pos < lx->len) {
         char c = peek(lx, 0);

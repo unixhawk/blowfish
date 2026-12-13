@@ -1,56 +1,50 @@
 # Blowfish 🐡
 
-**Un limbaj de scripting embedded care încape într-un MCU și nu se comportă ca un limbaj de scripting.**
+**An embedded scripting language that fits on an MCU and refuses to behave like a scripting language.**
 
-`C11` · compilat pe host · VM mic pe device · determinist · fără dependențe
+`C11` · host-compiled · tiny device VM · deterministic · zero dependencies
 
 ---
 
-> Blowfish nu este cipher-ul Blowfish. Blowfish este peștele care arată inofensiv
-> până când îl pui într-un build de producție.
+> Blowfish is not the Blowfish cipher. Blowfish is the fish that looks harmless
+> until you ship it to production.
 
-## Ce este, în 30 de secunde
+## What it is, in 30 seconds
 
-Blowfish este un limbaj de scripting pentru aplicații gazdă și microcontrolere.
-Sursa se compilează pe host în bytecode `.neb`; pe device rulează doar un VM
-mic, fără lexer, fără parser și fără surprize.
+Blowfish is a scripting language for host applications and microcontrollers.
+Source code is compiled on the host into `.neb` bytecode; the device runs only
+a small VM — no lexer, no parser, no surprises.
 
-Sintaxa combină ce e bun din patru lumi:
+The syntax sits at the intersection of systems control and scripting
+ergonomics: fixed-width integers and explicit layout, immutability by default,
+explicit conversions, exhaustive `match`, clean surfaces, and
+insertion-ordered maps. The result is a language that looks like an adult,
+compiles like a compiler, and runs like firmware.
 
-| De la | Am luat |
+## What already works
+
+This is not a mockup. It is a working MVP with **71 automated checks**.
+
+| Area | Status |
 |---|---|
-| **C** | modelul de execuție, tipuri fixe, controlul layout-ului |
-| **Rust** | imutabilitate implicită, conversii explicite, `match` exhaustiv |
-| **Go** | suprafețe curate, formatare canonică, concurrency cooperativă |
-| **PHP** | script embedded, map-uri cu ordinea inserării, vibe-ul de „lipește-l în server” |
+| lexer, parser, arena AST | ✅ |
+| name, arity, type, duplicate checks | ✅ |
+| classes, fields, methods, `self` | ✅ |
+| payload enums + exhaustive `match` | ✅ |
+| interfaces + dispatch | ✅ |
+| lists, maps, collection methods | ✅ |
+| mark-and-sweep GC on host | ✅ |
+| Convolutions: folding, propagation, DCE, jump threading | ✅ |
+| function + method inlining | ✅ |
+| deterministic `.neb` + checksum | ✅ |
+| standalone runner, no lexer/parser | ✅ |
+| ASan + UBSan + LeakSanitizer | ✅ clean |
 
-Rezultatul: un limbaj care arată ca un adult, se compilează ca un compilator
-și rulează ca un firmware.
+What it still dreams about: real threads, `spawn`/`await`, granted pointers,
+`raw`, `native c`, Gills, and a real MCU profile. Those are on the roadmap,
+not smuggled into the README as if they already existed.
 
-## Ce merge chiar acum
-
-Asta nu e un mockup. E un MVP funcțional, cu **71 de verificări** automate.
-
-| Zonă | Stare |
-|---|---|
-| lexer, parser, AST în arenă | ✅ |
-| verificare nume, aritate, tipuri, duplicate | ✅ |
-| clase, câmpuri, metode, `self` | ✅ |
-| enum-uri cu payload + `match` exhaustiv | ✅ |
-| interfețe + dispatch | ✅ |
-| liste, map-uri, metode pe colecții | ✅ |
-| GC mark-and-sweep pe host | ✅ |
-| Convolutions: folding, propagare, DCE, jump threading | ✅ |
-| inlining funcții + metode | ✅ |
-| `.neb` determinist + checksum | ✅ |
-| runner separat, fără lexer/parser | ✅ |
-| ASan + UBSan + LeakSanitizer | ✅ curat |
-
-Ce încă visează: fire reale, `spawn`/`await`, pointeri cu granturi, `raw`,
-`native c`, Gills și un profil MCU real. Sunt pe roadmap, nu pe furiș în
-README ca și cum ar exista.
-
-## Gust de limbaj
+## A taste of the language
 
 ```blow
 class Counter {
@@ -69,8 +63,8 @@ c.bump()
 print(c.get())          // 2
 ```
 
-Fără punct și virgulă. Fără `impl`. Fără moștenire. Fără „am uitat să pun
-`mut`”. Compilatorul e prietenos, dar nu naiv.
+No semicolons. No `impl`. No inheritance. No “oops, forgot `mut`”. The compiler
+is friendly, but it is not naive.
 
 ```blow
 enum Event {
@@ -88,8 +82,8 @@ func handle(e: Event) {
 }
 ```
 
-`match` e exhaustiv. Dacă uiți o variantă, nu ajungi în producție — ajungi în
-`E0206`, care e mult mai ieftin.
+`match` is exhaustive. If you forget a variant, you do not reach production —
+you reach `E0206`, which is much cheaper.
 
 ```blow
 interface Shape {
@@ -107,123 +101,122 @@ val s: Shape = Rect(w: 2, h: 3)
 print(s.area())         // 6
 ```
 
-Interfețe nominale, verificare structurală, dispatch la runtime. Fără vtable
-ascuns, fără magie.
+Nominal interfaces, structural verification, runtime dispatch. No hidden
+vtables, no magic.
 
 ## Quick start
 
-Ai nevoie de un compilator C11 și de `make`. Atât.
+All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 71 verificări
-make test-asan          # aceleași teste, cu sanitizers
+make test               # 71 checks
+make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
 ./blow build examples/hello.x /tmp/hello.neb
 ./blow-runner run /tmp/hello.neb
 ```
 
-Cele două binoare sunt intenționat diferite:
+The two binaries are intentionally different:
 
-| Binar | Ce conține | Pentru ce |
+| Binary | Contains | Use it for |
 |---|---|---|
-| `blow` | lexer, parser, verificator, lowering, optimizer, VM | development pe host |
-| `blow-runner` | doar VM + loader `.neb` | device |
+| `blow` | lexer, parser, verifier, lowering, optimizer, VM | host development |
+| `blow-runner` | only the VM + `.neb` loader | the device |
 
-Runner-ul refuză sursa `.x`. Dacă vrei să compilezi pe device, folosește un
-MCU mai mare sau un limbaj mai mic.
+The runner refuses `.x` source. If you want to compile on the device, get a
+bigger MCU or a smaller language.
 
-## Cum curge un program
+## How a program flows
 
 ```
- sursă .x
+ source .x
     │
     ▼
- lexer ──► parser ──► verificator ──► lowering ──► Convolutions
-                                                       │
-                                                       ▼
-                                                  Program / .neb
-                                                       │
-                                                       ▼
-                                             VM ──► rezultat
+ lexer ──► parser ──► verifier ──► lowering ──► Convolutions
+                                                      │
+                                                      ▼
+                                                 Program / .neb
+                                                      │
+                                                      ▼
+                                            VM ──► result
 ```
 
-- **Verificatorul** prinde nume lipsă, arități greșite, tipuri incompatibile,
-  interfețe neimplementate, `match` incomplet, mutații pe `val`.
-- **Lowering-ul** produce bytecode pe stivă, un chunk per funcție/metodă.
-- **Convolutions** pliază constante, propagă valori, elimină cod mort și
-  redirecționează salturile.
-- **VM-ul** are frame-uri fixe, colecții, clase, enum-uri și un GC simplu.
+- The **verifier** catches missing names, wrong arities, incompatible types,
+  unimplemented interfaces, incomplete `match`, and mutations through `val`.
+- **Lowering** produces stack bytecode, one chunk per function/method.
+- **Convolutions** folds constants, propagates values, removes dead code, and
+  redirects jumps.
+- The **VM** has fixed-size frames, collections, classes, enums, and a simple GC.
 
-## Principii de design
+## Design principles
 
-1. **Determinist prin implicit.** Fără ordine de evaluare „depinde de compilator”.
-2. **Compilat pe host, executat pe device.** Suprafața de atac a parserului nu
-   ajunge pe MCU.
-3. **Fără alocări ascunse.** Tot heap-ul trece prin aceeași poartă.
-4. **Erori cu cod stabil.** `E0207` nu se schimbă doar pentru că ne-am plictisit.
-5. **Niciun fișier sursă peste 200 de linii.** Nu e o regulă de stil; e o
-   strategie de supraviețuire la review.
-6. **Măsurăm înainte să optimizăm.** Și după. Și încă o dată, cu sanitizers.
+1. **Deterministic by default.** No “it depends on the compiler” evaluation order.
+2. **Compile on host, execute on device.** The parser attack surface never
+   reaches the MCU.
+3. **No hidden allocations.** Every heap allocation goes through the same gate.
+4. **Stable error codes.** `E0207` does not change because we got bored.
+5. **No source file over 200 lines.** It is not a style rule; it is a review
+   survival strategy.
+6. **Measure before optimizing.** Then measure again. Then run sanitizers.
 
-## De ce „Blowfish”?
+## Why “Blowfish”?
 
-Pentru că e mic, arată amuzant și are colți. Exact ca un limbaj care trebuie
-să ruleze într-un microcontroller fără să aducă un runtime de 40 MB după el.
+Because it is small, looks funny, and has teeth. Exactly like a language that
+has to run on a microcontroller without dragging a 40 MB runtime behind it.
 
-Numele e luat de la pește, nu de la cifrul Blowfish. Cifrul a fost inventat în
-1993; limbajul nostru e din 2026 și încă nu are nevoie de un KDF.
+The name comes from the fish, not the cipher. The cipher was invented in 1993;
+this language is from 2026 and still does not need a KDF.
 
-## Structura repo-ului
+## Repository layout
 
 ```
-src/lexer/     tokeni, scanner
-src/ast/       arenă de noduri + dump
+src/lexer/     tokens, scanner
+src/ast/       node arena + dump
 src/parser/    recursive descent
-src/verify/    tipuri, interfețe, mutabilitate, retururi
-src/value/     valorile runtime
-src/bytecode/  opcode-uri, chunks, `.neb`
+src/verify/    types, interfaces, mutability, returns
+src/value/     runtime values
+src/bytecode/  opcodes, chunks, `.neb`
 src/lower/     AST -> bytecode + inlining
 src/opt/       Convolutions
-src/vm/        execuție, GC, colecții, clase, enum-uri
+src/vm/        execution, GC, collections, classes, enums
 src/cli/       lex, parse, check, run, build
 tests/         lexer, parser, verify, lang, opt, inline, neb
 ```
 
-## Stare
+## Status
 
-- **v0 / MVP**: funcțional, testat, dar încă înainte de primul profil MCU.
-- Clasele au acum semantică de referință; semantică de val e pe listă.
-- Fără fire, pointeri, `raw`, `native c`, Gills.
-- `.neb` v1 folosește FNV-1a; semnătura criptografică vine cu profilul embedded.
+- **v0 / MVP**: functional, tested, still before the first MCU profile.
+- Classes currently have reference semantics; value semantics are on the list.
+- No threads, pointers, `raw`, `native c`, or Gills yet.
+- `.neb` v1 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
-Detalii oneste, fără marketing: [`REVIEW.md`](./REVIEW.md) și
+Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 [`STATUS.md`](./STATUS.md).
 
-## Documentație
+## Documentation
 
-- [`SPEC.md`](./SPEC.md) — specificația completă, sursa de adevăr
-- [`REVIEW.md`](./REVIEW.md) — ghid de review: arhitectură, invariante, abateri
-- [`STATUS.md`](./STATUS.md) — ce e livrat și ce urmează
-- [`BENCHMARKS.md`](./BENCHMARKS.md) — ce măsurăm
-- [`COMPARISON.md`](./COMPARISON.md) — față de Rust, Zig, Go
-- [`PRACTICES.md`](./PRACTICES.md) — practici de implementare
+- [`SPEC.md`](./SPEC.md) — the full specification, source of truth
+- [`REVIEW.md`](./REVIEW.md) — review guide: architecture, invariants, deviations
+- [`STATUS.md`](./STATUS.md) — what is delivered and what comes next
+- [`BENCHMARKS.md`](./BENCHMARKS.md) — what we measure
+- [`COMPARISON.md`](./COMPARISON.md) — against Rust, Zig, Go
+- [`PRACTICES.md`](./PRACTICES.md) — implementation practices
 
 ## Roadmap
 
-1. Gills: heap-uri separate, granturi, pointeri cu generație.
-2. Task-uri cooperative + fire reale: `spawn`, `await`, `thread`.
-3. Model de obiecte cu semantică de val pentru clase.
-4. `native c` + `extern func` + runner fără libc.
-5. Cubes: manifest, dependențe, capabilități, `cube build/audit/size`.
-6. Embedding API real, limite de execuție, erori JSON.
+1. Gills: separate heaps, grants, generation-checked pointers.
+2. Cooperative tasks + real threads: `spawn`, `await`, `thread`.
+3. Value-semantics object model for classes.
+4. `native c` + `extern func` + a libc-free runner.
+5. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
+6. A real embedding API, execution limits, JSON errors.
 
-## Licență
+## License
 
-TBD. Probabil ceva permisiv. Peștele e de acord.
+TBD. Probably something permissive. The fish agrees.
 
 ---
 
-**Blowfish v0** — suficient de mic pentru un MCU, suficient de încăpățânat
-pentru un review serios.
+**Blowfish v0** — small enough for an MCU, stubborn enough for a serious review.

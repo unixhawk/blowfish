@@ -13,9 +13,9 @@ typedef enum {
 } BlowSeverity;
 
 typedef enum {
-    BLOW_APPLY_MANUAL,  /* sugerăm, dar omul decide */
-    BLOW_APPLY_MAYBE,   /* probabil corect */
-    BLOW_APPLY_MACHINE  /* sigur corect, se poate aplica automat */
+    BLOW_APPLY_MANUAL,  /* we suggest, but the human decides */
+    BLOW_APPLY_MAYBE,   /* probably correct */
+    BLOW_APPLY_MACHINE  /* definitely correct, can be applied automatically */
 } BlowApplicability;
 
 typedef struct {

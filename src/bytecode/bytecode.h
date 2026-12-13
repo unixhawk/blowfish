@@ -8,8 +8,8 @@
 #define BLOW_NO_CHUNK UINT32_MAX
 
 /*
- * Bytecode v0: mașină pe stivă, instrucțiuni cu operanzi pe 32 de biți.
- * Operanzii sunt stocați în ordine little-endian, indiferent de țintă.
+ * Bytecode v0: stack machine, instructions with 32-bit operands.
+ * Operands are stored in little-endian order, regardless of the target.
  */
 
 typedef enum {
@@ -118,7 +118,7 @@ typedef struct {
     uint32_t   field_count;
     uint32_t   field_cap;
 
-    /* String-uri deținute de program (încărcate din .neb). */
+    /* Strings owned by the program (loaded from .neb). */
     char   **owned;
     uint32_t owned_count;
     uint32_t owned_cap;

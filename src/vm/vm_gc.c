@@ -3,7 +3,7 @@
 
 #include "vm_internal.h"
 
-/* Marchează o alocare urmărită; întoarce true doar prima dată. */
+/* Marks a tracked allocation; returns true only the first time. */
 static bool mark_ptr(VM *vm, const void *p) {
     if (!p) {
         return false;

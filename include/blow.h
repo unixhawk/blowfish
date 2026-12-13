@@ -13,7 +13,7 @@ extern "C" {
 #define BLOW_VERSION_PATCH 0
 #define BLOW_VERSION_STRING "0.1.0"
 
-/* Poziția în sursă. Linia și coloana sunt 1-based, offsetul 0-based. */
+/* Position in the source. Line and column are 1-based, offset is 0-based. */
 typedef struct {
     uint32_t line;
     uint32_t col;

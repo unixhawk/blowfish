@@ -1,7 +1,7 @@
 #ifndef BLOW_AST_PAYLOAD_EXPR_H
 #define BLOW_AST_PAYLOAD_EXPR_H
 
-/* Payload-uri pentru statement-uri, expresii și tipuri. */
+/* Payloads for statements, expressions and types. */
 
 typedef struct {
     IdRange stmts;
@@ -99,7 +99,7 @@ typedef struct {
 
 typedef struct {
     StrId   name;
-    IdRange args; /* NodeId pattern-uri */
+    IdRange args; /* NodeId patterns */
 } AstPatVariant;
 
 typedef struct {
@@ -127,7 +127,7 @@ typedef struct {
 
 typedef struct {
     NodeKind kind; /* N_TYPE_* */
-    StrId    name; /* pentru baze */
+    StrId    name; /* for bases */
     TypeId   inner;
     bool     is_volatile;
 } AstType;

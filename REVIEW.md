@@ -1,16 +1,16 @@
-# Blowfish — ghid de review (v0)
+# Blowfish — review guide (v0)
 
-Acest document e pentru un review complet al implementării curente: ce
-există, ce garantează, ce lipsește și unde sunt riscurile. Specificația
-completă rămâne [`SPEC.md`](./SPEC.md); starea pe felii este în
+This document is for a full review of the current implementation: what exists,
+what it guarantees, what is missing and where the risks are. The full
+specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 [`STATUS.md`](./STATUS.md).
 
-## Ce se poate rula acum
+## What can be run now
 
 ```sh
 make                 # blow + blow-runner
-make test            # 71 verificări aurii
-make test-asan       # aceleași teste cu ASan + UBSan + LeakSanitizer
+make test            # 71 golden checks
+make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
 ./blow build tests/neb/01-roundtrip.x /tmp/a.neb
@@ -18,148 +18,147 @@ make test-asan       # aceleași teste cu ASan + UBSan + LeakSanitizer
 ./blow-runner run /tmp/a.neb
 ```
 
-Toate comenzile rulează pe hostul de test prin `scripts/sync.sh`; nimic nu se
-compilează local.
+All commands run on the test host via `scripts/sync.sh`; nothing is compiled
+locally.
 
 ## Pipeline
 
 ```
-sursă .x
+.x source
   → lexer
-  → parser (AST în arenă, noduri indexate)
-  → verificator (nume, tipuri, interfețe, mutabilitate, exhaustivitate)
+  → parser (AST in arena, indexed nodes)
+  → verifier (names, types, interfaces, mutability, exhaustiveness)
   → lowering (bytecode + inlining)
-  → Convolutions (fold, propagare, DCE, jump threading)
+  → Convolutions (fold, propagation, DCE, jump threading)
   → Program
-      ├── direct în VM (blow run sursă)
-      └── serializează .neb → loader → VM (blow run / blow-runner)
+      ├── directly into the VM (blow run source)
+      └── serializes .neb → loader → VM (blow run / blow-runner)
 ```
 
-## Harta modulelor
+## Module map
 
-| Folder | Rol |
+| Folder | Role |
 |---|---|
-| `src/lexer` | tokeni, scanner, keywords, numere, string-uri, `native c` |
-| `src/ast` | arenă de noduri, payload-uri, dump |
-| `src/parser` | recursive descent, împărțit pe zone gramaticale |
-| `src/verify` | scope, tipuri, inferență, interfețe, mutabilitate, `match` |
-| `src/value` | valorile runtime: nil, bool, int, float, string, list, map, enum |
-| `src/bytecode` | opcode-uri, chunks, pool de constante, `.neb` |
-| `src/lower` | AST → bytecode, inclusiv inlining |
-| `src/opt` | Convolutions: filtre pe bytecode |
-| `src/vm` | execuție, frame-uri, colecții, clase, enum-uri, GC |
+| `src/lexer` | tokens, scanner, keywords, numbers, strings, `native c` |
+| `src/ast` | node arena, payloads, dump |
+| `src/parser` | recursive descent, split by grammar area |
+| `src/verify` | scopes, types, inference, interfaces, mutability, `match` |
+| `src/value` | runtime values: nil, bool, int, float, string, list, map, enum |
+| `src/bytecode` | opcodes, chunks, constant pool, `.neb` |
+| `src/lower` | AST → bytecode, including inlining |
+| `src/opt` | Convolutions: bytecode filters |
+| `src/vm` | execution, frames, collections, classes, enums, GC |
 | `src/cli` | `lex`, `parse`, `check`, `run`, `build` |
-| `include/blow.h` | suprafața C publică (schiță) |
+| `include/blow.h` | public C surface (draft) |
 
-## Invariante
+## Invariants
 
-- **C11, zero dependențe**; build curat cu `-Wall -Wextra -Werror`.
-- **Niciun fișier sursă peste 200 de linii**; maximul curent este 199.
-- **AST imutabil după parsare**; nodurile se referă prin `NodeId`.
-- **Bytecode determinist**: ordine fixă, little-endian, fără padding.
-- **Fără alocări ascunse în VM**: tot heap-ul trece prin `vm_alloc`.
-- **GC doar la puncte sigure**, între instrucțiuni; niciodată în `vm_alloc`.
-- **Ordinea de evaluare** este stânga-dreapta, sus-jos.
+- **C11, zero dependencies**; clean build with `-Wall -Wextra -Werror`.
+- **No source file over 200 lines**; the current maximum is 199.
+- **AST immutable after parsing**; nodes refer to each other via `NodeId`.
+- **Deterministic bytecode**: fixed order, little-endian, no padding.
+- **No hidden allocations in the VM**: all heap goes through `vm_alloc`.
+- **GC only at safe points**, between instructions; never in `vm_alloc`.
+- **Evaluation order** is left-to-right, top-to-bottom.
 
-## Model de valori și memorie
+## Value and memory model
 
-- Valori: `nil`, `bool`, întregi 64-bit, `float` 64-bit, string imutabil,
-  listă, map cu ordinea inserției, enum cu payload.
-- Clasele sunt reprezentate ca map-uri cu marcaj ascuns `__class`; metodele
-  se rezolvă la runtime după `(clasă, nume)`.
-- GC mark-and-sweep pe host: rădăcini = globale + stivă; prag 1024, apoi
-  `2 × live`. `BLOW_GC_TRACE=1` arată ciclurile.
-- Nu există încă Gills (heap-uri separate, granturi, pointeri).
+- Values: `nil`, `bool`, 64-bit integers, 64-bit `float`, immutable string,
+  list, insertion-ordered map, enum with payload.
+- Classes are represented as maps with a hidden `__class` marker; methods are
+  resolved at runtime by `(class, name)`.
+- Mark-and-sweep GC on the host: roots = globals + stack; threshold 1024, then
+  `2 × live`. `BLOW_GC_TRACE=1` shows the cycles.
+- There are no Gills yet (separate heaps, grants, pointers).
 
 ## Bytecode
 
-- Mașină pe stivă, operanzi pe 32 de biți, un chunk per funcție/metodă.
-- Opcode-uri pentru aritmetică, control, colecții, apeluri, clase, enum-uri.
-- `OP_INVOKE` face dispatch după numele metodei pe instanță; fără vtable.
-- `OP_NEW` construiește instanța dintr-un map cu câmpuri în ordinea declarației.
+- Stack machine, 32-bit operands, one chunk per function/method.
+- Opcodes for arithmetic, control, collections, calls, classes, enums.
+- `OP_INVOKE` dispatches by method name on the instance; no vtable.
+- `OP_NEW` builds the instance from a map with fields in declaration order.
 
-## Verificare
+## Verification
 
-- nume, aritate, duplicate, condiții `bool`;
-- tipuri declarate + inferență (binding-uri, câmpuri, metode, retururi, fixpoint);
-- interfețe nominale cu verificare structurală a metodelor;
-- `match` exhaustiv pe enum-uri;
-- mutabilitate `val`/`const`, câmpuri și metode mutatoare pe receptori `val`;
-- `self` tipat în corpul metodelor.
+- names, arity, duplicates, `bool` conditions;
+- declared types + inference (bindings, fields, methods, returns, fixpoint);
+- nominal interfaces with structural verification of methods;
+- exhaustive `match` on enums;
+- `val`/`const` mutability, fields and mutating methods on `val` receivers;
+- `self` typed in method bodies.
 
-Coduri folosite: `E0201`–`E0218`, `E0400`, plus cele de lexer/parser.
+Codes used: `E0201`–`E0218`, `E0400`, plus the lexer/parser ones.
 
-## Optimizări (Convolutions)
+## Optimizations (Convolutions)
 
-| Filter | Ce face |
+| Filter | What it does |
 |---|---|
-| constant folding | pliază `CONST CONST OP` și `CONST NEG/NOT` |
-| propagare | `GET_LOCAL/GLOBAL` → `CONST` în bloc de bază, cu invalidare |
-| DCE | cod după `jump`/`return`/`halt`, ramuri constante, `push`+`pop` |
-| jump threading | sare direct la destinația finală a lanțurilor de `jump` |
+| constant folding | folds `CONST CONST OP` and `CONST NEG/NOT` |
+| propagation | `GET_LOCAL/GLOBAL` → `CONST` in a basic block, with invalidation |
+| DCE | code after `jump`/`return`/`halt`, constant branches, `push`+`pop` |
+| jump threading | jumps directly to the final destination of `jump` chains |
 
-Inlining-ul se face la lowering, nu ca filter: funcții cu corp-expresie sau
-bloc ≤ 8 instrucțiuni, plus metode apelate prin `self`.
+Inlining happens at lowering, not as a filter: functions with an expression
+body or a block ≤ 8 instructions, plus methods called via `self`.
 
-## Testare
+## Testing
 
-- 71 de verificări aurii: lexer, parser, parser errors, verify, verify errors,
-  programe executabile, inlining, optimizări, `.neb` roundtrip + determinism,
+- 71 golden checks: lexer, parser, parser errors, verify, verify errors,
+  executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
-- `make test-asan` rulează integral cu ASan + UBSan + LeakSanitizer; trecut
-  curat la ultima verificare.
-- Runner-ul este testat separat: acceptă `.neb`, refuză sursa `.x`.
+- `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
+  clean at the last check.
+- The runner is tested separately: it accepts `.neb`, refuses `.x` source.
 
-## Abateri conștiente de la SPEC (v0)
+## Conscious deviations from SPEC (v0)
 
-1. **Clasele au semantică de referință**, nu de val. SPEC cere copiere la
-   atribuire; v0 folosește map-uri partajate.
-2. **Enum-urile cu bază sunt `V_ENUM`**, nu întregi bruți; lipsește `as u8`
-   și layout-ul C.
-3. **Fără fire/task-uri/pointeri/native**; `spawn`, `thread`, `raw`, `ref`,
-   `ptr`, `extern` nu au încă execuție.
-4. **Fără Gills**: un singur heap pe VM, fără granturi sau regiuni.
-5. **Interfețele sunt nominale la atribuire**, dar dispatch-ul e după nume la
-   runtime; fără vtable.
-6. **`.neb` v1** folosește FNV-1a 32-bit, nu BLAKE2s; fără semnătură, fără
-   tabelă de span-uri.
-7. **Inlining-ul are limite de buget** (4 niveluri, 64 apeluri, corp ≤ 8
-   instrucțiuni) și nu acoperă metode pe alți receptori.
-8. **GC-ul este stop-the-world pe host**; fără bariere de scriere, weak refs
-   sau finalizatori.
-9. **Map-urile sunt listă de intrări**, nu hash map; `O(n)` la căutare.
-10. **CLI-ul** este `blow ...`, nu `cube ...`; cubes și manifestele sunt
-    încă doar în documentație.
+1. **Classes have reference semantics**, not value semantics. SPEC requires
+   copying on assignment; v0 uses shared maps.
+2. **Enums with a base are `V_ENUM`**, not raw integers; `as u8` and the C
+   layout are missing.
+3. **No threads/tasks/pointers/native**; `spawn`, `thread`, `raw`, `ref`,
+   `ptr`, `extern` have no execution yet.
+4. **No Gills**: a single heap per VM, without grants or regions.
+5. **Interfaces are nominal on assignment**, but dispatch is by name at
+   runtime; no vtable.
+6. **`.neb` v1** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
+   and does not cover methods on other receivers.
+8. **The GC is stop-the-world on the host**; no write barriers, weak refs or
+   finalizers.
+9. **Maps are a list of entries**, not a hash map; `O(n)` on lookup.
+10. **The CLI** is `blow ...`, not `cube ...`; cubes and manifests are still
+    only in the documentation.
 
-## Riscuri și datorii tehnice
+## Risks and technical debt
 
-- Modelul de obiecte (map + marcaj ascuns) e convenabil, dar nu oferă încă
-  semantică de val; o schimbare aici atinge VM-ul, `OP_NEW`, `OP_FIELD_*` și GC.
-- Inlining-ul la lowering crește numărul de sloturi locale; nu există
-  reutilizare sau limită de dimensiune pe chunk.
-- Analiza de mutații e structurală și conservatoare; poate rata mutații prin
-  containere sau prin metode apelate indirect.
-- Fără hash map, programele cu map-uri mari vor fi lente.
-- `.neb` nu are încă versionare pe feature-uri sau verificare de integritate
-  criptografică.
-- Nu există încă un runner cross-compilat sau un profil MCU real.
+- The object model (map + hidden marker) is convenient, but does not yet offer
+  value semantics; a change here touches the VM, `OP_NEW`, `OP_FIELD_*` and the
+  GC.
+- Inlining at lowering increases the number of local slots; there is no reuse
+  or size limit per chunk.
+- Mutation analysis is structural and conservative; it can miss mutations
+  through containers or through indirectly called methods.
+- Without a hash map, programs with large maps will be slow.
+- `.neb` has no feature versioning or cryptographic integrity check yet.
+- There is no cross-compiled runner or real MCU profile yet.
 
-## Pași mari rămași
+## Major remaining steps
 
-1. **Gills**: arene, granturi, pointeri cu generație, `slice`, `raw`.
-2. **Task-uri și fire**: `spawn`/`await`, `thread`, canale, `Shared`/`atom`.
-3. **Model de obiecte cu semantică de val** pentru clase.
-4. **`native c` + `extern`** și profilul runner fără libc.
-5. **Cubes**: manifest, dependențe, capabilități, `cube build/audit/size`.
-6. **Embedding API** real (`blow.h`), limite de execuție și erori JSON.
-7. **Hash map** și optimizări de colecții.
-8. **Span-uri în `.neb`** pentru diagnostice la runtime.
+1. **Gills**: arenas, grants, generation pointers, `slice`, `raw`.
+2. **Tasks and threads**: `spawn`/`await`, `thread`, channels, `Shared`/`atom`.
+3. **Object model with value semantics** for classes.
+4. **`native c` + `extern`** and the runner profile without libc.
+5. **Cubes**: manifest, dependencies, capabilities, `cube build/audit/size`.
+6. **Embedding API** real (`blow.h`), execution limits and JSON errors.
+7. **Hash map** and collection optimizations.
+8. **Spans in `.neb`** for runtime diagnostics.
 
-## Unde să te uiți la review
+## Where to look during review
 
-- `src/vm/vm_run.c` — bucla de execuție și contractul stivei.
-- `src/lower/lower_inline*.c` — inlining și contextul de `return`.
-- `src/opt/` — scanare, rebuild, fold, DCE, threading.
-- `src/verify/verify_iface.c`, `verify_mut.c`, `verify_ret*.c` — regulile
-  semantice netriviale.
-- `tests/` — fiecare felie are exemplu și expected.
+- `src/vm/vm_run.c` — the execution loop and the stack contract.
+- `src/lower/lower_inline*.c` — inlining and the `return` context.
+- `src/opt/` — scanning, rebuild, fold, DCE, threading.
+- `src/verify/verify_iface.c`, `verify_mut.c`, `verify_ret*.c` — the nontrivial
+  semantic rules.
+- `tests/` — each slice has an example and an expected file.

@@ -91,7 +91,7 @@ uint32_t vm_read_u32(Chunk *c, uint32_t *ip) {
     return v;
 }
 
-/* Întoarce true dacă programul s-a terminat. */
+/* Returns true if the program has finished. */
 bool vm_do_return(VM *vm, Value result) {
     Frame fr = vm->frames[--vm->fp];
     vm->sp = fr.base;

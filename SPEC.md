@@ -1,296 +1,296 @@
-# Blowfish — Specificație
+# Blowfish — Specification
 
-Versiune: `0.1.0-draft`
-Status: design, fără implementare
-Autor: Paul + asistent
-Sursa de adevăr pentru limbaj, runtime și API-ul de embedding.
+Version: `0.1.0-draft`
+Status: design + v0 MVP (see STATUS.md for what runs today)
+Author: Paul + assistant
+Source of truth for the language, runtime, and embedding API.
 
-Convenții de citit documentul:
+Conventions for reading the document:
 
-- **✅ DECIS** — închis, se implementează ca atare.
-- **🟡 PROPUS** — argumentat și recomandat, dar încă neconfirmat explicit.
-- **⏸ AMÂNAT** — conștient lăsat pentru o versiune viitoare.
+- **✅ DECIDED** — closed, implemented as such.
+- **🟡 PROPOSED** — argued and recommended, but not yet explicitly confirmed.
+- **⏸ DEFERRED** — consciously left for a future version.
 
 ---
 
-## 1. Scop și non-scopuri
+## 1. Scope and non-scope
 
-### 1.1 Scop
+### 1.1 Scope
 
-Blowfish este un limbaj de scripting **embedded**: rulează în interiorul unui
-proces gazdă scris în C, care îi injectează explicit toate capabilitățile
-(I/O, timp, hardware). Gazda decide ce poate face scriptul; scriptul nu are
-acces implicit la nimic.
+Blowfish is an **embedded** scripting language: it runs inside a host
+process written in C, which explicitly injects all its capabilities
+(I/O, time, hardware). The host decides what the script can do; the script has no
+implicit access to anything.
 
-Obiective, în ordine:
+Goals, in order:
 
-1. **Embeddable** — un header public, o bibliotecă statică, zero dependențe.
-2. **Low-level** — layout controlabil, lățimi fixe, acces la registre.
-3. **Determinist prin implicit** — codul fără `thread` produce același output
-   pentru același input. Paralelismul real (`thread`) este opt-in și renunță
-   explicit la această garanție.
-4. **Generabil** — gramatică fără ambiguități, o singură formă canonică per
-   construct, diagnostic structurat.
+1. **Embeddable** — one public header, one static library, zero dependencies.
+2. **Low-level** — controllable layout, fixed widths, register access.
+3. **Deterministic by default** — code without `thread` produces the same output
+   for the same input. Real parallelism (`thread`) is opt-in and explicitly gives
+   up this guarantee.
+4. **Generatable** — unambiguous grammar, a single canonical form per
+   construct, structured diagnostics.
 
-### 1.2 Non-scopuri (v0.1)
+### 1.2 Non-scope (v0.1)
 
-- Moștenire între tipuri, vtable-uri implicite.
+- Inheritance between types, implicit vtables.
 - Garbage collector.
-- Preempțiune. Task-urile `spawn` sunt cooperative; `thread` este opt-in și
-  folosește exclusiv `Shared`, `atom` și canale (§4.8).
-- Memorie partajată implicită între task-uri: nu există.
-- Preprocesor, macro-uri, `goto`.
-- Acces la memorie în afara regiunilor acordate explicit de host.
-- Fabricarea de pointeri din întregi (adrese numerice).
-- Generice, traits, pattern matching pe valori arbitrare.
-- Rețea, filesystem, procese — toate vin de la host, ca funcții injectate.
-- Compatibilitate sintactică cu orice limbaj existent.
+- Preemption. `spawn` tasks are cooperative; `thread` is opt-in and
+  uses exclusively `Shared`, `atom`, and channels (§4.8).
+- Shared memory between tasks by default: none.
+- Preprocessor, macros, `goto`.
+- Access to memory outside regions explicitly granted by the host.
+- Fabricating pointers from integers (numeric addresses).
+- Generics, traits, pattern matching on arbitrary values.
+- Network, filesystem, processes — all come from the host, as injected functions.
+- Syntactic compatibility with any existing language.
 
 ---
 
-## 2. Linie de descendență
+## 2. Lineage
 
-Regula de bază: **fiecare strat are un singur părinte autoritar.** Când doi
-părinți vor același strat, unul pierde. Combinația funcționează doar prin
-separare de responsabilități.
+Basic rule: **each layer has a single authoritative parent.** When two
+parents want the same layer, one loses. The combination works only through
+separation of responsibilities.
 
-| Strat | Părinte | Luăm | Refuzăm explicit |
+| Layer | Parent | We take | We explicitly refuse |
 |---|---|---|---|
-| Model de execuție | **C** | explicit, fără magie, ordine de evaluare fixă | pointeri manuali, UB, preprocesor, `int` dependent de platformă |
-| Backend | **propriu** | bytecode compact, VM mică, compilare pe host | codegen nativ, JIT, auto-modificare de cod |
-| Concurrency | **Go** | task-uri cooperative pornite cu `spawn` | preempțiune, thread-uri reale, memorie partajată |
-| Memorie | **C** | alocare prin allocator injectabil, valori pe stivă/arenă | `malloc` vizibil din script |
-| Disciplină | **Rust** | imutabil by default, conversii explicite, `match` exhaustiv, overflow verificat | borrow checker, lifetimes, traits, generice (v0.1) |
-| Suprafață sintactică | **Go** | puține constructe, o singură formă canonică, formatator obligatoriu | zero values, `error` ca return secundar, `nil` interface |
-| Script embedded | **PHP** | scriptul trăiește în gazdă, context injectat, map ordonat după inserție | `$`, `==` loose, auto-vivification, variabile globale implicite, erori silențioase |
-| Erori în script | **PHP** | `try`/`catch`, stack trace cu span | suprasemănarea erorilor, `@` |
-| Erori la graniță FFI | **Rust → C ABI** | status codes + out-params | unwinding prin C |
-| Stringuri | **C + PHP** | bytes imuabili, length-prefixed, first-class | encoding implicit, string-uri terminate cu NUL ca semantică |
+| Execution model | **C** | explicit, no magic, fixed evaluation order | manual pointers, UB, preprocessor, platform-dependent `int` |
+| Backend | **own** | compact bytecode, small VM, host-side compilation | native codegen, JIT, self-modifying code |
+| Concurrency | **Go** | cooperative tasks started with `spawn` | preemption, real threads, shared memory |
+| Memory | **C** | allocation through an injectable allocator, values on stack/arena | `malloc` visible from the script |
+| Discipline | **Rust** | immutable by default, explicit conversions, exhaustive `match`, checked overflow | borrow checker, lifetimes, traits, generics (v0.1) |
+| Syntactic surface | **Go** | few constructs, a single canonical form, mandatory formatter | zero values, `error` as a secondary return, `nil` interface |
+| Embedded script | **PHP** | the script lives in the host, injected context, insertion-ordered map | `$`, loose `==`, auto-vivification, implicit global variables, silent errors |
+| Errors in the script | **PHP** | `try`/`catch`, stack trace with span | error suppression, `@` |
+| Errors at the FFI boundary | **Rust → C ABI** | status codes + out-params | unwinding through C |
+| Strings | **C + PHP** | immutable bytes, length-prefixed, first-class | implicit encoding, NUL-terminated strings as semantics |
 
-### 2.1 De ce PHP e relevant, nu ridicol
+### 2.1 Why PHP is relevant, not ridiculous
 
-PHP a fost proiectat ca limbaj de scripting **embeddable într-un proces gazdă**
-(serverul web). Asta e exact problema pe care o rezolvă Blowfish, cu un host
-diferit. De la PHP luăm modelul de integrare și map-urile ordonate; refuzăm
-modelul de tipare lejeră.
+PHP was designed as a scripting language **embeddable in a host process**
+(the web server). That is exactly the problem Blowfish solves, with a different
+host. From PHP we take the integration model and the ordered maps; we refuse
+the loosely-typed model.
 
-### 2.2 Anti-caracteristici (refuzate deliberat)
+### 2.2 Anti-features (deliberately refused)
 
-Acestea sunt lucruri pe care limbajul **nu** le va avea niciodată, nu doar
-„nu încă”:
+These are things the language will **never** have, not merely
+"not yet":
 
-- Conversii implicite între tipuri.
+- Implicit conversions between types.
 - Truthiness (`if 0`, `if ""`, `if []`).
-- Auto-vivificare de structuri de date.
-- Variabile globale implicite.
-- Ordine de evaluare nespecificată.
-- Comportament nedefinit în codul scris în Blowfish. Singura excepție declarată
-  este `native`, unde C-ul poate face orice.
-- Erori care întorc `nil` în loc să semnaleze.
+- Auto-vivification of data structures.
+- Implicit global variables.
+- Unspecified evaluation order.
+- Undefined behavior in code written in Blowfish. The only declared exception
+  is `native`, where C can do anything.
+- Errors that return `nil` instead of signaling.
 
 ---
 
-## 3. Profile de build
+## 3. Build profiles
 
-✅ **DECIS** — ambele profile, MCU ca referință.
+✅ **DECIDED** — both profiles, with the MCU as the reference.
 
-### 3.1 `BLOW_PROFILE_MCU` (referință)
+### 3.1 `BLOW_PROFILE_MCU` (reference)
 
-- Fără libc în nucleu: fără `malloc`, fără `stdio`, fără `format`.
-- Arena dintr-un buffer fix furnizat de host.
-- Fără heap alocat de runtime.
-- Float opțional, compilat complet din build cu `BLOW_NO_FLOAT`.
-- Mesaje de eroare = cod + span, fără formatare de string.
-- Sursa vine ca buffer de la host; fără loader de fișiere.
-- Limite obligatorii: pași, bytes, adâncime.
-- `map` cu capacitate maximă fixată la compilare.
+- No libc in the core: no `malloc`, no `stdio`, no `format`.
+- Arena from a fixed buffer provided by the host.
+- No heap allocated by the runtime.
+- Float optional, fully compiled out of the build with `BLOW_NO_FLOAT`.
+- Error messages = code + span, without string formatting.
+- The source arrives as a buffer from the host; no file loader.
+- Mandatory limits: steps, bytes, depth.
+- `map` with a maximum capacity fixed at compile time.
 
 ### 3.2 `BLOW_PROFILE_HOST`
 
-- Arenă alocată prin `alloc`/`dealloc` din `BlowfishConfig`.
-- Float complet (`f32`, `f64`), formatare de mesaje.
-- Loader de fișiere și REPL.
-- `map` dinamic.
-- Limite implicite generoase, dar prezente.
+- Arena allocated through `alloc`/`dealloc` from `BlowfishConfig`.
+- Full float (`f32`, `f64`), message formatting.
+- File loader and REPL.
+- Dynamic `map`.
+- Generous default limits, but present.
 
-### 3.3 Regula de aur
+### 3.3 Golden rule
 
-Orice funcționalitate care nu poate fi exprimată în profilul MCU trebuie fie
-eliminată, fie marcată explicit ca disponibilă doar în profilul HOST. Nu
-există „o versiune separată” a limbajului.
+Any functionality that cannot be expressed in the MCU profile must either be
+removed or explicitly marked as available only in the HOST profile. There is
+no "separate version" of the language.
 
 ---
 
-## 4. Model de execuție și compilare
+## 4. Execution and compilation model
 
-✅ **DECIS** — compilare la bytecode pe host, execuție pe VM.
+✅ **DECIDED** — compilation to bytecode on the host, execution on the VM.
 
-Decizia 003 (tree-walking) este **înlocuită** de decizia 021. Parserul și
-AST-ul rămân necesare; se schimbă doar backend-ul.
+Decision 003 (tree-walking) is **replaced** by decision 021. The parser and the
+AST remain necessary; only the backend changes.
 
 ### 4.1 Pipeline
 
 ```
-sursă .x
+source .x
    │ lexer
    ▼
-tokeni
+tokens
    │ parser
    ▼
 AST
-   │ verificare
+   │ verification
    ▼
-AST verificat
+verified AST
    │ lowering
    ▼
 bytecode
-   │ optimizare L1
+   │ L1 optimization
    ▼
-bytecode final .neb
-   │ serializare
+final bytecode .neb
+   │ serialization
    ▼
-══════════ granița build / run ══════════
-   │ încărcare + verificare integritate
+══════════ build / run boundary ══════════
+   │ loading + integrity verification
    ▼
-VM → execuție
+VM → execution
 ```
 
-### 4.2 Două artefacte, două binare
+### 4.2 Two artifacts, two binaries
 
-| Unealtă | Ce conține | Unde rulează |
+| Tool | What it contains | Where it runs |
 |---|---|---|
-| `cube build` / `blow build` | lexer, parser, verificare, lowering, optimizer | host, la dezvoltare |
-| `blow-runner run` | VM + loader de bytecode; **fără lexer și parser** | device |
+| `cube build` / `blow build` | lexer, parser, verification, lowering, optimizer | host, at development time |
+| `blow-runner run` | VM + bytecode loader; **no lexer and parser** | device |
 
-Build-ul de runner se compilează cu `BLOW_PROFILE_RUNNER`; în v0 este ținta
-`make blow-runner`, iar binarul acceptă doar `.neb`. Pe un MCU asta
-economisește flash și elimină complet suprafața de atac a parsării sursei la
+The runner build is compiled with `BLOW_PROFILE_RUNNER`; in v0 the target is
+`make blow-runner`, and the binary accepts only `.neb`. On an MCU this
+saves flash and completely eliminates the attack surface of parsing source at
 runtime.
 
-### 4.3 Etape
+### 4.3 Stages
 
-1. **Lexer** — tokeni cu span.
-2. **Parser** — AST. La prima eroare sintactică se raportează și se oprește.
-3. **Verificare** — pass separat, înainte de orice execuție:
-   tipuri declarate, variabile și funcții definite, aritate, mutabilitate,
-   exhaustivitate `match`, limite `raw`, dovezi de bounds pentru pointeri,
-   calculul stivei maxime per funcție.
-4. **Lowering** — AST → bytecode; fiecare funcție devine un chunk cu frame de
-   dimensiune fixă, cunoscută la build.
-5. **Optimizare L1** — constant folding, dead code elimination, jump
-   threading. Vezi `BENCHMARKS.md` §7.
-6. **Serializare** — format `.neb`, deterministic, byte cu byte.
+1. **Lexer** — tokens with span.
+2. **Parser** — AST. On the first syntax error it reports and stops.
+3. **Verification** — a separate pass, before any execution:
+   declared types, defined variables and functions, arity, mutability,
+   `match` exhaustiveness, `raw` limits, bounds proofs for pointers,
+   computation of the maximum stack per function.
+4. **Lowering** — AST → bytecode; each function becomes a chunk with a
+   fixed-size frame, known at build time.
+5. **L1 optimization** — constant folding, dead code elimination, jump
+   threading. See `BENCHMARKS.md` §7.
+6. **Serialization** — `.neb` format, deterministic, byte for byte.
 
-### 4.4 Formatul bytecode-ului
+### 4.4 Bytecode format
 
-- **Mașină pe stivă.** Frame-urile au dimensiune fixă, calculată la build;
-  stiva de frame-uri e prealocată la `max_depth`. Nicio creștere dinamică.
-- **Instrucțiuni cu lungime variabilă**: 1 byte opcode + operanzi varint.
-  Constantele sunt indexate într-un pool per chunk.
-- **Opcode-uri tipizate** (`i32_add`, `f64_mul`, `str_concat`, `u8_load_vol`)
-  plus un fallback generic (`add_any`) pentru cazurile fără fapte de tip.
-- **Tabelă de handlere** pentru `try`/`catch`, cu intervale de instrucțiuni.
-- **Span-uri** într-o tabelă laterală, delta-encodate. Se pot elimina la
-  build (`--strip-debug`) păstrând doar span-ul de funcție.
-- **Imutabil la runtime.** Fără auto-modificare, fără W^X. Pentru embedded,
-  asta înseamnă că bytecode-ul poate sta în flash direct.
-- **Integritate**: hash la build, semnătură opțională, verificare la încărcare.
+- **Stack machine.** Frames have a fixed size, computed at build time;
+  the frame stack is preallocated at `max_depth`. No dynamic growth.
+- **Variable-length instructions**: 1 byte opcode + varint operands.
+  Constants are indexed in a per-chunk pool.
+- **Typed opcodes** (`i32_add`, `f64_mul`, `str_concat`, `u8_load_vol`)
+  plus a generic fallback (`add_any`) for cases without type facts.
+- **Handler table** for `try`/`catch`, with instruction ranges.
+- **Spans** in a side table, delta-encoded. They can be removed at
+  build time (`--strip-debug`) keeping only the function span.
+- **Immutable at runtime.** No self-modification, no W^X. For embedded,
+  this means the bytecode can sit directly in flash.
+- **Integrity**: hash at build time, optional signature, verification at load time.
 
-Header `.neb` v1, implementat acum (little-endian, fără padding):
+`.neb` header v1, implemented now (little-endian, no padding):
 
-| Câmp | Bytes | Semnificație |
+| Field | Bytes | Meaning |
 |---|---|---|
 | magic | 4 | `BLOW` |
 | version | 2 | `1` |
-| flags | 2 | `0` în v1 |
-| hash | 4 | FNV-1a asupra corpului |
-| main_chunk | 4 | indexul chunk-ului de start |
-| global_count | 4 | numărul de globale |
-| chunk_count | 4 | numărul de chunks |
-| name_count | 4 | tabela de nume |
-| method_count | 4 | tabela de metode |
-| field_count | 4 | tabela de câmpuri |
+| flags | 2 | `0` in v1 |
+| hash | 4 | FNV-1a over the body |
+| main_chunk | 4 | the index of the start chunk |
+| global_count | 4 | the number of globals |
+| chunk_count | 4 | the number of chunks |
+| name_count | 4 | the name table |
+| method_count | 4 | the method table |
+| field_count | 4 | the field table |
 
-Corpul, în ordine: chunks (cod, pool de constante, aritate, local_count),
-nume, metode `(clasă, nume, chunk, aritate)`, câmpuri `(clasă, nume)`.
-Constantele acceptate în v1: `nil`, `bool`, `int`, `float`, `string`.
+The body, in order: chunks (code, constant pool, arity, local_count),
+names, methods `(class, name, chunk, arity)`, fields `(class, name)`.
+Constants accepted in v1: `nil`, `bool`, `int`, `float`, `string`.
 
-`blow build fisier.x [fisier.neb]` produce fișierul; `blow run fisier.neb`
-îl încarcă fără lexer/parser. Seria de bytes este deterministă pentru același
-program. Hash-ul de 16 bytes (BLAKE2s) și semnătura rămân pentru profilele
-embedded.
+`blow build file.x [file.neb]` produces the file; `blow run file.neb`
+loads it without the lexer/parser. The byte sequence is deterministic for the same
+program. The 16-byte hash (BLAKE2s) and the signature remain for the embedded
+profiles.
 
 ### 4.5 Determinism
 
-- Stiva maximă per funcție e calculată la build, nu la runtime.
-- VM-ul nu alocă altceva decât din arenă.
-- Contorul de pași trebuie să fie **identic pe orice host** pentru același
-  bytecode și același input. Diferența este un bug de semantică.
-- Execuția este single-threaded în codul fără `thread`. VM-ul nu este reentrant
-  și nu folosește atomics în afara primitivelor de concurență din §4.8.
-- Programele care folosesc `thread` sunt **exceptate** de la aceste garanții:
-  interleaving-ul nu este specificat.
+- The maximum stack per function is computed at build time, not at runtime.
+- The VM allocates nothing except from the arena.
+- The step counter must be **identical on any host** for the same
+  bytecode and the same input. A difference is a semantics bug.
+- Execution is single-threaded in code without `thread`. The VM is not reentrant
+  and does not use atomics outside the concurrency primitives in §4.8.
+- Programs that use `thread` are **exempt** from these guarantees:
+  the interleaving is not specified.
 
-Ordinea de evaluare este **stânga-dreapta, de sus în jos**, fără excepții.
-`&&` și `||` fac scurtcircuit. Restul expresiilor își evaluează toți
-operanzii.
+Evaluation order is **left-to-right, top-to-bottom**, without exceptions.
+`&&` and `||` short-circuit. The rest of the expressions evaluate all their
+operands.
 
-### 4.6 Convolutions — pipeline-ul de optimizare
+### 4.6 Convolutions — the optimization pipeline
 
-✅ **DECIS** — lanțul de optimizări se numește **Convolutions**. Fiecare pass
-este un **filter**.
+✅ **DECIDED** — the optimization chain is called **Convolutions**. Each pass
+is a **filter**.
 
-| Filter | Ce face | Nivel |
+| Filter | What it does | Level |
 |---|---|---|
-| `fold-const` | pliază expresii constante, inclusiv `size_of` / `align_of` / `offset_of` | L1 |
-| `drop-dead` | elimină cod fără efect observabil | L1 |
-| `thread-jumps` | rescrie salturi către salturi | L1 |
-| `fuse-super` | fuzionează secvențe frecvente într-o singură instrucțiune | L2 |
-| `specialize` | specializează opcode-uri generice pe baza faptelor de tip din verificare | L3 |
-| `escape` | mută pe stivă alocările care nu scapă din funcție | L4 |
+| `fold-const` | folds constant expressions, including `size_of` / `align_of` / `offset_of` | L1 |
+| `drop-dead` | removes code with no observable effect | L1 |
+| `thread-jumps` | rewrites jumps to jumps | L1 |
+| `fuse-super` | fuses frequent sequences into a single instruction | L2 |
+| `specialize` | specializes generic opcodes based on the type facts from verification | L3 |
+| `escape` | moves allocations that do not escape the function onto the stack | L4 |
 
-Reguli:
+Rules:
 
-- Ordinea filtrelor este fixă, declarată într-un tabel în cod, nu descoperită
-  la runtime.
-- Fiecare filter declară invariantă de intrare și invariantă de ieșire.
-- Filtrele sunt idempotente: rularea de două ori nu schimbă bytecode-ul.
-- Fiecare filter are un test care arată că nu produce regresie pe niciun
-  workload din `BENCHMARKS.md`.
-- `cube build --report=convolutions` afișează ce a schimbat fiecare filter.
-- Cod: `blow_pass_fold_const`, nu `convolve_fold`. Numele metaforic apare în
-  documentație și în output, niciodată în identificatori.
+- The order of the filters is fixed, declared in a table in the code, not discovered
+  at runtime.
+- Each filter declares an input invariant and an output invariant.
+- Filters are idempotent: running twice does not change the bytecode.
+- Each filter has a test showing that it produces no regression on any
+  workload in `BENCHMARKS.md`.
+- `cube build --report=convolutions` displays what each filter changed.
+- Code: `blow_pass_fold_const`, not `convolve_fold`. The metaphorical name appears in
+  documentation and in output, never in identifiers.
 
-Niciun filter nu se activează fără cifre din `BENCHMARKS.md`.
+No filter is enabled without figures from `BENCHMARKS.md`.
 
-| Nivel | Ce conține | Când | Poartă de intrare |
+| Level | What it contains | When | Entry gate |
 |---|---|---|---|
-| L0 | nimic — referință corectă | v0.1 | — |
+| L0 | nothing — correct reference | v0.1 | — |
 | L1 | `fold-const`, `drop-dead`, `thread-jumps` | v0.1 | — |
-| L2 | sloturi statice, direct threading, `fuse-super` | v0.2 | L0/L1 verzi pe toate benchmark-urile |
-| L3 | `specialize` — opcode-uri tipizate din faptele verificării | v0.3 | membră măsurată, nu estimată |
-| L4 | `escape` — alocare pe stivă | v0.3+ | presiune pe arenă dovedită |
+| L2 | static slots, direct threading, `fuse-super` | v0.2 | L0/L1 green on all benchmarks |
+| L3 | `specialize` — typed opcodes from the verification facts | v0.3 | measured gain, not estimated |
+| L4 | `escape` — stack allocation | v0.3+ | proven arena pressure |
 
 ---
 
-### 4.7 Spawn, await și task-uri
+### 4.7 Spawn, await, and tasks
 
-✅ **DECIS** — task-uri cooperative cu scheduler determinist. Sintaxa este
-rezervată și documentată acum; execuția se implementează în v0.2.
+✅ **DECIDED** — cooperative tasks with a deterministic scheduler. The syntax is
+reserved and documented now; execution is implemented in v0.2.
 
-#### Modelul
+#### The model
 
-- `spawn <call>` pornește o funcție ca task și întoarce un handle `task`.
-- Task-ul nu rulează imediat: intră în coada de runnable, în ordine FIFO.
-- `await` suspendă task-ul curent până când task-ul țintă se termină și
-  întoarce valoarea acestuia. Dacă task-ul a eșuat, excepția se propagă în
-  apelant.
-- **Un singur fir de execuție.** Comutarea se face doar la puncte explicite:
-  `await`, `yield()`, `send`, `recv`. Fără preempțiune.
-- Scheduler: coadă FIFO, round-robin. Ordinea de rulare este deterministă,
-  deci și numărul de instrucțiuni executate este determinist.
+- `spawn <call>` starts a function as a task and returns a `task` handle.
+- The task does not run immediately: it enters the runnable queue, in FIFO order.
+- `await` suspends the current task until the target task finishes and
+  returns its value. If the task failed, the exception propagates to the
+  caller.
+- **A single thread of execution.** Switching happens only at explicit points:
+  `await`, `yield()`, `send`, `recv`. No preemption.
+- Scheduler: FIFO queue, round-robin. The execution order is deterministic,
+  so the number of executed instructions is deterministic too.
 
-#### Exemplu
+#### Example
 
 ```blow
 func citeste_uart(uart: ptr UartRegs): string {
@@ -313,44 +313,44 @@ func main() {
 }
 ```
 
-#### Reguli
+#### Rules
 
-| Regulă | Detaliu |
+| Rule | Detail |
 |---|---|
-| ordine | task-urile pornesc în ordinea `spawn`, rulează FIFO |
-| `await` pe task terminat | întoarce imediat valoarea, fără comutare |
-| `await` repetat | întoarce aceeași valoare; rezultatul e păstrat |
-| `await` pe sine | `E0605` |
-| anulare | `job.cancel()` marchează task-ul; oprirea se face la următorul punct de suspendare, iar un `await` ulterior dă `E0603` |
-| excepții | nu traversează granița task-ului; se propagă la `await` |
-| task neatins | dacă se termină cu excepție și nimeni nu face `await`, eroarea se raportează la finalul programului |
-| deadlock | toate task-urile blocate, niciunul runnable → `E0604` |
+| order | tasks start in `spawn` order, run FIFO |
+| `await` on a finished task | returns the value immediately, without switching |
+| repeated `await` | returns the same value; the result is kept |
+| `await` on itself | `E0605` |
+| cancellation | `job.cancel()` marks the task; the stop happens at the next suspension point, and a later `await` gives `E0603` |
+| exceptions | do not cross the task boundary; they propagate at `await` |
+| unobserved task | if it finishes with an exception and nobody does `await`, the error is reported at the end of the program |
+| deadlock | all tasks blocked, none runnable → `E0604` |
 
-#### Memorie
+#### Memory
 
-- Fiecare task are propriul frame stack, dimensionat la build.
-- Subsistemul **Gills** este partajat, dar alocările sunt serializate de
-  scheduler: nu există concurență reală, deci nu există race conditions.
-- Numărul maxim de task-uri simultane este o constantă de build: implicit 4
-  pe profilul MCU, 64 pe HOST. Depășirea → `E0602`.
+- Each task has its own frame stack, sized at build time.
+- The **Gills** subsystem is shared, but allocations are serialized by the
+  scheduler: there is no real concurrency, so there are no race conditions.
+- The maximum number of simultaneous tasks is a build constant: 4 by default
+  on the MCU profile, 64 on HOST. Exceeding it → `E0602`.
 
-#### De ce `spawn` nu folosește fire
+#### Why `spawn` does not use threads
 
-| Motiv | Consecință |
+| Reason | Consequence |
 |---|---|
-| determinism | contorul de instrucțiuni rămâne reproductibil (`BENCHMARKS.md`) |
-| MCU fără OS | pe Cortex-M0 nu există thread-uri |
-| fără memory ordering | nu raționăm despre bariere între task-uri |
-| fără lock-uri | nu există deadlock prin lock, doar prin așteptare ciclică |
+| determinism | the instruction counter remains reproducible (`BENCHMARKS.md`) |
+| MCU without an OS | on Cortex-M0 there are no threads |
+| no memory ordering | we do not reason about barriers between tasks |
+| no locks | there is no deadlock through locks, only through cyclic waiting |
 
-Thread-urile reale, dacă vor exista vreodată, se adaugă ca modul separat pe
-profilul `host`, marcate explicit ca nedeterministe. Nu intră în limbajul de
-bază.
+Real threads, if they ever exist, are added as a separate module on the
+`host` profile, explicitly marked as nondeterministic. They do not enter the base
+language.
 
-#### Canale
+#### Channels
 
-Canalele sunt comune cu `thread` (vezi §4.8) și funcționează identic între
-task-uri.
+Channels are shared with `thread` (see §4.8) and work identically between
+tasks.
 
 ```blow
 val ch = channel(cap: 8)
@@ -358,55 +358,57 @@ spawn producer(ch)
 spawn consumer(ch)
 ```
 
-- Capacitate fixă, ordine FIFO, un singur consumator per mesaj.
-- `send` pe un canal plin suspendă task-ul, nu blochează VM-ul.
-- Nu există memorie partajată mutabilă între task-uri.
+- Fixed capacity, FIFO order, a single consumer per message.
+- `send` on a full channel suspends the task, does not block the VM.
+- There is no mutable shared memory between tasks.
 
-### 4.8 Threads — paralelism real
+### 4.8 Threads — real parallelism
 
-✅ **DECIS** — `thread` oferă paralelism real, pe fire de execuție separate.
+✅ **DECIDED** — `thread` offers real parallelism, on separate execution threads.
 
-#### Modelul
+#### The model
 
-- `thread f(args)` pornește `f` pe un fir nou și întoarce un handle `thread`.
-- `t.join()` așteaptă terminarea firului și propagă excepția, dacă a existat.
-- Firele rulează cu adevărat în paralel pe core-uri diferite, când platforma le are.
-- `spawn` în interiorul unui fir creează task-uri cooperative **locale acelui
-  fir**. Fiecare fir are propriul scheduler cooperativ și propria zonă de
-  memorie în Gills.
-- `spawn` și `thread` sunt ortogonale: `thread` = paralelism hardware,
-  `spawn` = concurență cooperativă în interiorul unui fir.
+- `thread f(args)` starts `f` on a new thread and returns a `thread` handle.
+- `t.join()` waits for the thread to finish and propagates the exception, if there
+  was one.
+- Threads truly run in parallel on different cores, when the platform has them.
+- `spawn` inside a thread creates cooperative tasks **local to that
+  thread**. Each thread has its own cooperative scheduler and its own region of
+  memory in Gills.
+- `spawn` and `thread` are orthogonal: `thread` = hardware parallelism,
+  `spawn` = cooperative concurrency inside a thread.
 
 #### Determinism
 
-- Programele fără `thread` rămân deterministe.
-- Orice program cu `thread` este **nedeterminist**: ordinea de intercalare nu
-  este specificată.
-- Build `--deterministic` respinge `thread` la compilare (`E0803`).
+- Programs without `thread` remain deterministic.
+- Any program with `thread` is **nondeterministic**: the interleaving order is not
+  specified.
+- Build `--deterministic` rejects `thread` at compile time (`E0803`).
 
-#### Granița de memorie
+#### Memory boundary
 
-| Entitate | Poate traversa între fire? |
+| Entity | Can it cross between threads? |
 |---|---|
-| primitive, `string` | da, prin copiere |
-| `list`, `map`, `class` | da, prin **move** |
-| `Shared`, `atom`, `channel` | da |
-| `ref T`, `ptr T` | nu → `E0801` |
-| closure care capturează `ref` / `ptr` | nu → `E0801` |
+| primitives, `string` | yes, by copy |
+| `list`, `map`, `class` | yes, by **move** |
+| `Shared`, `atom`, `channel` | yes |
+| `ref T`, `ptr T` | no → `E0801` |
+| closure that captures `ref` / `ptr` | no → `E0801` |
 
-- După move, valoarea din expeditor devine inutilizabilă → `E0802`.
-- Starea partajată se face doar prin `Shared` (lock pe closure), `atom`
-  (ordering explicit) sau canale. Nu există a patra cale.
-- `Shared` acceptă doar primitive și clase `@repr(C)`, fără referințe la heap.
-  `atom T` acceptă doar primitive.
-- Canalele copiază containerele în heap-ul destinatarului; nu transferă
-  referințe.
+- After a move, the value in the sender becomes unusable → `E0802`.
+- Shared state is done only through `Shared` (lock on closure), `atom`
+  (explicit ordering), or channels. There is no fourth way.
+- `Shared` accepts only primitives and `@repr(C)` classes, with no heap
+  references.
+  `atom T` accepts only primitives.
+- Channels copy containers into the receiver's heap; they do not transfer
+  references.
 
-Regulile de mai sus sunt consecința faptului că fiecare fir are heap propriu
-(§9.1): fără ele ar apărea pointeri între heap-uri, iar colectorul unui fir ar
-trebui să inspecteze obiectele altui fir.
+The rules above are the consequence of the fact that each thread has its own heap
+(§9.1): without them, pointers between heaps would appear, and one thread's
+collector would have to inspect another thread's objects.
 
-#### `Shared` și `atom`
+#### `Shared` and `atom`
 
 ```blow
 class Counter {
@@ -436,36 +438,36 @@ func main() {
 }
 ```
 
-`lock` ține lock-ul exact pe durata funcției primite. Nu poți uita să deblochezi,
-pentru că nu ai acces la valoare în afara closure-ului.
+`lock` holds the lock exactly for the duration of the function it receives. You cannot
+forget to unlock, because you have no access to the value outside the closure.
 
 ```blow
 val ready = atom(false)
 
-// într-un fir
+// in one thread
 ready.store(true, release)
 
-// în altul
+// in another
 if ready.load(acquire) {
     consume()
 }
 ```
 
-Ordini disponibile: `relaxed`, `acquire`, `release`, `acqrel`, `seqcst`.
-Nu există valoare implicită; ordering-ul se scrie mereu.
+Available orderings: `relaxed`, `acquire`, `release`, `acqrel`, `seqcst`.
+There is no default value; the ordering is always written.
 
-#### Comunicarea între fire
+#### Communication between threads
 
-Trei primitive, toate sigure prin construcție. Nu există a patra cale.
+Three primitives, all safe by construction. There is no fourth way.
 
-| Primitivă | Model | Determinism |
+| Primitive | Model | Determinism |
 |---|---|---|
-| `channel` | mesaje FIFO, capacitate fixă | da, cu un singur consumator |
-| `Shared` | stare partajată, acces doar sub lock | nu |
-| `atom` | operații atomice cu ordering explicit | nu, dar fără lock |
+| `channel` | FIFO messages, fixed capacity | yes, with a single consumer |
+| `Shared` | shared state, access only under lock | no |
+| `atom` | atomic operations with explicit ordering | no, but without locks |
 
-**Canale.** Sunt primitiva principală și funcționează identic între fire și
-între task-uri `spawn`.
+**Channels.** They are the main primitive and work identically between threads and
+between `spawn` tasks.
 
 ```blow
 func producer(ch: channel) {
@@ -497,52 +499,52 @@ func main() {
     val c = thread consumer(ch)
 
     p.join()
-    print("sumă:", c.join())
+    print("sum:", c.join())
 }
 ```
 
-Reguli:
+Rules:
 
-- `cap` este fixat la creare și trebuie să fie cel puțin 1. Nu există canale
-  nelimitate; memoria este astfel previzibilă.
-- `send` pe un canal plin suspendă expeditorul. `recv` pe un canal gol suspendă
-  consumatorul. Nu se pierde niciun mesaj și nu se consumă CPU în așteptare.
-- `close()` permite consumatorului să golească ce a mai rămas, apoi `recv`
-  aruncă `E0606`. Un `send` pe un canal închis este eroare.
-- **Un singur consumator** produce ordine deterministă a mesajelor. Cu mai
-  mulți consumatori, ordinea este nedeterministă.
-- Valorile trimise respectă regulile de la „Granița de memorie”: primitive prin
-  copiere, containere prin move, `ref`/`ptr` respinse cu `E0801`.
-- Handle-urile de `channel`, `Shared` și `atom` **pot** traversa granița dintre
-  fire. Sunt sigure prin construcție, nu prin disciplină.
+- `cap` is fixed at creation and must be at least 1. There are no unbounded
+  channels; memory is thus predictable.
+- `send` on a full channel suspends the sender. `recv` on an empty channel suspends
+  the consumer. No message is lost and no CPU is consumed while waiting.
+- `close()` lets the consumer drain what remains, then `recv`
+  throws `E0606`. A `send` on a closed channel is an error.
+- **A single consumer** produces a deterministic message order. With more
+  consumers, the order is nondeterministic.
+- The values sent follow the rules from "Memory boundary": primitives by
+  copy, containers by move, `ref`/`ptr` rejected with `E0801`.
+- `channel`, `Shared`, and `atom` handles **can** cross the boundary between
+  threads. They are safe by construction, not by discipline.
 
-**Blocaje.** Un program cu fire poate ajunge în deadlock dacă toate firele
-așteaptă pe canale. VM-ul nu poate demonstra absența deadlock-ului, dar
-`limits.deadline_ms` al host-ului se aplică întregului program, inclusiv
-firelor, și abandonează execuția cu `E0403`. Pe un device embedded, asta este
-plasa de siguranță care împiedică un deadlock să blocheze sistemul.
+**Deadlocks.** A program with threads can reach a deadlock if all threads
+wait on channels. The VM cannot prove the absence of deadlock, but
+the host's `limits.deadline_ms` applies to the entire program, including
+the threads, and abandons execution with `E0403`. On an embedded device, this is
+the safety net that prevents a deadlock from locking up the system.
 
-#### Comparație cu `spawn`
+#### Comparison with `spawn`
 
 | | `spawn` | `thread` |
 |---|---|---|
-| execuție | cooperativă, un fir | fir separat, paralel |
-| determinism | da, coadă FIFO | nu |
-| memorie | arena firului curent | heap propriu (GC pe host) |
-| cost | frame din arenă | stack de sistem |
-| anulare | cooperativă | cooperativă |
-| MCU single-core | da | `E0803` |
+| execution | cooperative, one thread | separate thread, parallel |
+| determinism | yes, FIFO queue | no |
+| memory | the current thread's arena | own heap (GC on host) |
+| cost | frame from the arena | system stack |
+| cancellation | cooperative | cooperative |
+| single-core MCU | yes | `E0803` |
 
-#### Profile
+#### Profiles
 
-| Țintă | `thread` |
+| Target | `thread` |
 |---|---|
 | host | pthreads / thread pool |
-| MCU multicore (RP2040, STM32H7, ESP32) | fire pe al doilea core |
-| MCU single-core | `E0803` |
-| build `--deterministic` | `E0803` |
+| multicore MCU (RP2040, STM32H7, ESP32) | threads on the second core |
+| single-core MCU | `E0803` |
+| `--deterministic` build | `E0803` |
 
-#### Exemplu
+#### Example
 
 ```blow
 func worker(id: u32): u32 {
@@ -564,38 +566,38 @@ func main() {
 }
 ```
 
-### 4.9 I/O asincron
+### 4.9 Asynchronous I/O
 
-✅ **DECIS** — VM-ul integrează un reactor de I/O în scheduler.
+✅ **DECIDED** — the VM integrates an I/O reactor into the scheduler.
 
-#### Modelul
+#### The model
 
-- Host-ul înregistrează un reactor: epoll pe Linux, kqueue pe BSD, IOCP pe
-  Windows, sau callback-uri proprii pe MCU.
-- Operațiile de I/O sunt apeluri care **suspendă task-ul**, nu firul:
+- The host registers a reactor: epoll on Linux, kqueue on BSD, IOCP on
+  Windows, or its own callbacks on MCU.
+- I/O operations are calls that **suspend the task**, not the thread:
 
 ```blow
-val conn = server.accept()      // suspendă task-ul până vine o conexiune
-val n    = conn.read(buf)       // suspendă până există date
-conn.write(msg)                 // suspendă dacă socket-ul e plin
+val conn = server.accept()      // suspends the task until a connection arrives
+val n    = conn.read(buf)       // suspends until there is data
+conn.write(msg)                 // suspends if the socket is full
 ```
 
-- Scheduler-ul înregistrează descriptorul în reactor și reia task-ul când
-  acesta devine gata.
-- `spawn` și reactorul lucrează împreună: un task care așteaptă I/O nu consumă
-  CPU și nu blochează celelalte task-uri.
+- The scheduler registers the descriptor in the reactor and resumes the task when
+  it becomes ready.
+- `spawn` and the reactor work together: a task waiting for I/O consumes no
+  CPU and does not block the other tasks.
 
-#### Consecințe
+#### Consequences
 
-| Aspect | Detaliu |
+| Aspect | Detail |
 |---|---|
-| scalare | mii de conexiuni cu un singur fir de execuție |
-| determinism | codul cu I/O este nedeterminist, ca și cel cu `thread` |
-| backpressure | `read` și `write` pot întoarce mai puțin decât s-a cerut; se folosesc `slice` |
-| timeout | se rezolvă prin `limits.deadline_ms` sau prin primitivele host-ului |
-| MCU | fără reactor; apelurile host trebuie să fie scurte și neblocante |
+| scaling | thousands of connections with a single thread of execution |
+| determinism | code with I/O is nondeterministic, like code with `thread` |
+| backpressure | `read` and `write` can return less than was requested; `slice` is used |
+| timeout | handled through `limits.deadline_ms` or through the host primitives |
+| MCU | no reactor; host calls must be short and non-blocking |
 
-#### Interfața host-ului
+#### Host interface
 
 ```c
 typedef struct {
@@ -605,79 +607,79 @@ typedef struct {
 } BlowfishReactor;
 ```
 
-VM-ul nu deschide fișiere, nu creează socket-uri și nu știe ce e un port.
-Totul vine prin capabilități de la host, iar reactorul doar îi spune când un
-descriptor este gata.
+The VM does not open files, does not create sockets, and does not know what a port is.
+Everything comes through capabilities from the host, and the reactor only tells it when a
+descriptor is ready.
 
-## 5. Model de valori
+## 5. Value model
 
-### 5.1 Tipuri primitive
+### 5.1 Primitive types
 
-| Tip | Semnificație |
+| Type | Meaning |
 |---|---|
-| `nil` | absența unei valori; singura valoare nespecificată |
+| `nil` | the absence of a value; the only unspecified value |
 | `bool` | `true` / `false` |
-| `i8` … `i64` | întregi cu semn, lățime fixă |
-| `u8` … `u64` | întregi fără semn, lățime fixă |
-| `usize` | index/offset, lățimea pe care runtime-ul o poate adresa |
-| `f32`, `f64` | virgulă mobilă (absent în build `BLOW_NO_FLOAT`) |
-| `string` | secvență imuabilă de bytes, length-prefixed, fără encoding impus |
-| `list` | secvență dinamică, ordonată |
-| `map` | dicționar; **ordinea de iterare este ordinea de inserție** (de la PHP) |
-| `ref T` | referință explicită la o valoare de tip `T` |
-| `ptr T` | pointer către `T`, valid doar în interiorul unei regiuni acordate de host |
-| `slice T` | vedere zero-copy `(pointer, lungime)` peste memorie acordată |
-| `task` | handle de task, produs de `spawn`; rezultatul e inferat |
-| `thread` | handle de fir de execuție, produs de `thread` |
-| `Shared` | celulă de stare partajată între fire; acces doar prin `lock` |
-| `atom T` | valoare atomică, cu ordering explicit la fiecare acces |
-| `channel` | coadă FIFO cu capacitate fixă, între task-uri și fire |
+| `i8` … `i64` | signed integers, fixed width |
+| `u8` … `u64` | unsigned integers, fixed width |
+| `usize` | index/offset, the width the runtime can address |
+| `f32`, `f64` | floating point (absent in the `BLOW_NO_FLOAT` build) |
+| `string` | immutable sequence of bytes, length-prefixed, no imposed encoding |
+| `list` | dynamic, ordered sequence |
+| `map` | dictionary; **iteration order is insertion order** (from PHP) |
+| `ref T` | explicit reference to a value of type `T` |
+| `ptr T` | pointer to `T`, valid only inside a region granted by the host |
+| `slice T` | zero-copy view `(pointer, length)` over granted memory |
+| `task` | task handle, produced by `spawn`; the result is inferred |
+| `thread` | execution thread handle, produced by `thread` |
+| `Shared` | shared state cell between threads; access only through `lock` |
+| `atom T` | atomic value, with explicit ordering on each access |
+| `channel` | FIFO queue with fixed capacity, between tasks and threads |
 
-Nu există tipul `int` și nu există `float` ca alias. Lățimea se scrie mereu.
+There is no `int` type and no `float` as an alias. The width is always written.
 
-### 5.2 Literali
+### 5.2 Literals
 
-- Întreg zecimal: `42` → tip implicit `i32`.
-- Suprascriere: `42u8`, `0xFFu16`.
-- Float: `3.14` → `f64`; `3.14f32` pentru `f32`.
-- String: `"text"`, cu escape-uri `\n \t \\ \" \0 \xNN \u{...}`.
+- Decimal integer: `42` → implicit type `i32`.
+- Override: `42u8`, `0xFFu16`.
+- Float: `3.14` → `f64`; `3.14f32` for `f32`.
+- String: `"text"`, with escapes `\n \t \\ \" \0 \xNN \u{...}`.
 - `true`, `false`, `nil`.
-- `nil` este și valoarea pointerului nul: orice `ptr T` poate fi `nil`, iar
-  dereferențierea lui produce `E0303`. Nu există un al doilea cuvânt pentru
-  nul.
-- Listă: `[1, 2, 3]`.
-- Map: `{ "a": 1, b: 2 }` — cheile identificator sunt string-uri; cheile
-  calculate se scriu între paranteze: `{ (k): v }`.
-- Clasă: `Point(x: 1, y: 2)`.
+- `nil` is also the null pointer value: any `ptr T` can be `nil`, and
+  dereferencing it produces `E0303`. There is no second word for
+  null.
+- List: `[1, 2, 3]`.
+- Map: `{ "a": 1, b: 2 }` — identifier keys are strings; computed
+  keys are written in parentheses: `{ (k): v }`.
+- Class: `Point(x: 1, y: 2)`.
 
-### 5.3 Reguli de tipare
+### 5.3 Typing rules
 
-🟡 **PROPUS** — tipare opțională, verificată la încărcare.
+🟡 **PROPOSED** — optional typing, checked at load time.
 
-- Adnotările de tip sunt opționale.
-- Unde există, sunt verificate **înainte de execuție**, nu la runtime.
-- Fără adnotare, valoarea are tipul dinamic al valorii curente.
-- Nicio conversie implicită. `1 + 1.0` este eroare `E0205`.
-- Fără truthiness: `if` cere `bool`, `&&`/`||` cer `bool`.
-- `==` compară valori de același tip; tipuri diferite → `false` pentru
-  `nil`-uri și eroare `E0203` în restul cazurilor.
+- Type annotations are optional.
+- Where they exist, they are checked **before execution**, not at runtime.
+- Without an annotation, the value has the dynamic type of the current value.
+- No implicit conversion. `1 + 1.0` is error `E0205`.
+- No truthiness: `if` requires `bool`, `&&`/`||` require `bool`.
+- `==` compares values of the same type; different types → `false` for
+  `nil`s and error `E0203` in all other cases.
 
-### 5.4 Semantica de val
+### 5.4 Value semantics
 
-- `class`-urile sunt **valori**, ca struct-urile din C: atribuirea copiază.
-- `string`, `list`, `map` sunt **referințe gestionate de runtime**, pentru că
-  au dimensiune variabilă. Copierea lor copiază referința, nu conținutul.
-- Când vrei indirecție la o valoare de tip `class`, o ceri explicit: `ref Point`.
+- `class`es are **values**, like C structs: assignment copies.
+- `string`, `list`, `map` are **runtime-managed references**, because
+  they have variable size. Copying them copies the reference, not the content.
+- When you want indirection to a value of type `class`, you ask for it explicitly: `ref Point`.
 
-Această distincție este vizibilă în tipare: `Point` vs `ref Point`, nu ascunsă.
+This distinction is visible in typing: `Point` vs `ref Point`, not hidden.
 
 ---
 
-## 6. Gramatică
+## 6. Grammar
 
-✅ DECIS ca formă generală (stil C cu acolade); 🟡 detaliile de mai jos.
+✅ DECIDED as general form (C style with braces); 🟡 the details below.
 
-Notație: EBNF, `{ x }` = zero sau mai multe, `[ x ]` = opțional.
+Notation: EBNF, `{ x }` = zero or more, `[ x ]` = optional.
 
 ### 6.1 Program
 
@@ -701,13 +703,13 @@ rawStmt     ::= "raw" block
 exprStmt    ::= expr
 ```
 
-`use` apare doar la începutul fișierului, înaintea oricărui alt statement.
-Restul declarațiilor pot apărea oriunde în interiorul unui bloc.
+`use` appears only at the beginning of the file, before any other statement.
+The rest of the declarations can appear anywhere inside a block.
 
-Statement-urile la nivel de top sunt permise: un script poate avea cod direct,
-nu doar declarații.
+Top-level statements are allowed: a script can have direct code,
+not only declarations.
 
-### 6.2 Declarații
+### 6.2 Declarations
 
 ```ebnf
 useDecl     ::= "use" path [ "as" IDENT ]
@@ -742,29 +744,30 @@ variantTag  ::= IDENT [ "(" [ type { "," type } ] ")" ]
 constExpr   ::= expr
 ```
 
-`externDecl` și `nativeDecl` sunt definite în §15.2 și §15.3.
+`externDecl` and `nativeDecl` are defined in §15.2 and §15.3.
 
-`constExpr` este o expresie obișnuită, cu restricții semantice: fără apeluri de
-host, fără alocare, fără acces la memorie externă. Este evaluată la build.
+`constExpr` is an ordinary expression, with semantic restrictions: no host
+calls, no allocation, no access to external memory. It is evaluated at build
+time.
 
-Reguli:
+Rules:
 
-- `val` → binding imutabil. `var` → binding mutabil.
-- `const` → expresie de constantă, evaluată la încărcare.
-- Inițializarea este **obligatorie** la declarare. Nu există zero values.
-- `self` este implicit în metode; nu se declară în listă de parametri.
-- Metodele stau în corpul `class`, nu într-un bloc `impl` separat.
-- `func(x) = e` este corp-expresie; `func(x) { ... }` este corp-bloc. Ambele
-  sunt acceptate oriunde se cere o funcție, inclusiv pentru lambda.
-- `fn` este un **alias acceptat** pentru `func`, în orice poziție: declarație,
-  metodă în `class`, lambda. Forma canonică rămâne `func`, iar `cube fmt`
-  rescrie orice `fn` în `func`. Mesajele de eroare folosesc `func`.
-- Nu există moștenire. `class` = date + funcții, cu semantică de val.
+- `val` → immutable binding. `var` → mutable binding.
+- `const` → constant expression, evaluated at load time.
+- Initialization is **mandatory** at declaration. There are no zero values.
+- `self` is implicit in methods; it is not declared in the parameter list.
+- Methods live in the body of the `class`, not in a separate `impl` block.
+- `func(x) = e` is an expression body; `func(x) { ... }` is a block body. Both
+  are accepted anywhere a function is required, including for lambdas.
+- `fn` is an **accepted alias** for `func`, in any position: declaration,
+  method in `class`, lambda. The canonical form remains `func`, and `cube fmt`
+  rewrites any `fn` to `func`. Error messages use `func`.
+- There is no inheritance. `class` = data + functions, with value semantics.
 
-### 6.3 Clase
+### 6.3 Classes
 
-O clasă conține câmpuri și funcții. Nu există bloc `impl`, nu există
-moștenire, nu există vtable implicit.
+A class contains fields and functions. There is no `impl` block, no
+inheritance, no implicit vtable.
 
 ```blow
 class Ring {
@@ -785,20 +788,20 @@ class Ring {
 }
 ```
 
-- Instanțierea folosește sintaxa de apel cu argumente numite:
+- Instantiation uses call syntax with named arguments:
   `Ring(items: [], head: 0)`.
-- `self` este disponibil implicit. Dacă o funcție nu îl folosește, poate fi
-  apelată și ca funcție asociată: `Ring.empty()`.
-- Mutabilitatea depinde de binding, nu de semnătură: pe un `val`, orice metodă
-  care modifică `self` este eroare `E0207`; pe un `var`, este permisă.
-- Metodele unui tip stau în același chunk cu tipul. Nu se pot adăuga metode
-  pe un tip definit în alt cube.
+- `self` is available implicitly. If a function does not use it, it can also be
+  called as an associated function: `Ring.empty()`.
+- Mutability depends on the binding, not the signature: on a `val`, any method
+  that modifies `self` is error `E0207`; on a `var`, it is allowed.
+- A type's methods live in the same chunk as the type. You cannot add methods
+  to a type defined in another cube.
 
 ### 6.4 Enums
 
-✅ **DECIS** — două forme, ambele cu cost zero.
+✅ **DECIDED** — two forms, both with zero cost.
 
-Forma 1, C-compatibilă, cu tip de bază obligatoriu:
+Form 1, C-compatible, with a mandatory base type:
 
 ```blow
 enum State: u8 {
@@ -808,7 +811,7 @@ enum State: u8 {
 }
 ```
 
-Forma 2, tagged union, fără tip de bază, cu cel puțin o variantă cu payload:
+Form 2, tagged union, without a base type, with at least one variant with a payload:
 
 ```blow
 enum Event {
@@ -818,14 +821,14 @@ enum Event {
 }
 ```
 
-Dezambiguizare: prezența lui `:` după nume selectează forma 1; absența lui
-selectează forma 2. Parserul decide cu un singur token de lookahead.
+Disambiguation: the presence of `:` after the name selects form 1; its absence
+selects form 2. The parser decides with a single lookahead token.
 
-Variantele sunt separate prin newline, ca orice altă declarație. Virgulele
-apar doar în liste de tipuri și valori.
+Variants are separated by newline, like any other declaration. Commas
+appear only in lists of types and values.
 
-Layout pentru forma 2: discriminant + payload maxim, aliniat; `size_of`
-cunoscut static.
+Layout for form 2: discriminant + maximum payload, aligned; `size_of`
+known statically.
 
 ### 6.5 Control
 
@@ -849,26 +852,26 @@ pattern     ::= "_"
               | IDENT "(" [ pattern { "," pattern } ] ")"
 ```
 
-Brațele lui `match` sunt blocuri, ca orice alt bloc din limbaj. Nu există
-`=>` și nu există virgule între brațe.
+`match` arms are blocks, like any other block in the language. There is no
+`=>` and there are no commas between arms.
 
-Observații:
+Notes:
 
-- `else` acceptă fie un bloc, fie un alt `if`. Astfel `else if` produce lanțuri
-  fără un cuvânt-cheie separat; formatorul păstrează forma plată.
-- Acoradele obligatorii elimină problema „dangling else”: un `else` aparține
-  întotdeauna blocului pe care îl urmează.
-- `repeat` verifică condiția la sfârșit, deci corpul rulează cel puțin o dată.
-- `wait until` nu este buclă: suspendă task-ul până când expresia devine
-  adevărată (vezi §7.10).
+- `else` accepts either a block or another `if`. Thus `else if` produces chains
+  without a separate keyword; the formatter keeps the flat form.
+- The mandatory braces eliminate the "dangling else" problem: an `else` always
+  belongs to the block it follows.
+- `repeat` checks the condition at the end, so the body runs at least once.
+- `wait until` is not a loop: it suspends the task until the expression becomes
+  true (see §7.10).
 
-`match` pe enum este verificat pentru **exhaustivitate** la încărcare
-(`E0206`). `_` acoperă restul.
+`match` on an enum is checked for **exhaustiveness** at load time
+(`E0206`). `_` covers the rest.
 
-`for … in` iterează `list`, `map` (ca perechi cheie/valoare, ordine de
-inserție) sau interval `a..b` / `a..=b`.
+`for … in` iterates over `list`, `map` (as key/value pairs, insertion
+order), or the range `a..b` / `a..=b`.
 
-### 6.6 Expresii
+### 6.6 Expressions
 
 ```ebnf
 expr        ::= rangeExpr
@@ -906,23 +909,23 @@ assignOp    ::= "=" | "+=" | "-=" | "*=" | "/=" | "%="
               | "&=" | "|=" | "^=" | "<<=" | ">>=" | "??="
 ```
 
-Precedența este **cea din Rust**, nu cea din C. Motivul: `a & b == c` în C
-înseamnă `a & (b == c)`, ceea ce e o sursă clasică de bug-uri. Aici
-operatorii pe biți leagă mai strâns decât comparațiile.
+Precedence is **the one from Rust**, not the one from C. The reason: `a & b == c`
+in C means `a & (b == c)`, which is a classic source of bugs. Here the bitwise
+operators bind more tightly than comparisons.
 
-Observații:
+Notes:
 
-- **Nu există `&` și `*` ca operatori de pointeri.** Adresa se ia cu `ref x`;
-  citirea și scrierea printr-un pointer scalar se fac cu `p.read()` și
-  `p.write(v)`. Câmpurile unui pointer la clasă se accesează direct: `p.field`.
-- **Nu există literali de clasă cu acolade.** Instanțierea este un apel cu
-  argumente numite: `Point(x: 1, y: 2)`. Asta elimină complet ambiguitatea
-  `if x { }` — un `{` după o condiție este mereu un bloc.
-- **`spawn` este operator prefixat**, nu declarație: `spawn citeste(uart)`.
-- **Lambdas** folosesc același cuvânt-cheie ca funcțiile:
+- **There are no `&` and `*` as pointer operators.** The address is taken with `ref x`;
+  reading and writing through a scalar pointer is done with `p.read()` and
+  `p.write(v)`. The fields of a pointer to a class are accessed directly: `p.field`.
+- **There are no class literals with braces.** Instantiation is a call with
+  named arguments: `Point(x: 1, y: 2)`. This completely eliminates the
+  `if x { }` ambiguity — a `{` after a condition is always a block.
+- **`spawn` is a prefix operator**, not a declaration: `spawn citeste(uart)`.
+- **Lambdas** use the same keyword as functions:
   `func(x: i32) = x * x`.
 
-### 6.7 Tipuri
+### 6.7 Types
 
 ```ebnf
 type        ::= "ref" type | "ptr" [ "volatile" ] type | "slice" type | "atom" type | baseType
@@ -934,72 +937,72 @@ intType     ::= "i8" | "i16" | "i32" | "i64"
 floatType   ::= "f32" | "f64"
 ```
 
-`task` este un handle de task, produs de `spawn`. Tipul valorii returnate de
-`await` este inferat din funcția spawnată, deci nu se scrie niciodată manual:
+`task` is a task handle, produced by `spawn`. The type of the value returned by
+`await` is inferred from the spawned function, so it is never written manually:
 
 ```blow
-val job = spawn citeste(uart)   // task, cu rezultat string
+val job = spawn citeste(uart)   // task, with string result
 val cadru = job.await()          // string
 ```
 
-Intrinsice de layout, disponibile ca forme speciale:
+Layout intrinsics, available as special forms:
 
-- `size_of(Type)` — dimensiunea în bytes.
-- `align_of(Type)` — alinierea.
-- `offset_of(Type, field)` — offset-ul unui câmp.
+- `size_of(Type)` — the size in bytes.
+- `align_of(Type)` — the alignment.
+- `offset_of(Type, field)` — the offset of a field.
 
-Acestea sunt evaluabile în `constExpr`.
+These are evaluable in `constExpr`.
 
-### 6.8 Newline și formă canonică
+### 6.8 Newline and canonical form
 
-✅ **DECIS** — fără punct și virgulă.
+✅ **DECIDED** — no semicolon.
 
-Un newline termină un statement dacă ultimul token al liniei este:
-identificator, literal, `)`, `]`, `}` sau un operator postfix. Altfel, linia
-continuă. Regula este deterministă și se aplică identic de lexer.
+A newline terminates a statement if the last token of the line is:
+an identifier, a literal, `)`, `]`, `}` or a postfix operator. Otherwise, the line
+continues. The rule is deterministic and is applied identically by the lexer.
 
-Consecințe:
+Consequences:
 
-- Nu există `;` nicăieri în limbaj.
-- Declarațiile, câmpurile și variantele de enum sunt separate prin newline.
-- Virgulele apar doar în liste: parametri, argumente, elemente de listă și map.
-- Indentarea este de 4 spații, impusă de `cube fmt`.
-- Blocurile sunt mereu cu acolade, chiar și pentru un singur statement.
+- There is no `;` anywhere in the language.
+- Declarations, fields, and enum variants are separated by newline.
+- Commas appear only in lists: parameters, arguments, list and map elements.
+- Indentation is 4 spaces, enforced by `cube fmt`.
+- Blocks always use braces, even for a single statement.
 
-Această secțiune revine asupra deciziei timpurii cu punct și virgulă
-obligatoriu. Motivul schimbării: lizibilitatea a devenit cerință de prim rang,
-iar regula de mai sus este deterministă fără a fi ambiguă.
+This section reverses the early decision with mandatory semicolons.
+The reason for the change: readability became a first-class requirement,
+and the rule above is deterministic without being ambiguous.
 
-### 6.9 Module și `use`
+### 6.9 Modules and `use`
 
-Nu există keyword `mod`. Structura de fișiere este structura de module.
+There is no `mod` keyword. The file structure is the module structure.
 
-| Fișier | Modul |
+| File | Module |
 |---|---|
-| `src/lib.x` | rădăcina cube-ului |
+| `src/lib.x` | the root of the cube |
 | `src/uart.x` | `uart` |
 | `src/net/tcp.x` | `net::tcp` |
 
-Primul segment al unei căi `use` este numele unui cube declarat în `cube.toml`
-sau cube-ul curent. Restul segmentelor sunt module.
+The first segment of a `use` path is the name of a cube declared in
+`cube.toml` or the current cube. The remaining segments are modules.
 
-| Formă | Efect |
+| Form | Effect |
 |---|---|
-| `use hal::uart` | aduce numele `uart` în scope |
-| `use hal::uart as serial` | aduce numele sub alt identificator |
-| `use hal::*` | aduce toate numele `pub` din `hal` |
-| `use hal::net::tcp` | module imbricate |
+| `use hal::uart` | brings the name `uart` into scope |
+| `use hal::uart as serial` | brings the name under another identifier |
+| `use hal::*` | brings all `pub` names from `hal` |
+| `use hal::net::tcp` | nested modules |
 
-Reguli:
+Rules:
 
-- `use` este permis doar la nivel de fișier, înaintea oricărei alte declarații.
-- `use` aduce doar nume `pub`. Un nume fără `pub` nu poate fi importat.
-- Conflict între un nume adus prin `::*` și un nume local: câștigă cel local,
-  fără eroare.
-- Conflict între două `::*` pentru același nume: eroare la build (`E0213`).
-- `cube fmt` sortează declarațiile `use` și le grupează.
-- Recomandare: importuri explicite în cubes. `::*` este pentru scripturi scurte
-  și REPL, unde rezoluția ne-locală nu costă.
+- `use` is allowed only at file level, before any other declaration.
+- `use` brings only `pub` names. A name without `pub` cannot be imported.
+- Conflict between a name brought in through `::*` and a local name: the local one
+  wins, without error.
+- Conflict between two `::*` for the same name: build error (`E0213`).
+- `cube fmt` sorts `use` declarations and groups them.
+- Recommendation: explicit imports in cubes. `::*` is for short scripts
+  and the REPL, where non-local resolution costs nothing.
 
 ```blow
 use hal::uart
@@ -1015,88 +1018,88 @@ func main() {
 
 ---
 
-## 7. Semantica operațiilor
+## 7. Semantics of operations
 
-### 7.1 Aritmetică întreagă
+### 7.1 Integer arithmetic
 
-✅ **DECIS** — overflow detectat.
+✅ **DECIDED** — overflow detected.
 
-- `+ - * / %` pe întregi verifică depășirea; depășirea → `E0304`.
-- Operatori de wraparound explicit: `+%`, `-%`, `*%` (de la Rust).
-- Împărțire la zero → `E0302`.
-- Deplasări cu suma ≥ lățimea tipului → `E0305`.
+- `+ - * / %` on integers check for overflow; overflow → `E0304`.
+- Explicit wraparound operators: `+%`, `-%`, `*%` (from Rust).
+- Division by zero → `E0302`.
+- Shifts with an amount ≥ the type width → `E0305`.
 
-Motivul: pe un sistem embedded, un overflow tăcut este un bug de control care
-se manifestă la ore după testare. Preferăm să oprim execuția.
+The reason: on an embedded system, a silent overflow is a control bug that
+shows up hours after testing. We prefer to stop execution.
 
-### 7.2 Aritmetică în virgulă mobilă
+### 7.2 Floating-point arithmetic
 
-- `f32` și `f64` urmează IEEE 754.
-- Nicio conversie implicită între întregi și float; se folosește `as`.
-- `as` între float și întreg trunchiază spre zero, explicit.
-- `NaN` nu este egal cu nimic, inclusiv cu el însuși.
+- `f32` and `f64` follow IEEE 754.
+- No implicit conversion between integers and float; `as` is used.
+- `as` between float and integer truncates toward zero, explicitly.
+- `NaN` is not equal to anything, including itself.
 
-### 7.3 Stringuri
+### 7.3 Strings
 
-- Imuabile, length-prefixed, fără terminator NUL ca semantică.
-- `.len()` → numărul de bytes.
-- Indexarea `s[i]` → `u8`.
-- `+` între doi `string` → concatenare. Orice alt operand → `E0203`.
-- Fără encoding impus; UTF-8 e o convenție a host-ului, nu a limbajului.
+- Immutable, length-prefixed, without a NUL terminator as semantics.
+- `.len()` → the number of bytes.
+- Indexing `s[i]` → `u8`.
+- `+` between two `string` → concatenation. Any other operand → `E0203`.
+- No imposed encoding; UTF-8 is a host convention, not a language one.
 
-### 7.4 Liste și map-uri
+### 7.4 Lists and maps
 
-#### Indexare
+#### Indexing
 
-| Expresie | Rezultat |
+| Expression | Result |
 |---|---|
-| `a[i]`, index valid | elementul |
-| `a[i]`, index în afara limitelor | `E0301` |
-| `a[i] = v`, `i < len` | suprascrie |
-| `a[i] = v`, `i >= len` | `E0301`; nu există auto-extindere |
-| `m[k]`, cheie existentă | valoarea |
-| `m[k]`, cheie lipsă | `nil` |
-| `m[k] = v` | inserează sau suprascrie |
+| `a[i]`, valid index | the element |
+| `a[i]`, index out of bounds | `E0301` |
+| `a[i] = v`, `i < len` | overwrites |
+| `a[i] = v`, `i >= len` | `E0301`; there is no auto-extension |
+| `m[k]`, existing key | the value |
+| `m[k]`, missing key | `nil` |
+| `m[k] = v` | inserts or overwrites |
 
-O listă crește doar prin `push(v)`. Nu există `a[] = v` ca în PHP.
+A list grows only through `push(v)`. There is no `a[] = v` as in PHP.
 
-Asimetria dintre listă și map este intenționată: lista e densă, deci un index
-în afara limitelor este eroare; map-ul este rar, deci o cheie lipsă este `nil`.
+The asymmetry between list and map is intentional: the list is dense, so an index
+out of bounds is an error; the map is sparse, so a missing key is `nil`.
 
-Cheile de map pot fi `string`, întregi sau `bool`. Orice alt tip → `E0203`.
+Map keys can be `string`, integers, or `bool`. Any other type → `E0203`.
 
-#### Acces cu punct
+#### Dot access
 
-`m.name` este echivalent cu `m["name"]`.
+`m.name` is equivalent to `m["name"]`.
 
-- Numele metodelor sunt **rezervate** pe map-uri: `get`, `has`, `delete`,
+- Method names are **reserved** on maps: `get`, `has`, `delete`,
   `clear`, `keys`, `values`, `entries`, `each`, `len`, `is_empty`, `merge`,
-  `copy`. Pentru o cheie cu același nume se folosește `m["get"]`.
-- Pe `class`, `p.x` este câmpul declarat, nu o cheie.
-- Pe `any`, accesul este generic: VM-ul verifică la runtime dacă valoarea este
-  map sau clasă.
-- O cheie inexistentă citită cu punct întoarce `nil`, ca `m[k]`. Consecința
-  acceptată este că un typo într-un map nu produce eroare. Pentru structuri cu
-  schemă fixă se folosește `class`, unde typo-ul este `E0208`.
+  `copy`. For a key with the same name, use `m["get"]`.
+- On `class`, `p.x` is the declared field, not a key.
+- On `any`, access is generic: the VM checks at runtime whether the value is a
+  map or a class.
+- A nonexistent key read with dot returns `nil`, like `m[k]`. The accepted
+  consequence is that a typo in a map does not produce an error. For structures with a
+  fixed schema, use `class`, where a typo is `E0208`.
 
-#### Metode pe `list`
+#### Methods on `list`
 
-| Metodă | Efect |
+| Method | Effect |
 |---|---|
-| `push(v)` | adaugă la final |
-| `pop()` | scoate ultimul element |
-| `insert(i, v)` | inserează la poziția `i` |
-| `remove_at(i)` | șterge elementul de la `i` |
-| `len()` / `is_empty()` | dimensiune |
-| `contains(v)` / `index_of(v)` | căutare |
-| `slice(from, to)` | sub-listă nouă |
-| `concat(other)` sau `a + b` | listă nouă; originalele rămân neatinse |
-| `reverse()` / `sort()` / `sort_by(f)` | ordonare |
-| `map(f)` / `filter(f)` / `fold(init, f)` | transformări funcționale |
+| `push(v)` | appends at the end |
+| `pop()` | removes the last element |
+| `insert(i, v)` | inserts at position `i` |
+| `remove_at(i)` | deletes the element at `i` |
+| `len()` / `is_empty()` | size |
+| `contains(v)` / `index_of(v)` | search |
+| `slice(from, to)` | new sub-list |
+| `concat(other)` or `a + b` | new list; the originals are left untouched |
+| `reverse()` / `sort()` / `sort_by(f)` | sorting |
+| `map(f)` / `filter(f)` / `fold(init, f)` | functional transformations |
 | `join(sep)` | string |
-| `copy()` | copie independentă |
-| `list.filled(n, v)` | listă de `n` elemente |
-| `list.grid(dims, v)` | matrice N-dimensională, cu dimensiuni independente |
+| `copy()` | independent copy |
+| `list.filled(n, v)` | list of `n` elements |
+| `list.grid(dims, v)` | N-dimensional matrix, with independent dimensions |
 
 ```blow
 val nums = [1, 2, 3, 4]
@@ -1104,23 +1107,23 @@ val evens = nums.filter(func(x) = x % 2 == 0)
 print(evens.join(","))
 ```
 
-#### Metode pe `map`
+#### Methods on `map`
 
-| Metodă | Efect |
+| Method | Effect |
 |---|---|
-| `get(k, default?)` | valoarea sau `default` (implicit `nil`) |
-| `has(k)` | `true` dacă cheia există |
-| `delete(k)` | șterge cheia |
-| `clear()` | golește map-ul, păstrează obiectul |
-| `keys()` / `values()` / `entries()` | în ordinea inserției |
-| `each(f)` | iterează cu `f(cheie, valoare)` |
-| `len()` / `is_empty()` | dimensiune |
-| `merge(other)` | map nou |
-| `copy()` | copie independentă |
+| `get(k, default?)` | the value or `default` (`nil` by default) |
+| `has(k)` | `true` if the key exists |
+| `delete(k)` | deletes the key |
+| `clear()` | empties the map, keeps the object |
+| `keys()` / `values()` / `entries()` | in insertion order |
+| `each(f)` | iterates with `f(key, value)` |
+| `len()` / `is_empty()` | size |
+| `merge(other)` | new map |
+| `copy()` | independent copy |
 
-`for` rămâne forma canonică de iterare; `each` este pentru lanțuri de apeluri.
+`for` remains the canonical form of iteration; `each` is for call chains.
 
-#### Construcție și multidimensional
+#### Construction and multidimensional
 
 ```blow
 val grid = [
@@ -1132,62 +1135,62 @@ var cube = list.grid([3, 4, 5], 0)
 cube[1][2][3] = 7
 ```
 
-`list.filled(3, [])` ar pune aceeași listă de trei ori, o capcană clasică.
-Pentru matrice se folosește `list.grid(dims, v)`, care creează dimensiuni
-independente.
+`list.filled(3, [])` would put the same list three times, a classic trap.
+For matrices, use `list.grid(dims, v)`, which creates independent
+dimensions.
 
-#### Memorie
+#### Memory
 
-- Creșterea unei liste dublează capacitatea. Pe profilul MCU, prealocați cu
+- Growing a list doubles the capacity. On the MCU profile, preallocate with
   `list.filled(n, v)`.
-- Un element este `BlowfishValue` (16 bytes). O listă de 256 de `u8` ocupă
-  aproximativ 4 KiB, nu 256 bytes. Pentru buffere brute se folosește `slice u8`
-  peste memoria acordată de host.
-- Listele omogene se specializează la opcode-uri tipizate; cele amestecate cad
-  pe opcode-uri generice.
-- Depășirea capacității maxime în profilul MCU → `E0310`.
+- An element is a `BlowfishValue` (16 bytes). A list of 256 `u8` occupies
+  approximately 4 KiB, not 256 bytes. For raw buffers, use `slice u8`
+  over host-granted memory.
+- Homogeneous lists are specialized to typed opcodes; mixed ones fall back
+  to generic opcodes.
+- Exceeding the maximum capacity in the MCU profile → `E0310`.
 
-### 7.5 Clase și metode
+### 7.5 Classes and methods
 
-- Atribuirea copiază valoarea: `class` are semantică de val, ca `struct` în C.
-- Comparația `==` între instanțe compară câmp cu câmp (doar dacă toate
-  câmpurile sunt comparabile; altfel `E0203`).
-- `self` este implicit. Nu există `mut` în semnătură: o metodă poate modifica
-  `self` dacă binding-ul pe care e apelată este `var`. Pe un `val`, orice
-  metodă care scrie în `self` produce `E0207`.
-- O funcție din corpul clasei care nu folosește `self` poate fi apelată și
-  asociat: `Ring.empty()`.
-- `@repr(C)` garantează layout-ul ABI al unui `struct` C echivalent.
-- `@device` marchează toate accesele la câmpuri ca volatile.
-- Fără moștenire, fără vtable implicit.
-- `p.to_map()` întoarce un map-copie cu numele câmpurilor ca chei. Este o
-  copie-snapshot, nu o vedere: modificarea map-ului nu atinge obiectul.
-- Nu există acces dinamic la câmpuri (`p["x"]`). Pentru asta se folosește
-  `to_map()`, ca verificarea câmpurilor declarate să rămână intactă.
+- Assignment copies the value: `class` has value semantics, like `struct` in C.
+- `==` comparison between instances compares field by field (only if all
+  fields are comparable; otherwise `E0203`).
+- `self` is implicit. There is no `mut` in the signature: a method can modify
+  `self` if the binding it is called on is a `var`. On a `val`, any
+  method that writes to `self` produces `E0207`.
+- A function from the class body that does not use `self` can also be called
+  associated: `Ring.empty()`.
+- `@repr(C)` guarantees the ABI layout of an equivalent C `struct`.
+- `@device` marks all field accesses as volatile.
+- No inheritance, no implicit vtable.
+- `p.to_map()` returns a copy-map with the field names as keys. It is a
+  snapshot copy, not a view: modifying the map does not touch the object.
+- There is no dynamic access to fields (`p["x"]`). For that, use
+  `to_map()`, so that checking of declared fields stays intact.
 
-### 7.6 Pointeri
+### 7.6 Pointers
 
-Un pointer este o valoare grasă: `(regiune, generație, offset)`, nu o adresă
-brută. Adresa numerică nu apare niciodată într-o valoare vizibilă scriptului.
+A pointer is a fat value: `(region, generation, offset)`, not a raw
+address. The numeric address never appears in a value visible to the script.
 
-- `p.field` auto-dereferențiază: `regs.status`.
-- `p.read()` citește valoarea dintr-un pointer către scalar; `p.write(v)` o
-  scrie. Ambele cer context `raw`.
-- `ref x` produce un `ptr T` către o variabilă. Valabilitatea este lexicală:
-  pointerul nu poate fi stocat într-o variabilă care trăiește mai mult decât
-  ținta. Verificat la build (`E0212`).
-- Aritmetica este scalată cu `size_of(T)`: `p + 1` avansează cu un element.
-- `p + n` în afara regiunii → `E0211` la build dacă offset-ul e constant,
-  `E0307` la runtime altfel.
-- `p - q` între pointeri din aceeași regiune → `i64`, număr de elemente.
-- Comparația este permisă doar între pointeri din aceeași regiune.
-- `p == nil` este singurul test de nul. Nu există truthiness pe pointeri.
-- Un pointer **nu poate fi fabricat dintr-un întreg**. Singurele surse sunt
-  `ref x`, un grant de la host, sau un câmp al unui pointer existent.
+- `p.field` auto-dereferences: `regs.status`.
+- `p.read()` reads the value from a pointer to a scalar; `p.write(v)` writes
+  it. Both require `raw` context.
+- `ref x` produces a `ptr T` to a variable. Its validity is lexical:
+  the pointer cannot be stored in a variable that lives longer than the
+  target. Checked at build time (`E0212`).
+- Arithmetic is scaled by `size_of(T)`: `p + 1` advances by one element.
+- `p + n` outside the region → `E0211` at build time if the offset is constant,
+  `E0307` at runtime otherwise.
+- `p - q` between pointers in the same region → `i64`, number of elements.
+- Comparison is allowed only between pointers in the same region.
+- `p == nil` is the only null test. There is no truthiness on pointers.
+- A pointer **cannot be fabricated from an integer**. The only sources are
+  `ref x`, a grant from the host, or a field of an existing pointer.
 
 ### 7.7 `raw`
 
-Dereferențierea unui `ptr` este permisă doar în context `raw`:
+Dereferencing a `ptr` is allowed only in `raw` context:
 
 ```blow
 raw {
@@ -1196,36 +1199,36 @@ raw {
 }
 ```
 
-| Operație | Cere `raw` | Motiv |
+| Operation | Requires `raw` | Reason |
 |---|---|---|
-| citire/scriere prin `ptr` | da | acces la memorie din afara VM-ului |
-| acces `volatile` | da | efecte observabile în afara VM-ului |
-| conversie între tipuri de pointeri | da | reinterpretare de layout |
-| acces nealiniat | da | poate faulta pe țintă |
-| `at_unchecked(n)` | da | elimină un bounds check dovedit manual |
+| read/write through `ptr` | yes | access to memory outside the VM |
+| `volatile` access | yes | observable effects outside the VM |
+| conversion between pointer types | yes | layout reinterpretation |
+| unaligned access | yes | can fault on the target |
+| `at_unchecked(n)` | yes | removes a manually proven bounds check |
 
-În afara `raw`, compilatorul respinge operația cu `E0210`. Motivația nu e
-birocratică: suprafața de audit devine `grep -n 'raw {'`, iar codul care nu
-atinge hardware nu poate atinge hardware din greșeală.
+Outside `raw`, the compiler rejects the operation with `E0210`. The motivation is
+not bureaucratic: the audit surface becomes `grep -n 'raw {'`, and code that does not
+touch hardware cannot touch hardware by mistake.
 
-**`raw` nu dezactivează verificările.** Bounds, aliniere și generație se
-verifică în continuare. `raw` doar cere ca intenția să fie explicită.
-Altfel am avea UB, iar tot modelul de memorie ar fi decor.
+**`raw` does not disable checks.** Bounds, alignment, and generation are
+still checked. `raw` only demands that the intent be explicit.
+Otherwise we would have UB, and the whole memory model would be decoration.
 
 ### 7.8 `slice T`
 
-`slice T` este o vedere zero-copy peste memorie acordată de host: pereche
+`slice T` is a zero-copy view over host-granted memory: the pair
 `(ptr T, usize)`.
 
-- Se obține de la host prin `blow_make_slice`, sau prin cast dintr-un `ptr T`
-  în `raw`.
-- `s.len()` → numărul de elemente.
-- `s[i]` → elementul `i`; index în afara limitelor → `E0301`.
-- `s[i] = v` → scriere; cere `raw`, ca orice acces la memorie externă.
-- `s.sub(from, to)` → sub-slice, fără copiere.
-- `s as ptr T` → pointer la primul element, doar în `raw`.
-- Verificarea de bounds folosește lungimea slice-ului, nu a regiunii, deci este
-  mai strictă și poate fi hoist-uită din bucle.
+- It is obtained from the host via `blow_make_slice`, or by cast from a `ptr T`
+  in `raw`.
+- `s.len()` → the number of elements.
+- `s[i]` → element `i`; index out of bounds → `E0301`.
+- `s[i] = v` → write; requires `raw`, like any access to external memory.
+- `s.sub(from, to)` → sub-slice, without copying.
+- `s as ptr T` → pointer to the first element, only in `raw`.
+- The bounds check uses the length of the slice, not of the region, so it is
+  stricter and can be hoisted out of loops.
 
 ```blow
 func checksum(frame: slice u8): u16 {
@@ -1239,44 +1242,44 @@ func checksum(frame: slice u8): u16 {
 }
 ```
 
-Reprezentare: 12 bytes pe 32 de biți (`ptr` 8 + `len` 4). Un slice `nil` are
-lungime 0 și pointer `nil`.
+Representation: 12 bytes on 32-bit (`ptr` 8 + `len` 4). A `nil` slice has
+length 0 and a `nil` pointer.
 
 ### 7.9 Output: `print`, `write`, `str`
 
-`print` nu scrie implicit nicăieri. Host-ul injectează un sink prin
-`BlowfishConfig.output`. Fără sink, apelul produce `E0502`.
+`print` does not write anywhere by default. The host injects a sink via
+`BlowfishConfig.output`. Without a sink, the call produces `E0502`.
 
-| Funcție | Comportament |
+| Function | Behavior |
 |---|---|
-| `print(...)` | argumentele separate printr-un spațiu, newline la final |
-| `write(...)` | la fel, fără newline |
-| `str(x)` | reprezentarea textuală a unei valori |
+| `print(...)` | arguments separated by a space, newline at the end |
+| `write(...)` | same, without newline |
+| `str(x)` | the textual representation of a value |
 
-- `print()` fără argumente scrie doar newline.
-- `print` întoarce `nil`.
-- `nil` se tipărește ca `nil`, `true`/`false` ca `true`/`false`, string-urile
-  brute fără ghilimele, listele ca `[...]`, map-urile ca `{...}`.
-- `str` și `print` folosesc **același** formatter. Nu există două reprezentări
-  textuale ale aceleiași valori.
-- Formatarea `f64` este delegată host-ului prin `format_float`. Fără el, sau în
-  build `BLOW_NO_FLOAT`, nu există float de formatat.
-- `BLOW_NO_PRINT` elimină complet `print`, `write` și `str` din build.
-- Sunt builtin-uri rezervate; nu pot fi redefinite.
+- `print()` without arguments writes only a newline.
+- `print` returns `nil`.
+- `nil` prints as `nil`, `true`/`false` as `true`/`false`, raw strings
+  without quotes, lists as `[...]`, maps as `{...}`.
+- `str` and `print` use the **same** formatter. There are no two textual
+  representations of the same value.
+- `f64` formatting is delegated to the host via `format_float`. Without it, or in
+  the `BLOW_NO_FLOAT` build, there is no float to format.
+- `BLOW_NO_PRINT` completely removes `print`, `write`, and `str` from the build.
+- They are reserved builtins; they cannot be redefined.
 
-Separatorul de un spațiu compensează absența interpolării de string-uri:
+The one-space separator compensates for the absence of string interpolation:
 `print("pin =", pin)`.
 
-`print` nu afectează contorul de instrucțiuni, deci nu strică determinismul, dar
-poate domina timpul real. Niciun workload din `BENCHMARKS.md` nu tipărește în
-buclă.
+`print` does not affect the instruction counter, so it does not break determinism, but
+it can dominate real time. No workload in `BENCHMARKS.md` prints in
+a loop.
 
-### 7.10 `repeat`, `until` și `wait until`
+### 7.10 `repeat`, `until`, and `wait until`
 
 #### `repeat { } until cond`
 
-Buclă cu test la sfârșit. Corpul rulează cel puțin o dată, apoi se repetă
-cât timp condiția este falsă.
+Loop with the test at the end. The body runs at least once, then repeats
+as long as the condition is false.
 
 ```blow
 var attempts = 0
@@ -1286,63 +1289,63 @@ repeat {
     val ok = try_connect()
 } until ok or attempts >= 3
 
-print("încercări:", attempts)
+print("attempts:", attempts)
 ```
 
-- Echivalent cu `{ corp } while not cond`, dar fără să duplici condiția.
-- `break` și `continue` funcționează ca în orice buclă.
-- Condiția este evaluată după fiecare execuție a corpului, inclusiv după prima.
-- Nu există forma inversată `until cond { } repeat`. O singură ordine.
+- Equivalent to `{ body } while not cond`, but without duplicating the condition.
+- `break` and `continue` work as in any loop.
+- The condition is evaluated after each execution of the body, including after the first.
+- There is no inverted form `until cond { } repeat`. A single order.
 
 #### `wait until cond`
 
-Nu este buclă. Suspendă task-ul curent până când expresia devine adevărată,
-fără să consume CPU și fără să blocheze alte task-uri.
+It is not a loop. It suspends the current task until the expression becomes true,
+without consuming CPU and without blocking other tasks.
 
 ```blow
 wait until queue.len() > 0
 val item = queue.pop()
 ```
 
-- Validă doar în task-uri cooperative (`spawn`) și în task-ul principal.
-  Într-un `thread` produce `E0804`, pentru că ar bloca firul întreg.
-- Condiția trebuie să fie o expresie fără efecte secundare. Apelurile de
-  funcții cu efecte lăsate în condiție sunt respinse la build (`E0203`).
-- Schedulerul re-evaluează condiția la fiecare trecere, în ordine deterministă.
-- Deadline-ul host-ului (`limits.deadline_ms`) se aplică și așteptării; la
-  depășire → `E0403`.
-- Un `wait until` cu condiție mereu falsă este deadlock și se termină prin
-  deadline, nu prin blocarea VM-ului.
+- Valid only in cooperative tasks (`spawn`) and in the main task.
+  In a `thread` it produces `E0804`, because it would block the entire thread.
+- The condition must be an expression without side effects. Function
+  calls with effects left in the condition are rejected at build time (`E0203`).
+- The scheduler re-evaluates the condition on each pass, in a deterministic order.
+- The host deadline (`limits.deadline_ms`) also applies to the wait; on
+  exceeding → `E0403`.
+- A `wait until` with an always-false condition is a deadlock and ends through the
+  deadline, not by blocking the VM.
 
-Diferența față de `while`:
+The difference from `while`:
 
 | | `while not cond { }` | `wait until cond` |
 |---|---|---|
-| consum CPU | da, buclă activă | nu, task suspendat |
-| blochează alte task-uri | nu, dacă face `yield()` | nu |
-| folosit în afara task-urilor | da | nu |
+| CPU consumption | yes, active loop | no, task suspended |
+| blocks other tasks | no, if it does `yield()` | no |
+| used outside tasks | yes | no |
 
-### 7.11 Builtin-uri
+### 7.11 Builtins
 
-Builtin-urile sunt rezervate: nu pot fi redefinite și nu pot fi umbrite.
+Builtins are reserved: they cannot be redefined and cannot be shadowed.
 
-| Nume | Formă | Semnificație |
+| Name | Form | Meaning |
 |---|---|---|
-| `print(...)` | funcție | output cu newline, prin sink-ul host-ului (§7.9) |
-| `write(...)` | funcție | output fără newline |
-| `str(x)` | funcție | reprezentarea textuală, același formatter ca `print` |
-| `yield()` | funcție | cedează controlul schedulerului cooperativ |
-| `channel(cap: n)` | constructor | canal FIFO cu capacitate fixă (§4.8) |
-| `Shared(v)` | constructor | celulă de stare partajată (§4.8) |
-| `atom(v)` | constructor | valoare atomică cu ordering explicit (§4.8) |
-| `list.filled(n, v)` | constructor | listă de `n` elemente |
-| `list.grid(dims, v)` | constructor | matrice N-dimensională |
-| `size_of(T)` | formă specială | dimensiunea în bytes, evaluabilă la build |
-| `align_of(T)` | formă specială | alinierea |
-| `offset_of(T, field)` | formă specială | offset-ul unui câmp |
-| `Error(code: s, message: s)` | clasă builtin | eroarea canonică pentru `throw` |
+| `print(...)` | function | output with newline, through the host sink (§7.9) |
+| `write(...)` | function | output without newline |
+| `str(x)` | function | textual representation, same formatter as `print` |
+| `yield()` | function | yields control to the cooperative scheduler |
+| `channel(cap: n)` | constructor | FIFO channel with fixed capacity (§4.8) |
+| `Shared(v)` | constructor | shared state cell (§4.8) |
+| `atom(v)` | constructor | atomic value with explicit ordering (§4.8) |
+| `list.filled(n, v)` | constructor | list of `n` elements |
+| `list.grid(dims, v)` | constructor | N-dimensional matrix |
+| `size_of(T)` | special form | size in bytes, evaluable at build time |
+| `align_of(T)` | special form | the alignment |
+| `offset_of(T, field)` | special form | the offset of a field |
+| `Error(code: s, message: s)` | builtin class | the canonical error for `throw` |
 
-`Error` are două câmpuri:
+`Error` has two fields:
 
 ```blow
 class Error {
@@ -1351,13 +1354,13 @@ class Error {
 }
 ```
 
-`throw` acceptă orice valoare, dar dacă valoarea nu este un `Error`, VM-ul o
-împachetează într-unul cu `code = "non_error"` și `message = str(valoare)`.
-Astfel `catch e` garantează mereu că `e.code` și `e.message` există.
+`throw` accepts any value, but if the value is not an `Error`, the VM wraps it
+in one with `code = "non_error"` and `message = str(value)`.
+Thus `catch e` always guarantees that `e.code` and `e.message` exist.
 
-### 7.12 Interfețe
+### 7.12 Interfaces
 
-O interfață este un set de semnături, fără stare.
+An interface is a set of signatures, without state.
 
 ```blow
 interface Drawable {
@@ -1378,115 +1381,115 @@ class Sprite from Drawable {
 }
 ```
 
-- O clasă poate implementa mai multe interfețe: `class X from A, B`.
-- Toate metodele declarate trebuie implementate, cu semnătură identică.
-  Lipsește vreuna → `E0214`.
-- `from` acceptă doar interfețe. `class A from B` unde `B` este clasă → `E0215`.
-- Interfețele nu au câmpuri și nu pot fi instanțiate.
-- Nu există moștenire de stare între clase. Compoziția rămâne singurul mod de a
-  refolosi implementare.
+- A class can implement multiple interfaces: `class X from A, B`.
+- All declared methods must be implemented, with an identical signature.
+  If any is missing → `E0214`.
+- `from` accepts only interfaces. `class A from B` where `B` is a class → `E0215`.
+- Interfaces have no fields and cannot be instantiated.
+- There is no state inheritance between classes. Composition remains the only way to
+  reuse implementation.
 
-#### Valori de tip interfață
+#### Values of interface type
 
-Un `Drawable` este o **referință**, nu o valoare copiabilă:
+A `Drawable` is a **reference**, not a copyable value:
 
 ```blow
-val d: Drawable = sprite     // împachetează valoarea în heap
+val d: Drawable = sprite     // wraps the value in the heap
 ```
 
-- Împachetarea are loc o singură dată, la conversia clasei în interfață.
-- `d.draw(s)` este dispatch virtual: o indirecție, cost fix.
-- `d` poate fi `nil`; apelul pe `nil` → `E0303`.
-- Interfața expune doar metodele declarate, nu și câmpurile clasei.
-- Împachetarea alocă din heap. În bucle strânse, ține referința, nu reconversi
-  la fiecare iterație.
+- Wrapping happens only once, at the conversion from class to interface.
+- `d.draw(s)` is virtual dispatch: one indirection, fixed cost.
+- `d` can be `nil`; a call on `nil` → `E0303`.
+- The interface exposes only the declared methods, not the class fields.
+- Wrapping allocates from the heap. In tight loops, keep the reference, do not reconvert
+  on every iteration.
 
 ---
 
-## 8. Erori
+## 8. Errors
 
-### 8.1 Două straturi
+### 8.1 Two layers
 
-✅ **DECIS**
+✅ **DECIDED**
 
-| Strat | Mecanism |
+| Layer | Mechanism |
 |---|---|
 | Script | `try` / `catch`, `throw` |
-| Graniță C | `BlowfishStatus` + `blow_last_error` |
+| C boundary | `BlowfishStatus` + `blow_last_error` |
 
-Excepțiile nu traversează niciodată granița C. Fiecare apel de host returnează
-un status; VM-ul transformă statusul în excepție doar dacă scriptul a cerut-o
-explicit printr-un wrapper.
+Exceptions never cross the C boundary. Every host call returns
+a status; the VM turns the status into an exception only if the script asked
+for it explicitly through a wrapper.
 
-### 8.2 Tabel de coduri
+### 8.2 Code table
 
-| Cod | Semnificație |
+| Code | Meaning |
 |---|---|
-| `E0001` | token invalid |
-| `E0101` | token neașteptat |
-| `E0102` | construct așteptat (cu detaliu) |
-| `E0110` | bloc neînchis |
-| `E0201` | variabilă nedefinită |
-| `E0202` | funcție nedefinită |
-| `E0203` | tip incompatibil |
-| `E0204` | aritate greșită |
-| `E0205` | conversie implicită interzisă |
-| `E0206` | `match` neexhaustiv |
-| `E0207` | atribuire către binding imutabil |
-| `E0208` | câmp inexistent |
-| `E0209` | declarație duplicată în același scope |
-| `E0216` | valoare care nu poate fi apelată |
-| `E0217` | tip necunoscut sau nume care nu este tip |
-| `E0218` | metodă inexistentă pe tip |
-| `E0301` | index în afara limitelor |
-| `E0302` | împărțire la zero |
-| `E0303` | dereferențiere `nil` |
-| `E0304` | overflow întreg |
-| `E0305` | deplasare invalidă |
-| `E0210` | dereferențiere în afara `raw` |
-| `E0211` | pointer în afara regiunii (dovedit la build) |
-| `E0212` | durată de viață a pointerului depășită |
-| `E0213` | nume ambiguu între două glob-importuri |
-| `E0214` | metodă de interfață neimplementată |
-| `E0215` | `from` folosit cu o clasă în loc de interfață |
-| `E0306` | acces nealiniat |
-| `E0307` | acces în afara regiunii acordate |
-| `E0310` | capacitate maximă de listă depășită (profil MCU) |
-| `E0601` | `spawn` indisponibil în acest build |
-| `E0602` | limită de task-uri atinsă |
-| `E0603` | `await` pe un task anulat |
-| `E0604` | deadlock: niciun task runnable |
-| `E0605` | `await` pe propriul task |
-| `E0606` | canal închis |
-| `E0801` | `ref` sau `ptr` traversează granița dintre fire |
-| `E0802` | valoare folosită după move |
-| `E0803` | `thread` indisponibil pe acest profil sau build |
-| `E0804` | `wait until` folosit într-un fir de execuție |
-| `E0901` | bloc `native` fără capabilitate declarată în `cube.toml` |
-| `E0902` | simbol `extern` nerezolvat la link-editare |
-| `E0903` | semnătură incompatibilă între `extern` și simbolul C |
-| `E0401` | limită de pași atinsă |
-| `E0402` | limită de memorie atinsă |
-| `E0403` | deadline depășit |
-| `E0404` | adâncime maximă de apel |
-| `E0501` | eroare raportată de host |
-| `E0502` | capabilitate refuzată |
+| `E0001` | invalid token |
+| `E0101` | unexpected token |
+| `E0102` | expected construct (with detail) |
+| `E0110` | unclosed block |
+| `E0201` | undefined variable |
+| `E0202` | undefined function |
+| `E0203` | incompatible type |
+| `E0204` | wrong arity |
+| `E0205` | implicit conversion forbidden |
+| `E0206` | non-exhaustive `match` |
+| `E0207` | assignment to immutable binding |
+| `E0208` | non-existent field |
+| `E0209` | duplicate declaration in the same scope |
+| `E0216` | value that cannot be called |
+| `E0217` | unknown type or name that is not a type |
+| `E0218` | non-existent method on type |
+| `E0301` | index out of bounds |
+| `E0302` | division by zero |
+| `E0303` | `nil` dereference |
+| `E0304` | integer overflow |
+| `E0305` | invalid shift |
+| `E0210` | dereference outside `raw` |
+| `E0211` | pointer outside the region (proved at build) |
+| `E0212` | pointer lifetime exceeded |
+| `E0213` | ambiguous name between two glob imports |
+| `E0214` | unimplemented interface method |
+| `E0215` | `from` used with a class instead of an interface |
+| `E0306` | unaligned access |
+| `E0307` | access outside the granted region |
+| `E0310` | maximum list capacity exceeded (MCU profile) |
+| `E0601` | `spawn` unavailable in this build |
+| `E0602` | task limit reached |
+| `E0603` | `await` on a cancelled task |
+| `E0604` | deadlock: no runnable task |
+| `E0605` | `await` on its own task |
+| `E0606` | closed channel |
+| `E0801` | `ref` or `ptr` crosses the thread boundary |
+| `E0802` | value used after move |
+| `E0803` | `thread` unavailable on this profile or build |
+| `E0804` | `wait until` used in a thread |
+| `E0901` | `native` block without a capability declared in `cube.toml` |
+| `E0902` | `extern` symbol unresolved at link time |
+| `E0903` | incompatible signature between `extern` and the C symbol |
+| `E0401` | step limit reached |
+| `E0402` | memory limit reached |
+| `E0403` | deadline exceeded |
+| `E0404` | maximum call depth |
+| `E0501` | error reported by host |
+| `E0502` | capability denied |
 
-Codurile sunt stabile și nu se renumerotează niciodată.
+Codes are stable and are never renumbered.
 
-### 8.3 Structura diagnosticului
+### 8.3 Diagnostic structure
 
 ```c
 typedef struct {
     const char *code;      // "E0203"
-    BlowfishSpan   span;      // linie, coloană, offset, lungime
-    const char *message;   // text scurt
-    const char *hint;      // sugestie de fix, poate fi NULL
-    const char *chunk;     // numele sursei
+    BlowfishSpan   span;      // line, column, offset, length
+    const char *message;   // short text
+    const char *hint;      // fix suggestion, may be NULL
+    const char *chunk;     // name of the source
 } BlowfishError;
 ```
 
-Reprezentare JSON, pentru consum de către unelte și agenți:
+JSON representation, for consumption by tools and agents:
 
 ```json
 {
@@ -1501,134 +1504,134 @@ Reprezentare JSON, pentru consum de către unelte și agenți:
 
 ---
 
-## 9. Model de memorie — Gills
+## 9. Memory model — Gills
 
-✅ **DECIS** — subsistemul de memorie se numește **Gills**.
+✅ **DECIDED** — the memory subsystem is called **Gills**.
 
-Gills cuprinde: arena internă, regiunile acordate de host, modelul de
-pointeri, contorizarea și revocarea. Nu este un garbage collector.
+Gills comprises: the internal arena, the regions granted by the host, the
+pointer model, accounting and revocation. It is not a garbage collector.
 
-Numele apare doar în documentație și în diagnostice; prefixul din cod rămâne
-`blow_`.
+The name appears only in documentation and diagnostics; the code prefix
+remains `blow_`.
 
-Principiul care ține totul împreună: **host-ul este kernelul, scriptul este un
-proces fără privilegii.** Scriptul are acces arbitrar la memorie în interiorul
-regiunilor acordate de host, și la nimic altceva.
+The principle that holds everything together: **the host is the kernel, the
+script is an unprivileged process.** The script has arbitrary memory access
+inside the regions granted by the host, and to nothing else.
 
-### 9.1 Două modele de memorie
+### 9.1 Two memory models
 
-Memoria depinde de profil, pentru că cerințele sunt opuse: un MCU are RAM fixă
-și un script care trăiește milisecunde; un server are RAM variabilă și un proces
-care trăiește săptămâni.
+Memory depends on the profile, because the requirements are opposite: an MCU
+has fixed RAM and a script that lives for milliseconds; a server has variable
+RAM and a process that lives for weeks.
 
-| Profil | Model | Reset |
+| Profile | Model | Reset |
 |---|---|---|
-| MCU | arenă liniară | la `blow_vm_reset` |
-| host | **mark-sweep GC** | colectare automată |
-| host `--no-gc` | arenă liniară | la `blow_vm_reset` |
+| MCU | linear arena | on `blow_vm_reset` |
+| host | **mark-sweep GC** | automatic collection |
+| host `--no-gc` | linear arena | on `blow_vm_reset` |
 
-#### Arena (MCU și `--no-gc`)
+#### Arena (MCU and `--no-gc`)
 
-- Obiectele de dimensiune variabilă (`string`, `list`, `map`, closure,
-  instanțe `ref`) se alocă liniar din arenă.
-- Arena vine de la host: buffer fix pe MCU, `alloc`/`dealloc` pe HOST.
-- Nu se eliberează individual. Arena se resetează în bloc, la
-  `blow_vm_reset` sau la `blow_vm_free`.
-- Toate alocările trec prin `BlowfishAllocator`.
+- Objects of variable size (`string`, `list`, `map`, closure, `ref`
+  instances) are allocated linearly from the arena.
+- The arena comes from the host: a fixed buffer on the MCU, `alloc`/`dealloc` on HOST.
+- No individual free. The arena is reset as a whole, at
+  `blow_vm_reset` or at `blow_vm_free`.
+- All allocations go through `BlowfishAllocator`.
 
-Implicație acceptată: un script care creează obiecte în buclă consumă arenă
-până la reset. Pe embedded este corect: scripturile sunt scurte și rulează
-într-un buget cunoscut.
+Accepted implication: a script that creates objects in a loop consumes arena
+until reset. On embedded this is correct: scripts are short and run within a
+known budget.
 
 #### Mark-sweep (host)
 
-- Fiecare fir are **heap propriu**. Nu există obiecte partajate între heap-uri.
-- Colectorul rulează în pași mici între instrucțiuni ale VM-ului, cu un buget
-  de timp configurabil (`gc_budget_us`). Nu există pauze lungi.
-- Bariere de scriere la stocarea unei referințe într-un obiect vechi.
-- Root set: globale, stivele de frame-uri, task-urile vii, handle-urile
-  deținute de host.
-- `blow_gc_collect(vm)` forțează o colectare completă (utile în teste).
-- `blow_gc_stats(vm)` raportează bytes folosiți, bytes colectați, număr de
-  cicluri.
+- Each thread has its **own heap**. There are no objects shared between heaps.
+- The collector runs in small steps between VM instructions, with a configurable
+  time budget (`gc_budget_us`). There are no long pauses.
+- Write barriers when storing a reference into an old object.
+- Root set: globals, frame stacks, live tasks, and the handles
+  held by the host.
+- `blow_gc_collect(vm)` forces a full collection (useful in tests).
+- `blow_gc_stats(vm)` reports bytes used, bytes collected, number of
+  cycles.
 
-#### Regula care ține firele separate
+#### The rule that keeps threads separate
 
-Ca heap-urile să rămână independente, valorile partajate între fire nu pot
-conține referințe la heap:
+For the heaps to remain independent, values shared between threads cannot
+contain references to the heap:
 
-- `Shared` acceptă doar primitive și clase `@repr(C)` (layout fix, fără
-  referințe).
-- `atom T` acceptă doar primitive.
-- Canalele **copiază** containerele în heap-ul destinatarului. Nu se transferă
-  referințe.
+- `Shared` accepts only primitives and `@repr(C)` classes (fixed layout, no
+  references).
+- `atom T` accepts only primitives.
+- Channels **copy** containers into the destination's heap. No references
+  are transferred.
 
-Astfel nu există pointeri între heap-uri, iar colectorul unui fir nu trebuie să
-inspecteze obiectele altui fir.
+Thus there are no pointers between heaps, and a thread's collector does not
+have to inspect another thread's objects.
 
-### 9.2 Regiuni acordate
+### 9.2 Granted regions
 
-| Câmp | Semnificație |
+| Field | Meaning |
 |---|---|
-| `id` | identificator stabil, alocat de VM |
-| `generation` | incrementat la revocare; detectează pointerii stali |
-| `base`, `len` | intervalul acoperit |
+| `id` | stable identifier, allocated by the VM |
+| `generation` | incremented on revocation; detects stale pointers |
+| `base`, `len` | the covered range |
 | `perms` | READ / WRITE / DEVICE |
-| `endian` | nativ / big / little |
-| `name` | apare în diagnostice |
+| `endian` | native / big / little |
+| `name` | appears in diagnostics |
 
-- Implicit: **zero regiuni**. Un script fără granturi nu poate atinge memorie
-  din afara VM-ului.
-- `DEVICE` implică acces volatile și interzice orice caching făcut de VM.
-- Regiunile se acordă prin `blow_grant` și se retrag prin `blow_revoke`.
-- Numărul maxim de regiuni simultane este o constantă de build (implicit 8 pe
-  profilul MCU).
+- Default: **zero regions**. A script without grants cannot touch memory
+  outside the VM.
+- `DEVICE` implies volatile access and forbids any caching done by the VM.
+- Regions are granted via `blow_grant` and withdrawn via `blow_revoke`.
+- The maximum number of simultaneous regions is a build constant (default 8
+  on the MCU profile).
 
-### 9.3 Reprezentarea pointerilor
+### 9.3 Pointer representation
 
-Un pointer ocupă **8 bytes**, indiferent de tipul țintei:
+A pointer occupies **8 bytes**, regardless of the target type:
 
-| Câmp | Biți | Rost |
+| Field | Bits | Purpose |
 |---|---|---|
-| `region` | 16 | index în tabela de regiuni; arena are indexul 0 |
-| `generation` | 16 | incrementează la revocare; detectează pointerii stali |
-| `offset` | 32 | offset în bytes față de `base` |
+| `region` | 16 | index into the region table; the arena has index 0 |
+| `generation` | 16 | increments on revocation; detects stale pointers |
+| `offset` | 32 | offset in bytes from `base` |
 
-- `nil` = `region: 0xFFFF, generation: 0, offset: 0`. Un singur test: `p == nil`.
-- O regiune este limitată la 4 GiB. Suficient pentru embedded, iar pointerul
-  rămâne 8 bytes și pe host.
-- Tipul țintei nu se stochează: este static, din `ptr T`.
+- `nil` = `region: 0xFFFF, generation: 0, offset: 0`. A single test: `p == nil`.
+- A region is limited to 4 GiB. Enough for embedded, and the pointer
+  stays 8 bytes on the host too.
+- The target type is not stored: it is static, from `ptr T`.
 
-#### `ref` și `ptr`
+#### `ref` and `ptr`
 
-Au **aceeași reprezentare**. Diferența este la nivel de verificare:
+They have **the same representation**. The difference is at the verification level:
 
-| Tip | Sursă | Ce poate dovedi compilatorul | Cere `raw` |
+| Type | Source | What the compiler can prove | Requires `raw` |
 |---|---|---|---|
-| `ref T` | `ref x` (memorie internă) | durata de viață lexicală | nu |
-| `ptr T` | grant de host, câmp al altui `ptr` | doar că e într-o regiune vie | da |
+| `ref T` | `ref x` (internal memory) | lexical lifetime | no |
+| `ptr T` | host grant, field of another `ptr` | only that it is in a live region | yes |
 
-Pentru `ref`, verificările pot fi eliminate la build când compilatorul le poate
-dovedi. Pentru `ptr`, rămân întotdeauna active.
+For `ref`, the checks can be eliminated at build when the compiler can prove
+them. For `ptr`, they always remain active.
 
-#### Operații
+#### Operations
 
-| Operație | Sintaxă | Verificări |
+| Operation | Syntax | Checks |
 |---|---|---|
-| acces câmp | `uart.status` | bounds, aliniere, generație |
-| citire scalar | `p.read()` | idem |
-| scriere scalar | `p.write(v)` | idem + permisiune WRITE |
-| indexare | `buf[i]` | bounds |
-| aritmetică | `p + n`, `p - n` | la dereferențiere |
-| diferență | `p - q` | aceeași regiune |
-| comparație | `p == q`, `p < q` | aceeași regiune |
-| adresă internă | `ref x` | lexical |
-| conversie de tip | `p as ptr Frame` | doar în `raw`, aliniere la runtime |
+| field access | `uart.status` | bounds, alignment, generation |
+| scalar read | `p.read()` | idem |
+| scalar write | `p.write(v)` | idem + WRITE permission |
+| indexing | `buf[i]` | bounds |
+| arithmetic | `p + n`, `p - n` | on dereference |
+| difference | `p - q` | same region |
+| comparison | `p == q`, `p < q` | same region |
+| internal address | `ref x` | lexical |
+| type conversion | `p as ptr Frame` | only in `raw`, alignment at runtime |
 
-Interzis prin construcție: `ptr` fabricat dintr-un întreg, aritmetică în afara
-regiunii, comparație între regiuni diferite, `*`, `/`, `%` pe pointeri.
+Forbidden by construction: a `ptr` forged from an integer, arithmetic outside
+the region, comparison between different regions, `*`, `/`, `%` on pointers.
 
-#### Verificările unui acces
+#### The checks of an access
 
 1. `region != 0xFFFF`
 2. `region < region_count`
@@ -1636,22 +1639,22 @@ regiunii, comparație între regiuni diferite, `*`, `/`, `%` pe pointeri.
 4. `offset + width <= regions[region].len`
 5. `offset % align_of(T) == 0`
 
-Pentru scriere se adaugă verificarea `perms & WRITE`. Pentru `@device` sau
-`volatile`, accesul folosește opcode-ul volatil.
+For a write, the `perms & WRITE` check is added. For `@device` or
+`volatile`, the access uses the volatile opcode.
 
-Costul este de 4–6 instrucțiuni per acces, aproximativ 10–15 cicluri pe
-Cortex-M0. Se reduce prin: baza regiunii ținută într-un registru al VM-ului,
-hoisting în afara buclelor, eliminare la build când offset-ul și alinierea sunt
-dovedite, și `at_unchecked(n)` explicit în `raw`.
+The cost is 4–6 instructions per access, roughly 10–15 cycles on a
+Cortex-M0. It is reduced by: keeping the region base in a VM register,
+hoisting out of loops, eliminating at build when the offset and alignment are
+proven, and explicit `at_unchecked(n)` in `raw`.
 
-#### Modificatorul `volatile`
+#### The `volatile` modifier
 
-`ptr volatile T` forțează accesul volatil pe orice citire sau scriere prin acel
-pointer. Pentru o clasă `@device`, modificatorul este implicit.
+`ptr volatile T` forces volatile access on any read or write through that
+pointer. For a `@device` class, the modifier is implicit.
 
-#### Granița cu C
+#### The C boundary
 
-Host-ul nu are voie să creadă pe cuvânt un pointer venit din script:
+The host is not allowed to take on faith a pointer coming from the script:
 
 ```c
 void *addr; size_t len;
@@ -1660,102 +1663,102 @@ if (blow_ptr_resolve(vm, value, &addr, &len) != BLOW_OK) {
 }
 ```
 
-`blow_ptr_resolve` aplică aceleași cinci verificări. Un pointer către o regiune
-revocată devine `BLOW_ERR_RUNTIME`, nu segfault.
+`blow_ptr_resolve` applies the same five checks. A pointer to a revoked
+region becomes `BLOW_ERR_RUNTIME`, not a segfault.
 
-### 9.4 `raw` și ce nu schimbă el
+### 9.4 `raw` and what it does not change
 
-Sintaxa și lista de operații sunt în §7.7. Regula de verificare:
+The syntax and the operation list are in §7.7. The verification rule:
 
-- Dereferențierea în afara unui bloc `raw` → `E0210`, la build.
-- `raw` **nu** dezactivează bounds check, aliniere sau verificarea generației.
-  Verificările rămân active, pentru că ele sunt garanția de „fără UB”. `raw`
-  cere doar ca intenția să fie explicită și auditabilă.
+- Dereferencing outside a `raw` block → `E0210`, at build.
+- `raw` **does not** disable bounds checks, alignment or generation checking.
+  The checks remain active, because they are the "no UB" guarantee. `raw`
+  only requires the intent to be explicit and auditable.
 
-### 9.5 Volatile și bariere
+### 9.5 Volatile and fences
 
-- `@device` pe o class → toate accesele la câmpuri sunt volatile.
-- `@volatile` pe câmp → doar acel câmp.
-- Opcode-uri dedicate (`u32_load_vol`, `u32_store_vol`); VM-ul accesează prin
-  calificator `volatile` în C, ca host-ul să nu poată optimiza accesul.
+- `@device` on a class → all field accesses are volatile.
+- `@volatile` on a field → only that field.
+- Dedicated opcodes (`u32_load_vol`, `u32_store_vol`); the VM accesses through
+  the `volatile` qualifier in C, so the host cannot optimize the access away.
 - `fence()`, `fence_acquire()`, `fence_release()`.
-- Compilatorul nu reordonează accese volatile între ele, nici în jurul unui
-  fence. Barierele se traduc prin macro-uri de platformă (`BLOW_BARRIER_FULL`
-  etc.) definite în adaptorul de portare.
+- The compiler does not reorder volatile accesses among themselves, nor around a
+  fence. Fences are translated through platform macros (`BLOW_BARRIER_FULL`
+  etc.) defined in the porting adapter.
 
-### 9.6 Aliniere și lățime
+### 9.6 Alignment and width
 
-- Dereferențierea cere alinierea naturală a tipului țintă; altfel `E0306`.
-- `read_unaligned` / `write_unaligned` sunt disponibile în `raw`, pentru
-  formate packed.
-- Lățimea accesului trebuie să corespundă tipului: `ptr u32` produce acces de
-  4 bytes, nu de 1 sau 8.
+- Dereferencing requires the natural alignment of the target type; otherwise `E0306`.
+- `read_unaligned` / `write_unaligned` are available in `raw`, for
+  packed formats.
+- The access width must match the type: `ptr u32` produces a 4-byte access,
+  not 1 or 8.
 
-### 9.7 Biți
+### 9.7 Bits
 
-Bitfields în stil C sunt **interzise**: layout-ul lor este definit de
-implementare și variază între compilatoare. În locul lor, metode pe întregi:
+C-style bitfields are **forbidden**: their layout is implementation-defined and
+varies between compilers. Instead, methods on integers:
 
 ```blow
 var ctrl = regs.ctrl
-ctrl = ctrl.with_bits(0, 2, mode)     // scrie 2 biți la offset 0
-val mode = ctrl.bits(0, 2)            // citește 2 biți
+ctrl = ctrl.with_bits(0, 2, mode)     // writes 2 bits at offset 0
+val mode = ctrl.bits(0, 2)            // reads 2 bits
 ```
 
-Când `offset` și `width` sunt constante — adică aproape mereu — masca și
-shift-ul se pliază la build, iar bytecode-ul rezultat este identic cu cel scris
-manual în C.
+When `offset` and `width` are constants — that is, almost always — the mask and
+shift fold at build, and the resulting bytecode is identical to what is
+written by hand in C.
 
 ### 9.8 Endianness
 
-- Endianness-ul țintei vine din configurație; accesul multi-byte îl respectă.
-- `@endian(big)` pe o class → toate câmpurile se citesc și se scriu
+- The target endianness comes from the configuration; multi-byte access respects it.
+- `@endian(big)` on a class → all fields are read and written
   big-endian.
-- Metode explicite: `x.swap_bytes()`, `x.to_be()`, `x.to_le()`.
+- Explicit methods: `x.swap_bytes()`, `x.to_be()`, `x.to_le()`.
 
-### 9.9 DMA și buffere externe
+### 9.9 DMA and external buffers
 
-- Host-ul acordă un buffer ca regiune `READ | WRITE | DEVICE`; scriptul
-  primește `ptr u8` și lungimea.
-- VM-ul **nu atinge cache-urile**. Mentenanța de cache (clean/invalidate) este
-  responsabilitatea host-ului, prin callback-uri.
-- Orice buffer DMA se tratează ca volatile, cu `fence()` înainte și după.
-- Fără asta, pe ținte cu cache (Cortex-M7), datele citite sunt stale. Este un
-  bug clasic, iar documentația trebuie să-l numească explicit.
+- The host grants a buffer as a `READ | WRITE | DEVICE` region; the script
+  receives a `ptr u8` and the length.
+- The VM **does not touch caches**. Cache maintenance (clean/invalidate) is
+  the host's responsibility, through callbacks.
+- Any DMA buffer is treated as volatile, with `fence()` before and after.
+- Without this, on targets with cache (Cortex-M7), the data read is stale. It
+  is a classic bug, and the documentation must name it explicitly.
 
-### 9.10 Revocare și pointeri stali
+### 9.10 Revocation and stale pointers
 
-- `blow_revoke` incrementează generația regiunii.
-- Orice pointer cu generație veche produce `E0502` la acces, nu comportament
-  nedefinit.
-- Un grant poate fi acordat pe durata unui apel și retras la întoarcere; orice
-  pointer scăpat mai departe devine detectabil, nu periculos.
+- `blow_revoke` increments the region's generation.
+- Any pointer with an old generation produces `E0502` on access, not
+  undefined behavior.
+- A grant can be given for the duration of a call and withdrawn on return; any
+  pointer that escapes further becomes detectable, not dangerous.
 
-### 9.11 Costul verificărilor
+### 9.11 The cost of the checks
 
-- Fiecare acces prin pointer are un bounds check (regiune + offset) și un
-  check de aliniere.
-- Verificarea la build elimină check-ul când offset-ul este constant și în
-  interiorul regiunii cunoscute la build.
-- Buclele cu invariant cunoscut hoist-uiesc verificarea în afara buclei.
-- `at_unchecked(n)` este escape hatch-ul explicit, doar în `raw`.
-- Workload-ul `mmio_sim` din `BENCHMARKS.md` măsoară exact acest cost.
+- Every access through a pointer has a bounds check (region + offset) and an
+  alignment check.
+- Verification at build eliminates the check when the offset is constant and
+  inside the region known at build.
+- Loops with a known invariant hoist the check outside the loop.
+- `at_unchecked(n)` is the explicit escape hatch, only in `raw`.
+- The `mmio_sim` workload in `BENCHMARKS.md` measures exactly this cost.
 
-### 9.12 Ce garantăm
+### 9.12 What we guarantee
 
-| Garanție | Mecanism |
+| Guarantee | Mechanism |
 |---|---|
-| fără comportament nedefinit în codul Blowfish | orice acces e validat contra unei regiuni vii; `native` este excepția declarată |
-| fără acces în afara granturilor | pointerii nu pot fi fabricați din întregi |
-| fără pointeri dangling | generații per regiune |
-| layout compatibil C | `@repr(C)` |
-| cost previzibil | frame fix, arenă fără GC, fără caching ascuns |
+| no undefined behavior in Blowfish code | every access is validated against a live region; `native` is the declared exception |
+| no access outside grants | pointers cannot be forged from integers |
+| no dangling pointers | per-region generations |
+| C-compatible layout | `@repr(C)` |
+| predictable cost | fixed frame, arena without GC, no hidden caching |
 
 ---
 
-## 10. API de embedding
+## 10. Embedding API
 
-🟡 **PROPUS** — schiță, de rafinat la implementare.
+🟡 **PROPOSED** — sketch, to be refined during implementation.
 
 ```c
 #ifndef BLOW_H
@@ -1769,10 +1772,10 @@ typedef struct BlowfishValue BlowfishValue;
 
 typedef enum {
     BLOW_OK = 0,
-    BLOW_ERR_LOAD,      // eroare lexicală, sintactică sau de verificare
-    BLOW_ERR_RUNTIME,   // excepție neprinsă
-    BLOW_ERR_LIMIT,     // buget depășit
-    BLOW_ERR_HOST,      // funcție de host a eșuat
+    BLOW_ERR_LOAD,      // lexical, syntax or verification error
+    BLOW_ERR_RUNTIME,   // uncaught exception
+    BLOW_ERR_LIMIT,     // budget exceeded
+    BLOW_ERR_HOST,      // host function failed
     BLOW_ERR_NOMEM
 } BlowfishStatus;
 
@@ -1780,12 +1783,12 @@ typedef struct {
     void *(*alloc)(void *ud, size_t size, size_t align);
     void  (*dealloc)(void *ud, void *ptr, size_t size);
     void   *ud;
-    void   *arena;          // buffer fix; alternativă la alloc (MCU)
+    void   *arena;          // fixed buffer; alternative to alloc (MCU)
     size_t  arena_size;
     struct {
         uint64_t max_steps;
         size_t   max_bytes;
-        uint32_t deadline_ms;   // 0 = fără deadline
+        uint32_t deadline_ms;   // 0 = no deadline
         uint16_t max_depth;
     } limits;
 } BlowfishConfig;
@@ -1808,7 +1811,7 @@ BlowfishStatus  blow_call(BlowfishVM *vm, const char *fn,
 const BlowfishError *blow_last_error(BlowfishVM *vm);
 int          blow_error_json(BlowfishVM *vm, char *buf, size_t cap);
 
-// ── Gills: regiuni de memorie acordate scriptului ─────────────────────
+// ── Gills: memory regions granted to the script ────────────────────────
 typedef uint32_t BlowfishGrantId;
 
 typedef enum {
@@ -1827,27 +1830,27 @@ typedef struct {
     const char  *name;
     void        *base;
     size_t       len;
-    uint32_t     perms;      // combinație de BlowfishPerm
+    uint32_t     perms;      // combination of BlowfishPerm
     BlowfishEndian  endian;
 } BlowfishGrant;
 
 BlowfishGrantId blow_grant(BlowfishVM *vm, const BlowfishGrant *g);
 void         blow_revoke(BlowfishVM *vm, BlowfishGrantId id);
 
-// Vizualizări zero-copy peste memoria acordată
+// Zero-copy views over granted memory
 BlowfishStatus blow_make_slice(BlowfishVM *vm, BlowfishGrantId id,
                              size_t offset, size_t count, BlowfishValue *out);
 BlowfishStatus blow_ptr_resolve(BlowfishVM *vm, BlowfishValue v,
                               void **addr, size_t *len);
 
-// ── Output: sink injectat de host (câmp al BlowfishConfig) ────────────────
+// ── Output: sink injected by the host (a BlowfishConfig field) ────────────
 typedef struct {
     void (*write)(void *ud, const char *s, size_t len);
     bool (*format_float)(double v, char *buf, size_t cap);
     void *ud;
 } BlowfishOutput;
 
-// Introspecție: ce poate face scriptul, fără să ghicească
+// Introspection: what the script can do, without guessing
 typedef struct {
     const char   *name;
     int           arity;
@@ -1860,25 +1863,25 @@ int          blow_list_globals(BlowfishVM *vm, BlowfishFnInfo *out, int max);
 #endif
 ```
 
-Reguli de contract:
+Contract rules:
 
-- VM-ul nu apelează niciodată `abort`, nu scrie pe stdout, nu deschide
-  fișiere.
-- Nicio funcție nu alocă fără să treacă prin `BlowfishConfig`.
-- Toate funcțiile întorc `BlowfishStatus`; niciuna nu întoarce valori prin
-  excepții C.
-- `blow_last_error` întoarce un pointer valid până la următorul apel pe VM.
-- Un script nu poate fabrica pointeri din întregi. Singura sursă de memorie
-  exterioară este `blow_grant`; fără granturi, scriptul nu atinge nimic din
-  afara VM-ului.
+- The VM never calls `abort`, never writes to stdout, never opens
+  files.
+- No function allocates without going through `BlowfishConfig`.
+- All functions return `BlowfishStatus`; none returns values through C
+  exceptions.
+- `blow_last_error` returns a pointer valid until the next call on the VM.
+- A script cannot forge pointers from integers. The only source of external
+  memory is `blow_grant`; without grants, the script touches nothing outside
+  the VM.
 
 ---
 
-## 11. Conformanță
+## 11. Conformance
 
-🟡 **PROPUS**
+🟡 **PROPOSED**
 
-Suite de teste executabile, fără dependențe:
+Executable test suites, with no dependencies:
 
 ```
 tests/lang/001-arithmetic.x
@@ -1886,145 +1889,145 @@ tests/lang/001-arithmetic.expect
 tests/lang/002-enums.x
 tests/lang/002-enums.expect
 tests/errors/E0203-add-mixed.x
-tests/errors/E0203-add-mixed.expect   # conține "E0203"
+tests/errors/E0203-add-mixed.expect   # contains "E0203"
 ```
 
-Convenție: liniile `//! expect: <text>` din `.x` descriu output-ul așteptat,
-ca testul și exemplul să fie același artefact. Un fișier `.expect` poate
-conține fie output, fie un cod de eroare.
+Convention: the `//! expect: <text>` lines in `.x` describe the expected
+output, so that the test and the example are the same artifact. An `.expect`
+file can contain either output or an error code.
 
-Aceleași fișiere pot fi date ca context unui model, ca să învețe limbajul din
-exemple verificate, nu din presupuneri.
+The same files can be given as context to a model, so that it learns the
+language from verified examples, not from guesses.
 
 ---
 
-## 12. Jurnal de decizii
+## 12. Decision log
 
-| # | Decizie | Status | Motiv |
+| # | Decision | Status | Reason |
 |---|---|---|---|
-| 001 | Numele limbajului: **Blowfish**, binar `blow` | ✅ | redenumit din Neura (decizia 091); riscurile de nume acceptate conștient |
-| 002 | Limbaj de scripting embedded, implementat în **C11** | ✅ | cerință de proiect |
-| 003 | ~~Interpretor tree-walking în v0.1~~ | ↩ | înlocuit de decizia 021 |
-| 004 | Memorie prin **arenă**, fără GC în v0.1 | ✅ | determinism, fezabilitate pe MCU |
-| 005 | Sintaxă **stil C cu acolade** | ✅ | familiaritate, parser simplu |
-| 006 | **C + Rust + Go + PHP pe straturi** | ✅ | fiecare părinte autoritar pe un singur strat |
-| 007 | **Enums în două forme** + `match` exhaustiv | ✅ | C-compatibil + sum types cu cost zero |
-| 008 | ~~`struct` + `impl`~~ | ↩ | înlocuit de 033 |
-| 009 | **Două profile**, MCU ca referință | ✅ | constrângerea MCU forțează decizii bune |
-| 010 | Tipare opțională, verificată la încărcare | ✅ | erori pe device, nu în bucla de control |
-| 011 | Excepții în script, **status codes la FFI** | ✅ | straturi diferite, părinți diferiți |
-| 012 | ~~`let` imutabil, `var` mutabil~~ | ↩ | înlocuit de 034 |
-| 013 | Fără zero values; inițializare obligatorie | ✅ | zero values sunt footgun |
-| 014 | `list` și `map` separate | ✅ | array-ul PHP e cea mai mare sursă de bug-uri din PHP |
-| 015 | Precedența operatorilor **după Rust** | ✅ | evită capcana `a & b == c` din C |
-| 016 | Fără conversii implicite, fără truthiness | ✅ | determinism, cod generabil |
-| 017 | ~~Punct și virgulă obligatoriu~~ | ↩ | înlocuit de 038 |
-| 018 | Overflow întreg **detectat**, wraparound explicit | ✅ | bug-urile tăcute pe embedded sunt cele mai scumpe |
-| 019 | `map` ordonat după inserție | ✅ | de la PHP; determinism la iterare |
-| 020 | `cube fmt` canonic, obligatoriu | ⏸ | de la Go; se implementează după parser |
-| 021 | Backend: **bytecode compilat pe host**, VM pe device | ✅ | supersede 003; permite runner fără parser |
-| 022 | Runner fără lexer/parser (`BLOW_PROFILE_RUNNER`) | ✅ | flash economisit, suprafață de atac redusă |
-| 023 | Aritmetică de pointeri + acces arbitrar **în regiunile acordate** | ✅ | cerință hardware; securitate prin capabilități |
-| 024 | Dereferențiere doar în `raw` | ✅ | suprafață de audit: `grep -n 'raw {'` |
-| 025 | `raw` **nu** dezactivează verificările | ✅ | altfel reintroducem UB |
-| 026 | Bitfields C interzise; metode pe întregi cu folding | ✅ | layout definit, zero cost |
-| 027 | Subsistemul de memorie se numește **Gills** (fost Neuron) | ✅ | redenumit odată cu limbajul, decizia 091 |
-| 028 | Pipeline-ul de optimizare se numește **Convolutions** | ✅ | decizie de produs; pass = filter |
-| 029 | Pachetele se numesc **cubes**, unealta `cube` | ✅ | analog Cargo; CLI scurt |
-| 030 | Fără build scripts în cubes | ✅ | supply chain |
-| 031 | Măsurare înainte de optimizare | ✅ | `BENCHMARKS.md` |
-| 032 | `func` este singurul cuvânt pentru funcții | ✅ | fără sinonime; o singură formă canonică |
-| 033 | `class` înlocuiește `struct` + `impl`; metodele stau în corpul clasei | ✅ | un construct mai puțin |
-| 034 | `val` / `var`; `mut fn` eliminat | ✅ | mutația depinde de binding, nu de semnătură |
-| 035 | `raw` înlocuiește `unsafe` | ✅ | numele spune ce face |
-| 036 | Fără `&` și `*`; `ref x`, `p.read()`, `p.write(v)` | ✅ | fără zgomot de simboluri |
-| 037 | Instanțiere cu argumente numite: `Point(x: 1)` | ✅ | elimină ambiguitatea `if x { }` |
-| 038 | Fără punct și virgulă; newline termină statement-ul | ✅ | revine asupra deciziei 017; lizibilitate |
-| 039 | `nil` singur; `null` eliminat | ✅ | un concept, nu două |
-| 040 | `spawn` / `await`: task-uri cooperative, scheduler determinist | ✅ | diferențiator, compatibil cu MCU |
-| 041 | `spawn` se implementează în v0.2, sintaxa e rezervată acum | ✅ | nu spargem limbajul mai târziu |
-| 042 | Literali de map cu chei identificator: `{ key: v }` | ✅ | lizibilitate, fără ghilimele inutile |
-| 043 | Acces cu punct pe map-uri; numele metodelor sunt rezervate | ✅ | ergonomie fără ambiguitate la runtime |
-| 044 | Fără tipul `Collection`; map-ul este colecția | ✅ | un singur nume per construct |
-| 045 | `clear()` / `values()` / `entries()` în locul lui `destroy()` / `all()` | ✅ | nume care nu mint |
-| 046 | `to_map()` explicit pe clase, fără comportament implicit de colecție | ✅ | păstrează verificarea câmpurilor |
-| 047 | `??=` înlocuiește auto-vivificarea din PHP | ✅ | comoditate fără magie |
-| 048 | `list.grid(dims, v)` pentru matrice N-dimensională | ✅ | dimensiuni independente, fără aliasare |
-| 049 | Pointeri grași de 8 bytes `(regiune, generație, offset)` | ✅ | singura formă verificabilă fără UB |
-| 050 | `ref` și `ptr`: aceeași reprezentare, verificare diferită | ✅ | zero-cost intern, siguranță extern |
-| 051 | `slice T` pentru buffere externe zero-copy | ✅ | bounds pe lungime, nu pe regiune |
-| 052 | `volatile` ca modificator de tip | ✅ | registre scalare fără clasă dedicată |
-| 053 | `print` / `write` / `str` cu sink injectat; `E0502` fără sink | ✅ | fără I/O implicit |
-| 054 | `echo` respins | ✅ | duplicat cu semantică mai slabă |
-| 055 | Căi de module cu `::` | ✅ | distincte de accesul cu punct |
-| 056 | Modul = fișier, fără keyword `mod` | ✅ | mai puțină configurare |
-| 057 | `fn` acceptat ca alias pentru `func`; `cube fmt` emite `func` | ✅ | cerință explicită, formă canonică unică la ieșire |
-| 058 | `use path::*` permis, cu reguli de conflict | 🟡 | comoditate; de evitat în cubes |
-| 059 | Extensia fișierelor sursă este `.x` | ✅ | decizie de produs, înghețată |
-| 060 | `thread` = paralelism real, separat de `spawn` | ✅ | `spawn` rămâne cooperativ și determinist |
-| 061 | Programele cu `thread` sunt nedeterministe; `--deterministic` le respinge | ✅ | determinismul devine condiționat, nu eliminat |
-| 062 | `ref` și `ptr` nu traversează granița dintre fire | ✅ | fără borrow checker, singura garanție solidă |
-| 063 | Stare partajată doar prin `Shared`, `atom` și canale | ✅ | race-free prin construcție |
-| 064 | `thread` doar pe ținte cu fire; single-core → `E0803` | ✅ | fără fallback cu semantică diferită |
-| 065 | `channel` FIFO bounded, primitiva principală între fire | ✅ | determinism cu un singur consumator |
-| 066 | `send` pe plin și `recv` pe gol suspendă, nu pierd și nu consumă CPU | ✅ | backpressure previzibil |
-| 067 | Deadlock-ul între fire este limitat de `deadline_ms` al host-ului | ✅ | plasă de siguranță pe device |
-| 068 | `select` amânat și marcat nedeterminist | ⏸ | se adaugă doar dacă apare nevoia |
-| 069 | `repeat { } until cond` cu test la sfârșit | ✅ | corpul rulează cel puțin o dată |
-| 070 | `foreach` respins; `for x in ...` acoperă iterația | ✅ | o singură formă canonică |
-| 071 | Forma inversată `until cond { } repeat` respinsă | ✅ | fără putere în plus, doar confuzie |
-| 072 | `wait until cond` ca așteptare cooperativă | ✅ | suspendă task-ul fără busy-wait |
-| 073 | Etichete pe bucle amânate | ⏸ | se adaugă doar dacă apare nevoia reală |
-| 074 | `native c { }` + `extern func` pentru cod C inline | ✅ | refolosirea driverelor vendor, performanță |
-| 075 | `native` cere capabilitate explicită și semnătură în registry | ✅ | cod nativ = execuție arbitrară |
-| 076 | `--deterministic` respinge `native` | ✅ | C-ul nu poate fi determinist prin construcție |
-| 077 | ISR-uri permise în `native c`, fără callback în VM | ✅ | VM-ul nu este reentrant |
-| 078 | GC mark-sweep pe host, arenă pe MCU | ✅ | serverele nu pot trăi cu arenă resetabilă |
-| 079 | Reactor I/O integrat în scheduler | ✅ | mii de conexiuni pe un fir |
-| 080 | Interfețe cu dispatch explicit, fără moștenire de stare | ✅ | polimorfism fără să reintroducem OOP |
-| 081 | Biblioteca standard ca cubes separate | ✅ | nucleul rămâne mic |
-| 082 | `Shared` doar valori fără referințe la heap | ✅ | heap-uri separate per fir |
-| 083 | Canalele copiază containerele în heap-ul destinatarului | ✅ | fără pointeri între heap-uri |
-| 084 | Faze de implementare v0.1–v0.5 | ✅ | ordine clară, fără scope nelimitat |
-| 085 | Intervale `..` / `..=`, fără `step` | ✅ | suficient pentru bucle |
-| 086 | `yield()` rămâne funcție builtin | ✅ | nu are nevoie de obiect |
-| 087 | Anularea se face la următorul punct de suspendare | ✅ | cooperativ prin design |
-| 088 | Granturile trăiesc cât VM-ul; revocare explicită | ✅ | simplu și previzibil |
-| 089 | `[stack]` în `cube.toml` pentru workspace | ✅ | mai puține fișiere |
-| 090 | Câmpurile au vizibilitatea clasei; fără `pub` per câmp | ✅ | mai puțină configurare în v0.1 |
-| 091 | Redenumire **Neura → Blowfish**; **Neuron → Gills**; prefix C `blow_` / `Blowfish*` | ✅ | decizie de produs; documentele păstrează urma redenumirii |
+| 001 | Language name: **Blowfish**, binary `blow` | ✅ | renamed from Neura (decision 091); name risks consciously accepted |
+| 002 | Embedded scripting language, implemented in **C11** | ✅ | project requirement |
+| 003 | ~~Tree-walking interpreter in v0.1~~ | ↩ | superseded by decision 021 |
+| 004 | Memory through an **arena**, no GC in v0.1 | ✅ | determinism, feasibility on MCU |
+| 005 | **C-style syntax with braces** | ✅ | familiarity, simple parser |
+| 006 | **C + Rust + Go + PHP in layers** | ✅ | each parent authoritative on a single layer |
+| 007 | **Enums in two forms** + exhaustive `match` | ✅ | C-compatible + zero-cost sum types |
+| 008 | ~~`struct` + `impl`~~ | ↩ | superseded by 033 |
+| 009 | **Two profiles**, MCU as reference | ✅ | the MCU constraint forces good decisions |
+| 010 | Optional typing, checked at load | ✅ | errors on device, not in the control loop |
+| 011 | Exceptions in the script, **status codes at the FFI** | ✅ | different layers, different parents |
+| 012 | ~~`let` immutable, `var` mutable~~ | ↩ | superseded by 034 |
+| 013 | No zero values; mandatory initialization | ✅ | zero values are a footgun |
+| 014 | Separate `list` and `map` | ✅ | PHP's array is the biggest source of bugs in PHP |
+| 015 | Operator precedence **following Rust** | ✅ | avoids the C `a & b == c` trap |
+| 016 | No implicit conversions, no truthiness | ✅ | determinism, generatable code |
+| 017 | ~~Mandatory semicolon~~ | ↩ | superseded by 038 |
+| 018 | Integer overflow **detected**, explicit wraparound | ✅ | silent bugs on embedded are the most expensive |
+| 019 | `map` ordered by insertion | ✅ | from PHP; determinism on iteration |
+| 020 | Canonical, mandatory `cube fmt` | ⏸ | from Go; implemented after the parser |
+| 021 | Backend: **bytecode compiled on the host**, VM on the device | ✅ | supersedes 003; allows a runner without a parser |
+| 022 | Runner without lexer/parser (`BLOW_PROFILE_RUNNER`) | ✅ | flash saved, reduced attack surface |
+| 023 | Pointer arithmetic + arbitrary access **inside granted regions** | ✅ | hardware requirement; security through capabilities |
+| 024 | Dereference only in `raw` | ✅ | audit surface: `grep -n 'raw {'` |
+| 025 | `raw` **does not** disable checks | ✅ | otherwise we reintroduce UB |
+| 026 | C bitfields forbidden; methods on integers with folding | ✅ | defined layout, zero cost |
+| 027 | The memory subsystem is called **Gills** (formerly Neuron) | ✅ | renamed together with the language, decision 091 |
+| 028 | The optimization pipeline is called **Convolutions** | ✅ | product decision; pass = filter |
+| 029 | Packages are called **cubes**, the tool `cube` | ✅ | Cargo analogue; short CLI |
+| 030 | No build scripts in cubes | ✅ | supply chain |
+| 031 | Measure before optimizing | ✅ | `BENCHMARKS.md` |
+| 032 | `func` is the only word for functions | ✅ | no synonyms; a single canonical form |
+| 033 | `class` replaces `struct` + `impl`; methods live in the class body | ✅ | one construct less |
+| 034 | `val` / `var`; `mut fn` removed | ✅ | mutation depends on the binding, not on the signature |
+| 035 | `raw` replaces `unsafe` | ✅ | the name says what it does |
+| 036 | No `&` and `*`; `ref x`, `p.read()`, `p.write(v)` | ✅ | no symbol noise |
+| 037 | Instantiation with named arguments: `Point(x: 1)` | ✅ | removes the `if x { }` ambiguity |
+| 038 | No semicolon; newline terminates the statement | ✅ | reverts decision 017; readability |
+| 039 | `nil` alone; `null` removed | ✅ | one concept, not two |
+| 040 | `spawn` / `await`: cooperative tasks, deterministic scheduler | ✅ | differentiator, MCU-compatible |
+| 041 | `spawn` is implemented in v0.2, the syntax is reserved now | ✅ | we do not break the language later |
+| 042 | Map literals with identifier keys: `{ key: v }` | ✅ | readability, no needless quotes |
+| 043 | Dot access on maps; method names are reserved | ✅ | ergonomics without runtime ambiguity |
+| 044 | No `Collection` type; the map is the collection | ✅ | a single name per construct |
+| 045 | `clear()` / `values()` / `entries()` instead of `destroy()` / `all()` | ✅ | names that do not lie |
+| 046 | Explicit `to_map()` on classes, no implicit collection behavior | ✅ | preserves field checking |
+| 047 | `??=` replaces PHP's auto-vivification | ✅ | convenience without magic |
+| 048 | `list.grid(dims, v)` for N-dimensional matrices | ✅ | independent dimensions, no aliasing |
+| 049 | Fat 8-byte pointers `(region, generation, offset)` | ✅ | the only verifiable form without UB |
+| 050 | `ref` and `ptr`: same representation, different checking | ✅ | zero cost internally, safety externally |
+| 051 | `slice T` for zero-copy external buffers | ✅ | bounds on the length, not on the region |
+| 052 | `volatile` as a type modifier | ✅ | scalar registers without a dedicated class |
+| 053 | `print` / `write` / `str` with an injected sink; `E0502` without a sink | ✅ | no implicit I/O |
+| 054 | `echo` rejected | ✅ | duplicate with weaker semantics |
+| 055 | Module paths with `::` | ✅ | distinct from dot access |
+| 056 | Module = file, no `mod` keyword | ✅ | less configuration |
+| 057 | `fn` accepted as an alias for `func`; `cube fmt` emits `func` | ✅ | explicit requirement, single canonical form on output |
+| 058 | `use path::*` allowed, with conflict rules | 🟡 | convenience; to be avoided in cubes |
+| 059 | The source file extension is `.x` | ✅ | product decision, frozen |
+| 060 | `thread` = real parallelism, separate from `spawn` | ✅ | `spawn` remains cooperative and deterministic |
+| 061 | Programs with `thread` are non-deterministic; `--deterministic` rejects them | ✅ | determinism becomes conditional, not eliminated |
+| 062 | `ref` and `ptr` do not cross the thread boundary | ✅ | without a borrow checker, the only solid guarantee |
+| 063 | Shared state only through `Shared`, `atom` and channels | ✅ | race-free by construction |
+| 064 | `thread` only on targets with threads; single-core → `E0803` | ✅ | no fallback with different semantics |
+| 065 | `channel` bounded FIFO, the main primitive between threads | ✅ | determinism with a single consumer |
+| 066 | `send` on full and `recv` on empty suspend, do not lose and do not burn CPU | ✅ | predictable backpressure |
+| 067 | Deadlock between threads is bounded by the host's `deadline_ms` | ✅ | safety net on device |
+| 068 | `select` postponed and marked non-deterministic | ⏸ | added only if the need arises |
+| 069 | `repeat { } until cond` with the test at the end | ✅ | the body runs at least once |
+| 070 | `foreach` rejected; `for x in ...` covers iteration | ✅ | a single canonical form |
+| 071 | The inverted form `until cond { } repeat` rejected | ✅ | no extra power, just confusion |
+| 072 | `wait until cond` as cooperative waiting | ✅ | suspends the task without busy-waiting |
+| 073 | Labels on loops postponed | ⏸ | added only if the real need arises |
+| 074 | `native c { }` + `extern func` for inline C code | ✅ | reuse of vendor drivers, performance |
+| 075 | `native` requires an explicit capability and a signature in the registry | ✅ | native code = arbitrary execution |
+| 076 | `--deterministic` rejects `native` | ✅ | C cannot be deterministic by construction |
+| 077 | ISRs allowed in `native c`, without a callback into the VM | ✅ | the VM is not reentrant |
+| 078 | Mark-sweep GC on host, arena on MCU | ✅ | servers cannot live with a resettable arena |
+| 079 | I/O reactor integrated into the scheduler | ✅ | thousands of connections on one thread |
+| 080 | Interfaces with explicit dispatch, no state inheritance | ✅ | polymorphism without reintroducing OOP |
+| 081 | The standard library as separate cubes | ✅ | the core stays small |
+| 082 | `Shared` only values without heap references | ✅ | separate heaps per thread |
+| 083 | Channels copy containers into the destination's heap | ✅ | no pointers between heaps |
+| 084 | Implementation phases v0.1–v0.5 | ✅ | clear order, no unlimited scope |
+| 085 | Ranges `..` / `..=`, without `step` | ✅ | enough for loops |
+| 086 | `yield()` remains a builtin function | ✅ | it does not need an object |
+| 087 | Cancellation happens at the next suspension point | ✅ | cooperative by design |
+| 088 | Grants live as long as the VM; explicit revocation | ✅ | simple and predictable |
+| 089 | `[stack]` in `cube.toml` for the workspace | ✅ | fewer files |
+| 090 | Fields have the class's visibility; no per-field `pub` | ✅ | less configuration in v0.1 |
+| 091 | Rename **Neura → Blowfish**; **Neuron → Gills**; C prefix `blow_` / `Blowfish*` | ✅ | product decision; the documents keep the trace of the rename |
 
 ---
 
-## 13. Întrebări deschise
+## 13. Open questions
 
-Doar cele care nu blochează implementarea. Cele rezolvate au intrat în jurnalul
-de decizii.
+Only those that do not block implementation. The resolved ones have entered the
+decision log.
 
-### 13.1 Înainte de primul release
+### 13.1 Before the first release
 
-1. **Semnarea bytecode-ului:** algoritm și format de cheie.
-2. **Numele registrului:** `Lattice` sau altceva.
-3. **Namespace pentru cubes:** plat sau cu scope.
-4. **Capabilitatea `threads`:** separată în `cube.toml` sau implicită pe `host`.
+1. **Bytecode signing:** algorithm and key format.
+2. **Registry name:** `Lattice` or something else.
+3. **Namespace for cubes:** flat or with scope.
+4. **The `threads` capability:** separate in `cube.toml` or implicit on `host`.
 
-### 13.2 La implementare
+### 13.2 At implementation
 
-5. **`BlowfishValue`:** tag de 16 bytes în v0.1; NaN-boxing doar pe host.
-6. **Regiuni Gills:** maxim 8 pe MCU.
-7. **Task-uri pe MCU:** 4 implicite.
-8. **Fire pe host:** 64 implicite; stack fix sau configurabil.
-9. **Lock-uri:** nerecursive (recomandat) sau recursive.
-10. **`atom` pe 32 de biți:** suport și pentru valori de 64 de biți?
-11. **`channel`:** `any` în v0.1; `channel of T` când apar genericele.
-12. **`map` pe MCU:** capacitate fixă implicită.
-13. **Buget GC:** `gc_budget_us` implicit pe host.
+5. **`BlowfishValue`:** 16-byte tag in v0.1; NaN-boxing only on host.
+6. **Gills regions:** at most 8 on the MCU.
+7. **Tasks on the MCU:** 4 by default.
+8. **Threads on the host:** 64 by default; fixed or configurable stack.
+9. **Locks:** non-recursive (recommended) or recursive.
+10. **`atom` on 32 bits:** support for 64-bit values too?
+11. **`channel`:** `any` in v0.1; `channel of T` when generics arrive.
+12. **`map` on the MCU:** fixed capacity by default.
+13. **GC budget:** default `gc_budget_us` on the host.
 
-### 13.3 Amânate
+### 13.3 Postponed
 
-14. Features în stil Cargo.
-15. Etichete de buclă.
-16. `select`, marcat nedeterminist.
+14. Cargo-style features.
+15. Loop labels.
+16. `select`, marked non-deterministic.
 17. `wait until ... timeout`.
 18. `cube doc`.
 
@@ -2032,29 +2035,29 @@ de decizii.
 
 ## 14. Cubes
 
-✅ **DECIS** — sistemul de pachete se numește **cubes**; unealta de build se
-numește `cube`.
+✅ **DECIDED** — the package system is called **cubes**; the build tool is
+called `cube`.
 
-### 14.1 Vocabular
+### 14.1 Vocabulary
 
-| Termen | Cargo | Blowfish |
+| Term | Cargo | Blowfish |
 |---|---|---|
-| pachet | crate | **cube** |
+| package | crate | **cube** |
 | manifest | `Cargo.toml` | **`cube.toml`** |
 | lockfile | `Cargo.lock` | **`cubes.lock`** |
-| registru | crates.io | **Lattice** |
+| registry | crates.io | **Lattice** |
 | workspace | workspace | **stack** |
-| unitate de build | target | **profile** (`mcu`, `host`) |
-| unealtă | `cargo` | **`cube`** |
+| build unit | target | **profile** (`mcu`, `host`) |
+| tool | `cargo` | **`cube`** |
 
-### 14.2 Structura unui cube
+### 14.2 Structure of a cube
 
 ```
 gpio/
 ├── cube.toml
 ├── src/
-│   ├── lib.x        # API-ul public al cube-ului
-│   └── main.x       # executabil, opțional
+│   ├── lib.x        # the cube's public API
+│   └── main.x       # executable, optional
 ├── tests/
 └── examples/
 ```
@@ -2086,102 +2089,102 @@ hal = "1.2"
 no_float = true
 ```
 
-### 14.4 Ce facem diferit față de Cargo
+### 14.4 What we do differently from Cargo
 
-| Diferență | Motiv |
+| Difference | Reason |
 |---|---|
-| profilul e centrul, nu un flag | MCU este cazul normal; rezolvatorul refuză un cube incompatibil **înainte** de compilare |
-| `cube size` nativ | raport de bytecode și RAM per cube, pentru flash bugetat |
-| `cube audit` | capabilitățile întregului arbore, cu diff la upgrade |
-| fără build scripts | cod arbitrar la build este cea mai mare gaură de supply chain |
-| build reproductibil + bytecode semnat | `cubes.lock` fixează și hash-ul bytecode-ului |
-| `cube vendor` | build offline, obligatoriu pentru embedded |
+| the profile is the center, not a flag | the MCU is the normal case; the resolver refuses an incompatible cube **before** compilation |
+| native `cube size` | bytecode and RAM report per cube, for budgeted flash |
+| `cube audit` | the capabilities of the whole tree, with a diff on upgrade |
+| no build scripts | arbitrary code at build time is the biggest supply chain hole |
+| reproducible build + signed bytecode | `cubes.lock` also pins the bytecode hash |
+| `cube vendor` | offline build, mandatory for embedded |
 
 ### 14.5 CLI
 
-| Comandă | Ce face |
+| Command | What it does |
 |---|---|
-| `cube new <name>` | cube nou |
-| `cube add <cube>` | adaugă dependență |
-| `cube build` | compilează la bytecode (rulează Convolutions) |
-| `cube size` | raport flash/RAM per cube |
-| `cube audit` | capabilități cerute de arbore |
-| `cube test` | rulează `tests/` |
-| `cube bench` | rulează suita din `BENCHMARKS.md` |
-| `cube fmt` | formatare canonică |
-| `cube vendor` | copie offline a dependențelor, cu checksum |
-| `cube publish` | publică în Lattice |
-| `blow run` | execută un `.neb` pe VM (host sau device) |
+| `cube new <name>` | new cube |
+| `cube add <cube>` | adds a dependency |
+| `cube build` | compiles to bytecode (runs Convolutions) |
+| `cube size` | flash/RAM report per cube |
+| `cube audit` | capabilities required by the tree |
+| `cube test` | runs `tests/` |
+| `cube bench` | runs the suite from `BENCHMARKS.md` |
+| `cube fmt` | canonical formatting |
+| `cube vendor` | offline copy of the dependencies, with checksum |
+| `cube publish` | publishes to Lattice |
+| `blow run` | runs a `.neb` on the VM (host or device) |
 
-### 14.6 Reguli
+### 14.6 Rules
 
-- Un cube declară profilele suportate. Rezolvatorul respinge un arbore care
-  conține un cube incompatibil cu profilul cerut, înainte de compilare.
-- `no_float` și limitele de flash/RAM se propagă în jos în arbore.
-- Fără cod executabil la build. Pașii de build sunt declarați în manifest.
-- `cubes.lock` fixează versiune, checksum și hash-ul bytecode-ului rezultat.
-  Două build-uri din același lock produc bytecode identic.
-- Bytecode-ul poate fi semnat; device-ul verifică semnătura la încărcare.
-- Un upgrade care adaugă o capabilitate nouă este afișat explicit de
-  `cube audit`. Nu există upgrade silențios de privilegii.
+- A cube declares the profiles it supports. The resolver rejects a tree that
+  contains a cube incompatible with the requested profile, before compilation.
+- `no_float` and the flash/RAM limits propagate downwards through the tree.
+- No executable code at build time. The build steps are declared in the manifest.
+- `cubes.lock` pins the version, the checksum and the hash of the resulting bytecode.
+  Two builds from the same lock produce identical bytecode.
+- The bytecode can be signed; the device verifies the signature at load.
+- An upgrade that adds a new capability is shown explicitly by
+  `cube audit`. There is no silent privilege upgrade.
 
-### 14.7 Amânat
+### 14.7 Postponed
 
-- Features combinatorii în stil Cargo. v0.1 are doar `profiles`.
-- Registru privat / self-hosted.
+- Cargo-style combinator features. v0.1 has only `profiles`.
+- Private / self-hosted registry.
 - `cube doc`.
 
-### 14.8 Biblioteca standard
+### 14.8 Standard library
 
-Biblioteca standard nu face parte din limbaj. Este un set de cubes oficiale,
-fiecare cu capabilitățile lui, auditat ca orice alt cube.
+The standard library is not part of the language. It is a set of official cubes,
+each with its own capabilities, audited like any other cube.
 
-| Cube | Ce oferă | Capabilități cerute |
+| Cube | What it offers | Capabilities required |
 |---|---|---|
-| `core` | string-uri, math, JSON, timp de bază | — |
-| `net` | TCP, UDP, adrese | `net.listen`, `net.connect` |
-| `http` | server și client HTTP/1.1 | `net.listen`, `net.connect` |
+| `core` | strings, math, JSON, basic time | — |
+| `net` | TCP, UDP, addresses | `net.listen`, `net.connect` |
+| `http` | HTTP/1.1 server and client | `net.listen`, `net.connect` |
 | `ws` | WebSocket | `net.listen`, `net.connect` |
-| `fs` | fișiere și directoare | `fs.read`, `fs.write` |
-| `gfx` | fereastră, suprafețe, input | `gfx.window` |
-| `audio` | redare și captură | `audio.out`, `audio.in` |
+| `fs` | files and directories | `fs.read`, `fs.write` |
+| `gfx` | window, surfaces, input | `gfx.window` |
+| `audio` | playback and capture | `audio.out`, `audio.in` |
 | `crypto` | hash, HMAC, RNG | `crypto.rng` |
 | `hal` | GPIO, UART, I2C, SPI, ADC | `gpio.*`, `uart.*`, `i2c.*`, `spi.*` |
 
-Reguli:
+Rules:
 
-- Fiecare cube oficial este versionat separat și poate fi exclus din build.
-- Un script care nu importă `net` nu are nicio capabilitate de rețea.
-- `cube audit` arată exact capabilitățile cerute de arbore.
-- Cube-urile oficiale nu conțin `native` decât unde este imposibil altfel, iar
-  acelea sunt marcate distinct în audit.
+- Each official cube is versioned separately and can be excluded from the build.
+- A script that does not import `net` has no network capability.
+- `cube audit` shows exactly the capabilities required by the tree.
+- Official cubes contain `native` only where it is impossible otherwise, and
+  those are marked distinctly in the audit.
 
-### 14.9 Ce înseamnă „fără limite”
+### 14.9 What "no limits" means
 
-Limbajul nu are limite artificiale: poți scrie servere, clienți, jocuri și
-utilitare. Ce nu face este să bage rețeaua, grafica și sistemul de fișiere în
-nucleu.
+The language has no artificial limits: you can write servers, clients, games and
+utilities. What it does not do is stuff networking, graphics and the filesystem
+into the core.
 
-- **Nucleul**: tipuri, control, funcții, clase, enum-uri, interfețe, colecții,
-  task-uri, fire, pointeri, `native`.
-- **Ecosistemul**: tot restul, ca cubes cu capabilități.
+- **The core**: types, control, functions, classes, enums, interfaces, collections,
+  tasks, threads, pointers, `native`.
+- **The ecosystem**: everything else, as cubes with capabilities.
 
-Consecința practică: același limbaj rulează pe un Cortex-M0 și pe un server,
-fără dialecte separate. Diferența este ce cubes ai în `cube.toml`, nu ce
-sintaxă folosești.
+The practical consequence: the same language runs on a Cortex-M0 and on a server,
+without separate dialects. The difference is what cubes you have in `cube.toml`,
+not what syntax you use.
 
 ## 15. Native
 
-✅ **DECIS** — limbajul permite cod C nativ, izolat explicit.
+✅ **DECIDED** — the language allows native C code, explicitly isolated.
 
-### 15.1 Motivație
+### 15.1 Motivation
 
-- Refolosirea driverelor de vendor, care există deja în C.
-- Cod critic de performanță: CRC, criptografie, filtre DSP.
-- ISR-uri și startup rămân în C, unde le este locul.
-- Un proiect existent poate adopta Blowfish fără să rescrie ce funcționează.
+- Reusing vendor drivers, which already exist in C.
+- Performance-critical code: CRC, cryptography, DSP filters.
+- ISRs and startup stay in C, where they belong.
+- An existing project can adopt Blowfish without rewriting what works.
 
-### 15.2 Sintaxa
+### 15.2 Syntax
 
 ```blow
 native c {
@@ -2208,37 +2211,37 @@ func main() {
 }
 ```
 
-Gramatica:
+Grammar:
 
 ```ebnf
 nativeDecl ::= "native" "c" block_c
 ```
 
-`block_c` este **text C capturat verbatim**, nu tokenizat de lexerul Blowfish.
+`block_c` is **C text captured verbatim**, not tokenized by the Blowfish lexer.
 
-Regula de lexare: după `native c {`, lexerul intră în mod brut și numără
-acoladele, ignorând cele din interiorul `"..."`, `'...'`, `//` și `/* */`.
-Revine în modul Blowfish după acolada de închidere corespunzătoare. Blocurile
-`native` nu se imbrichează.
+Lexing rule: after `native c {`, the lexer enters raw mode and counts the
+braces, ignoring those inside `"..."`, `'...'`, `//` and `/* */`.
+It returns to Blowfish mode after the corresponding closing brace. `native`
+blocks do not nest.
 
-Fiind C real, preprocesorul funcționează în interiorul blocului. Asta nu
-contaminează limbajul: `#if defined(BLOW_TARGET_CORTEX_M0)` este o decizie
-locală a codului nativ.
+Being real C, the preprocessor works inside the block. This does not
+contaminate the language: `#if defined(BLOW_TARGET_CORTEX_M0)` is a local
+decision of the native code.
 
 ### 15.3 `extern func`
 
-Declară un simbol C cu tipuri Blowfish. Nu are corp; simbolul se rezolvă la
-link-editare, fie din `native c`, fie din funcțiile înregistrate de host.
+Declares a C symbol with Blowfish types. It has no body; the symbol is resolved at
+link time, either from `native c` or from the functions registered by the host.
 
 ```ebnf
 externDecl ::= "extern" "func" IDENT "(" [ params ] ")" [ ":" type ]
 ```
 
-- Tipurile sunt verificate la build contra semnăturii generate.
-- Simbol nerezolvat → `E0902`.
-- Semnătură incompatibilă → `E0903`.
+- Types are checked at build against the generated signature.
+- Unresolved symbol → `E0902`.
+- Incompatible signature → `E0903`.
 
-### 15.4 Maparea de tipuri
+### 15.4 Type mapping
 
 | Blowfish | C |
 |---|---|
@@ -2249,145 +2252,145 @@ externDecl ::= "extern" "func" IDENT "(" [ params ] ")" [ ":" type ]
 | `string` | `const char *`, `size_t` |
 | `slice T` | `const T *`, `size_t` |
 | `ptr T` | `T *` |
-| `@repr(C) class` | pointer la struct-ul echivalent |
+| `@repr(C) class` | pointer to the equivalent struct |
 | `void` | `void` |
 
-Un `slice T` se transmite ca două argumente: pointer și lungime. Un
-`@repr(C) class` se transmite ca pointer la layout-ul C.
+A `slice T` is passed as two arguments: pointer and length. A
+`@repr(C) class` is passed as a pointer to the C layout.
 
-### 15.5 Durata de viață a pointerilor
+### 15.5 Pointer lifetime
 
-- C-ul **nu are voie** să păstreze pointeri către valori din arenă după
-  întoarcere. Arena se resetează, iar pointerul devine stale.
-- Pointerii către regiuni acordate de host sunt stabili pe durata grantului și
-  pot fi păstrați cât timp grantul e viu.
-- `slice` și `string` primesc pointer + lungime; C-ul nu are voie să scrie în
-  ele decât dacă tipul declară intenția (parametru `mut`).
+- C **is not allowed** to keep pointers to values from the arena after
+  return. The arena is reset, and the pointer becomes stale.
+- Pointers to regions granted by the host are stable for the duration of the grant and
+  can be kept as long as the grant is alive.
+- `slice` and `string` receive pointer + length; C is not allowed to write into
+  them unless the type declares the intent (`mut` parameter).
 
-### 15.6 Erori
+### 15.6 Errors
 
-Excepțiile nu traversează granița C. Funcțiile native întorc valori sau status;
-VM-ul traduce statusul în excepție doar dacă scriptul cere explicit.
+Exceptions do not cross the C boundary. Native functions return values or a status;
+the VM turns the status into an exception only if the script explicitly asks.
 
-### 15.7 Capabilități și audit
+### 15.7 Capabilities and audit
 
-- Un cube cu `native` trebuie să declare `[native] enabled = true` în
-  `cube.toml`. Fără asta → `E0901`.
-- `cube audit` marchează cube-urile native vizibil, separat de capabilitățile
-  de hardware.
-- Registry-ul respinge cubes native nesemnate.
+- A cube with `native` must declare `[native] enabled = true` in
+  `cube.toml`. Without that → `E0901`.
+- `cube audit` marks native cubes visibly, separately from hardware
+  capabilities.
+- The registry rejects unsigned native cubes.
 
 ### 15.8 Determinism
 
-Build-ul `--deterministic` respinge `native`. Codul C poate face orice, deci nu
-poate fi determinist prin construcție.
+The `--deterministic` build rejects `native`. C code can do anything, so it
+cannot be deterministic by construction.
 
-### 15.9 ISR-uri
+### 15.9 ISRs
 
-Un bloc `native c` poate defini handlere de întrerupere. Ele **nu pot apela
-înapoi în VM**: VM-ul nu este reentrant și nu e sigur să ruleze dintr-un
-context de întrerupere.
+A `native c` block can define interrupt handlers. They **cannot call
+back into the VM**: the VM is not reentrant and it is not safe to run it from
+an interrupt context.
 
 ### 15.10 Build
 
 `cube build`:
 
-1. extrage fiecare bloc `native c` într-un fișier `.c` generat;
-2. compilează cu toolchain-ul țintei, folosind flag-urile din profil;
-3. linkează la binarul host-ului sau la imaginea pentru device;
-4. înregistrează compilatorul, versiunea și flag-urile în `cubes.lock`, pentru
-   build reproductibil.
+1. extracts each `native c` block into a generated `.c` file;
+2. compiles with the target toolchain, using the flags from the profile;
+3. links into the host binary or the device image;
+4. records the compiler, the version and the flags in `cubes.lock`, for a
+   reproducible build.
 
-### 15.11 Ce se pierde
+### 15.11 What is lost
 
-| Garanție | Cu `native` |
+| Guarantee | With `native` |
 |---|---|
-| fără comportament nedefinit | ❌ codul C poate face orice |
+| no undefined behavior | ❌ the C code can do anything |
 | determinism | ❌ |
-| sandbox | ❌ rulează cu privilegiile host-ului |
-| portabilitate între ținte | ❌ se recompilează per țintă |
-| audit de capabilități | ✅, dar trebuie declarat și semnat |
+| sandbox | ❌ runs with the host's privileges |
+| portability across targets | ❌ recompiled per target |
+| capability audit | ✅, but it must be declared and signed |
 
-De aceea `native` este escape hatch, la fel ca `raw`: explicit, căutabil cu
-`grep -n native` și imposibil de folosit accidental.
+That is why `native` is an escape hatch, just like `raw`: explicit, searchable with
+`grep -n native` and impossible to use by accident.
 
-## 16. Glosar
+## 16. Glossary
 
-- **Arenă** — zonă de memorie din care se alocă liniar, fără eliberare
-  individuală; se resetează în bloc.
-- **Binding** — numele legat de o valoare într-un scope.
-- **Chunk** — unitate de sursă încărcată în VM (fișier, string, buffer).
-- **Gazdă / host** — aplicația C care încorporează VM-ul.
-- **Profil** — set de capabilități și constrângeri de build (MCU / HOST).
-- **Span** — poziția în sursă: linie, coloană, offset, lungime.
-- **Tagged union** — valoare care are un discriminant și un payload variabil,
-  cu layout cunoscut static.
-- **Bytecode** — reprezentarea executabilă produsă de `cube build`, stocată
-  în `.neb`; imutabilă la runtime.
-- **Chunk** — o funcție compilată: cod, constant pool, dimensiune de frame.
-- **Convolutions** — pipeline-ul de optimizare; fiecare pass este un
+- **Arena** — a memory area from which allocation is linear, with no individual
+  free; it is reset as a whole.
+- **Binding** — the name bound to a value in a scope.
+- **Chunk** — a unit of source loaded into the VM (file, string, buffer).
+- **Host** — the C application that embeds the VM.
+- **Profile** — a set of capabilities and build constraints (MCU / HOST).
+- **Span** — the position in the source: line, column, offset, length.
+- **Tagged union** — a value that has a discriminant and a variable payload,
+  with a statically known layout.
+- **Bytecode** — the executable representation produced by `cube build`, stored
+  in `.neb`; immutable at runtime.
+- **Chunk** — a compiled function: code, constant pool, frame size.
+- **Convolutions** — the optimization pipeline; each pass is a
   **filter**.
-- **Cube** — unitate de distribuire a codului Blowfish (pachet).
-- **Filter** — un pass individual din Convolutions.
-- **Grant** — regiune de memorie acordată scriptului de către host, cu
-  permisiuni, endianness și generație.
-- **Lattice** — registrul de cubes.
-- **Membrane** — granița de încredere dintre host și script.
-- **Gills** — subsistemul de memorie: arenă, granturi, pointeri, revocare.
-- **Pulse** — unitatea de buget de execuție (pași, timp, memorie).
-- **Runner** — build-ul VM fără lexer și parser; rulează `.neb` pe device.
-- **Stack** — ansamblu de cubes compilate împreună (workspace).
-- **Task** — unitate de execuție cooperativă, pornită cu `spawn`.
-- **await** — suspendarea task-ului curent până la terminarea altui task.
-- **Scheduler** — coada FIFO deterministă care decide ce task rulează.
-- **channel** — coadă FIFO cu capacitate fixă, folosită identic între task-uri
-  și între fire; `send` pe plin și `recv` pe gol suspendă.
-- **raw** — blocul în care este permis accesul la memorie brută; verificările
-  rămân active.
-- **slice** — vedere zero-copy `(pointer, lungime)` peste memoria acordată;
-  bounds check-ul folosește lungimea, nu regiunea.
-- **sink** — callback de output injectat de host; fără el, `print` produce
-  `E0502`.
-- **modul** — un fișier `.x`; calea `net::tcp` corespunde `src/net/tcp.x`.
-- **glob import** — `use modul::*`; aduce doar nume `pub`, iar conflictele între
-  două glob-uri sunt eroare la build.
-- **thread** — fir de execuție real, pornit cu `thread`; paralel, nedeterminist.
-- **join** — așteptarea terminării unui fir și preluarea rezultatului sau a
-  excepției.
-- **move** — transferul unei valori între fire; expeditorul nu o mai poate folosi.
-- **Shared** — celulă de stare partajată; accesul se face exclusiv prin `lock`.
-- **atom** — valoare atomică cu ordering explicit (`relaxed`, `acquire`,
+- **Cube** — a distribution unit of Blowfish code (package).
+- **Filter** — an individual pass in Convolutions.
+- **Grant** — a region of memory granted to the script by the host, with
+  permissions, endianness and generation.
+- **Lattice** — the cube registry.
+- **Membrane** — the trust boundary between host and script.
+- **Gills** — the memory subsystem: arena, grants, pointers, revocation.
+- **Pulse** — the unit of execution budget (steps, time, memory).
+- **Runner** — the VM build without a lexer and parser; runs `.neb` on the device.
+- **Stack** — a set of cubes compiled together (workspace).
+- **Task** — a cooperative unit of execution, started with `spawn`.
+- **await** — suspending the current task until another task finishes.
+- **Scheduler** — the deterministic FIFO queue that decides which task runs.
+- **channel** — a fixed-capacity FIFO queue, used identically between tasks
+  and between threads; `send` on full and `recv` on empty suspend.
+- **raw** — the block in which access to raw memory is allowed; the checks
+  remain active.
+- **slice** — a zero-copy view `(pointer, length)` over granted memory;
+  the bounds check uses the length, not the region.
+- **sink** — an output callback injected by the host; without it, `print`
+  produces `E0502`.
+- **module** — an `.x` file; the path `net::tcp` corresponds to `src/net/tcp.x`.
+- **glob import** — `use module::*`; it brings in only `pub` names, and conflicts
+  between two globs are a build error.
+- **thread** — a real thread of execution, started with `thread`; parallel, non-deterministic.
+- **join** — waiting for a thread to finish and taking its result or its
+  exception.
+- **move** — transferring a value between threads; the sender can no longer use it.
+- **Shared** — a shared state cell; access is exclusively through `lock`.
+- **atom** — an atomic value with explicit ordering (`relaxed`, `acquire`,
   `release`, `acqrel`, `seqcst`).
-- **repeat / until** — buclă cu test la sfârșit; corpul rulează cel puțin o
-  dată, apoi se repetă cât timp condiția este falsă.
-- **wait until** — suspensie cooperativă a task-ului până când o expresie
-  devine adevărată; nu este buclă și nu consumă CPU.
-- **native** — bloc de cod C compilat la build și legat în host; escape hatch
-  pentru UB și execuție arbitrară.
-- **extern** — declarație Blowfish a unui simbol C, fără corp, rezolvată la
-  link-editare.
+- **repeat / until** — a loop with the test at the end; the body runs at least
+  once, then repeats as long as the condition is false.
+- **wait until** — cooperative suspension of the task until an expression
+  becomes true; it is not a loop and does not burn CPU.
+- **native** — a block of C code compiled at build time and linked into the host;
+  an escape hatch for UB and arbitrary execution.
+- **extern** — a Blowfish declaration of a C symbol, without a body, resolved at
+  link time.
 
 ---
 
-## 17. Faze de implementare
+## 17. Implementation phases
 
-| Fază | Conținut | Rezultat |
+| Phase | Content | Result |
 |---|---|---|
-| **v0.1** | lexer, parser, verificare, lowering, bytecode, VM, arenă, erori | limbajul rulează |
-| **v0.2** | `spawn`, canale, `thread`, `Shared`, `atom`, interfețe | concurență și polimorfism |
-| **v0.3** | GC pe host, reactor I/O, `net`, `http`, `ws` | servere |
-| **v0.4** | `gfx`, `audio`, `time`, input | jocuri 2D |
-| **v0.5** | `native c` complet, `--deterministic`, profiling, `cube fmt` | adopție în proiecte reale |
+| **v0.1** | lexer, parser, verification, lowering, bytecode, VM, arena, errors | the language runs |
+| **v0.2** | `spawn`, channels, `thread`, `Shared`, `atom`, interfaces | concurrency and polymorphism |
+| **v0.3** | GC on the host, I/O reactor, `net`, `http`, `ws` | servers |
+| **v0.4** | `gfx`, `audio`, `time`, input | 2D games |
+| **v0.5** | full `native c`, `--deterministic`, profiling, `cube fmt` | adoption in real projects |
 
-Reguli de fază:
+Phase rules:
 
-- O fază nu începe înainte ca precedenta să aibă teste de conformanță verzi.
-- Sintaxa se rezervă din v0.1, chiar dacă execuția vine mai târziu. Un program
-  care folosește o funcție de fază viitoare dă o eroare clară de build, nu una
-  de sintaxă.
-- Profilul MCU rămâne referința: orice funcție nouă trebuie să aibă un răspuns
-  pentru single-core, fie implementare, fie `E0803` explicit.
+- A phase does not start before the previous one has green conformance tests.
+- The syntax is reserved from v0.1, even if execution comes later. A program
+  that uses a function from a future phase gives a clear build error, not a
+  syntax one.
+- The MCU profile remains the reference: any new feature must have an answer
+  for single-core, either an implementation or an explicit `E0803`.
 
-Gap-urile față de Rust, Zig și Go, cu prioritatea lor, sunt în
-[`COMPARISON.md`](./COMPARISON.md). Primele cinci (generice, `defer`, pattern
-guards, iteratori lazy, arbore de anulare) intră în v0.2–v0.3.
+The gaps compared to Rust, Zig and Go, with their priority, are in
+[`COMPARISON.md`](./COMPARISON.md). The first five (generics, `defer`, pattern
+guards, lazy iterators, cancellation tree) land in v0.2–v0.3.
