@@ -125,3 +125,25 @@ Value vm_value_str(VM *vm, Value v) {
     free(b.s);
     return value_str(s, (uint32_t)b.n);
 }
+
+bool vm_join_list(VM *vm, List *l, Value sep, Value *out,
+                  const char **err) {
+    if (sep.kind != V_STR) {
+        *err = "join separator must be a string";
+        return false;
+    }
+    StrBuf b = {0};
+    for (uint32_t i = 0; i < l->count; i++) {
+        if (i) {
+            add(&b, sep.as.str.s, sep.as.str.len);
+        }
+        add_value(&b, l->items[i]);
+    }
+    char *s = (char *)vm_alloc(vm, b.n ? b.n : 1);
+    if (b.n) {
+        memcpy(s, b.s, b.n);
+    }
+    free(b.s);
+    *out = value_str(s, (uint32_t)b.n);
+    return true;
+}

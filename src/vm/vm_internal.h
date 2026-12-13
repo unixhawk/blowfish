@@ -17,6 +17,10 @@ Value    vm_value_str(VM *vm, Value v);
 bool vm_string_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                       Value arg, Value *result, bool *handled,
                       const char **err);
+bool vm_list_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
+                    Value *result, bool *handled, const char **err);
+bool vm_join_list(VM *vm, List *l, Value sep, Value *out,
+                  const char **err);
 uint32_t vm_read_u32(Chunk *c, uint32_t *ip);
 bool     vm_do_return(VM *vm, Value result);
 bool     vm_runtime_error(const char *msg);

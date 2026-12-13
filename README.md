@@ -23,7 +23,7 @@ compiles like a compiler, and runs like firmware.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **79 automated checks**.
+This is not a mockup. It is a working MVP with **80 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -35,6 +35,7 @@ This is not a mockup. It is a working MVP with **79 automated checks**.
 | `try` / `catch` / `throw` runtime | ✅ |
 | `str(...)` for every value kind | ✅ |
 | string methods (`trim`, `split`, …) | ✅ |
+| list methods (`contains`, `join`, …) | ✅ |
 | lists, maps, collection methods | ✅ |
 | mark-and-sweep GC on host | ✅ |
 | Convolutions: folding, propagation, DCE, jump threading | ✅ |
@@ -113,7 +114,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 79 checks
+make test               # 80 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x

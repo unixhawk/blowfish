@@ -77,7 +77,12 @@ typedef enum {
     M_CONTAINS,
     M_STARTS_WITH,
     M_ENDS_WITH,
-    M_SPLIT
+    M_SPLIT,
+    M_INDEX_OF,
+    M_JOIN,
+    M_REVERSE,
+    M_FIRST,
+    M_LAST
 } MethodId;
 
 typedef struct {

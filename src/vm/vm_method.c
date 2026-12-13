@@ -44,6 +44,17 @@ static bool method_call(VM *vm, MethodId m, uint32_t argc, const char **err) {
             return true;
         }
     }
+    if (obj.kind == V_LIST) {
+        bool handled = false;
+        if (!vm_list_method(vm, m, obj, argc, arg, &result, &handled, err)) {
+            return false;
+        }
+        if (handled) {
+            vm->sp = base;
+            vm_push(vm, result);
+            return true;
+        }
+    }
 
     switch (m) {
     case M_PUSH:

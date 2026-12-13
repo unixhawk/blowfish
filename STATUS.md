@@ -42,15 +42,16 @@ the local machine.
 | 29 | `try` / `catch` / `throw` at runtime |
 | 30 | `str(...)` for all value kinds |
 | 31 | string methods |
+| 32 | list methods |
 
-**Total: 79 green checks, clean build with `-Werror`.**
+**Total: 80 green checks, clean build with `-Werror`.**
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 21 |
-| `tests/lang` programs | 20 |
+| `tests/lang` programs | 21 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -127,6 +128,7 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - `str(...)` for primitives, strings, lists, maps and enums;
 - string methods: `trim`, `upper`, `lower`, `contains`, `starts_with`,
   `ends_with`, `split`, plus the existing `len`;
+- list methods: `contains`, `index_of`, `join`, `reverse`, `first`, `last`;
 - classes: constructors with named arguments `Point(x: 1, y: 2)`, fields
   read/written with `p.x`, methods with `self`, associated methods
   `Ring.empty()`;
