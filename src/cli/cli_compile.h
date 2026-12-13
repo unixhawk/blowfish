@@ -15,6 +15,7 @@ typedef struct {
     char     *src;
     char     *native_c;
     size_t    native_len;
+    NodeId    program;
 } CliCompiled;
 
 /* 0 = success, 1 = compilation errors, 2 = read error. */

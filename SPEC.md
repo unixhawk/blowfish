@@ -2231,10 +2231,12 @@ Being real C, the preprocessor works inside the block. This does not
 contaminate the language: `#if defined(BLOW_TARGET_CORTEX_M0)` is a local
 decision of the native code.
 
-**v0 status:** `blow build` extracts blocks verbatim into `<out>.native.c`;
-compiling and linking that file is left to the host toolchain. `extern func`
-lowers to a host call and resolves against `blow_register` at run time; a
-missing symbol is a runtime error rather than `E0902` at link time.
+**v0 status:** `blow build` extracts blocks verbatim into `<out>.native.c`.
+With `--link`, it generates a C bridge for primitive `extern` signatures,
+builds `<out>.native.so`, and `blow run`/`blow-runner` load that sidecar next
+to the `.neb`. `extern func` lowers to a host call; a missing symbol is a
+runtime error rather than `E0902`, and C signatures are not checked
+(`E0903` remains future work).
 
 ### 15.3 `extern func`
 

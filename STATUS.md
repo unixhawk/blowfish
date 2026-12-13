@@ -62,15 +62,16 @@ the local machine.
 | 49 | instruction-quantum preemption |
 | 50 | `extern func` host calls + `native c` parsing |
 | 51 | `native c` extraction to `<out>.native.c` |
+| 52 | `blow build --link` + sidecar `.so` loading |
 
-**Total: 98 green checks, clean build with `-Werror`.**
+**Total: 100 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, native C linking, value semantics and MCU profile.
+intrinsics, C signature verification, value semantics and MCU profile.
 
 | Suite | Checks |
 |---|---|
@@ -81,7 +82,7 @@ intrinsics, native C linking, value semantics and MCU profile.
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction | 1 |
+| native C extraction + link | 3 |
 | gills memory trace | 1 |
 | C embedding | 1 |
 
@@ -159,8 +160,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   results;
 - `extern func f(...)` calls a host function by name at run time; an unlinked
   symbol fails with a runtime error; `native c { ... }` blocks are extracted
-  verbatim to `<out>.native.c` by `blow build`, but not compiled or linked in
-  v0;
+  verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
+  primitive extern signatures, builds `<out>.native.so`, and `blow run` /
+  `blow-runner` load it next to the `.neb`;
 - `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
   the result; each task owns its own stack and frames; tasks are preempted after
   a deterministic instruction quantum (`BLOW_QUANTUM`, default 1000) and the
@@ -271,8 +273,7 @@ print("total:", total)
 ## What does not run yet
 
 - nested patterns in `match` (`Variant(Other(x))`);
-- `native c` blocks are extracted, but not compiled or linked (extern calls do
-  run);
+- C signature verification for `native c`/`extern` (`E0902`/`E0903`);
 - `Shared` of classes and references;
 - cryptographic signatures and embedded profiles for `.neb`.
 

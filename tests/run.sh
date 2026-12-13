@@ -319,16 +319,48 @@ fi
 if [ -d tests/native ]; then
     for f in tests/native/*.x; do
         [ -e "$f" ] || continue
+        base=${f%.x}
+        exp="$base.expected"
         d=$(mktemp -d)
-        if "$BIN" build "$f" "$d/a.neb" >/dev/null 2>&1 &&
+        if [ ! -f "$exp" ]; then
+            echo "MISSING $exp"
+            fail=1
+            rmdir "$d"
+            continue
+        fi
+        if "$BIN" build --link "$f" "$d/a.neb" >/dev/null 2>"$d/err" &&
            [ -f "$d/a.native.c" ] &&
+           [ -f "$d/a.native.so" ] &&
            grep -q 'BLOW_NATIVE_MARKER' "$d/a.native.c"; then
             echo "ok      $f (native c)"
         else
             echo "FAIL    $f (native c)"
+            cat "$d/err"
             fail=1
         fi
-        rm -f "$d/a.neb" "$d/a.native.c"
+        "$BIN" run "$d/a.neb" >"$d/out" 2>/dev/null || true
+        if diff -u "$exp" "$d/out" >/dev/null 2>&1; then
+            echo "ok      $f (native run)"
+        else
+            echo "FAIL    $f (native run)"
+            diff -u "$exp" "$d/out" || true
+            fail=1
+        fi
+        if [ -x "$RUNNER" ]; then
+            "$RUNNER" run "$d/a.neb" >"$d/out2" 2>/dev/null || true
+            if diff -u "$exp" "$d/out2" >/dev/null 2>&1; then
+                echo "ok      $f (native runner)"
+            else
+                echo "FAIL    $f (native runner)"
+                diff -u "$exp" "$d/out2" || true
+                fail=1
+            fi
+        else
+            echo "MISSING $RUNNER"
+            fail=1
+        fi
+        rm -f "$d/a.neb" "$d/a.native.c" "$d/a.native.bridge.c" \
+              "$d/a.native.so" "$d/out" "$d/out2" "$d/err"
         rmdir "$d"
     done
 fi

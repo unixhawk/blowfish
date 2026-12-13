@@ -1,9 +1,11 @@
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "cli.h"
 #include "cli_compile.h"
+#include "native_bridge.h"
 #include "neb.h"
 
 static char *dup_str(const char *s) {
@@ -12,6 +14,22 @@ static char *dup_str(const char *s) {
     if (p) {
         memcpy(p, s, n);
     }
+    return p;
+}
+
+static char *with_suffix(const char *out, const char *suffix) {
+    size_t n = strlen(out);
+    size_t base = n;
+    if (n > 4 && strcmp(out + n - 4, ".neb") == 0) {
+        base = n - 4;
+    }
+    size_t slen = strlen(suffix);
+    char *p = (char *)malloc(base + slen + 1);
+    if (!p) {
+        return NULL;
+    }
+    memcpy(p, out, base);
+    memcpy(p + base, suffix, slen + 1);
     return p;
 }
 
@@ -30,47 +48,52 @@ static char *default_out(const char *in) {
     return out;
 }
 
-static char *native_out(const char *out) {
-    size_t n = strlen(out);
-    size_t base = n;
-    if (n > 4 && strcmp(out + n - 4, ".neb") == 0) {
-        base = n - 4;
-    }
-    const char *suffix = ".native.c";
-    size_t slen = strlen(suffix);
-    char *p = (char *)malloc(base + slen + 1);
-    if (!p) {
-        return NULL;
-    }
-    memcpy(p, out, base);
-    memcpy(p + base, suffix, slen + 1);
-    return p;
-}
-
-static bool write_native(const char *out, const CliCompiled *c) {
-    char *path = native_out(out);
-    if (!path) {
-        return false;
-    }
+static bool write_text(const char *path, const char *data, size_t len) {
     FILE *f = fopen(path, "wb");
     if (!f) {
         fprintf(stderr, "blow: cannot write %s\n", path);
-        free(path);
         return false;
     }
-    size_t n = fwrite(c->native_c, 1, c->native_len, f);
+    size_t n = fwrite(data, 1, len, f);
     fclose(f);
-    if (n != c->native_len) {
+    if (n != len) {
         fprintf(stderr, "blow: short write to %s\n", path);
-        free(path);
         return false;
     }
     printf("blow: wrote %s\n", path);
-    free(path);
     return true;
 }
 
-int cli_build(const char *in, const char *out_arg) {
+static bool link_native(const char *out, const char *native_c,
+                        const char *bridge) {
+    char *so = with_suffix(out, ".native.so");
+    if (!so) {
+        return false;
+    }
+    const char *cc = getenv("BLOW_CC");
+    if (!cc || !*cc) {
+        cc = "cc";
+    }
+    char cmd[1200];
+    int n = snprintf(cmd, sizeof(cmd),
+                     "'%s' -shared -fPIC -O2 -o '%s' '%s' '%s' -lm", cc,
+                     so, native_c, bridge);
+    if (n < 0 || (size_t)n >= sizeof(cmd)) {
+        fprintf(stderr, "blow: native link command too long\n");
+        free(so);
+        return false;
+    }
+    if (system(cmd) != 0) {
+        fprintf(stderr, "blow: native link failed\n");
+        free(so);
+        return false;
+    }
+    printf("blow: wrote %s\n", so);
+    free(so);
+    return true;
+}
+
+int cli_build(const char *in, const char *out_arg, bool link) {
     CliCompiled c;
     int st = cli_compile(in, &c);
     if (st) {
@@ -90,9 +113,29 @@ int cli_build(const char *in, const char *out_arg) {
         fprintf(stderr, "blow: %s: %s\n", out, err);
     } else {
         printf("blow: wrote %s\n", out);
-        if (c.native_c && !write_native(out, &c)) {
-            ok = false;
+        char *nc = NULL;
+        if (c.native_c) {
+            nc = with_suffix(out, ".native.c");
+            ok = nc && write_text(nc, c.native_c, c.native_len);
         }
+        if (ok && link && nc) {
+            char berr[160];
+            char *bridge = NULL;
+            size_t blen = 0;
+            char *bc = with_suffix(out, ".native.bridge.c");
+            if (!cli_bridge_generate(&c.ast, c.program, &bridge, &blen,
+                                     berr, sizeof(berr))) {
+                fprintf(stderr, "blow: %s\n", berr);
+                ok = false;
+            } else if (!bc || !write_text(bc, bridge, blen)) {
+                ok = false;
+            } else {
+                ok = link_native(out, nc, bc);
+            }
+            free(bridge);
+            free(bc);
+        }
+        free(nc);
     }
 
     free(out);

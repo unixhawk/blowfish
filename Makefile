@@ -58,7 +58,9 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/embed/blow_vm.c src/embed/blow_grant.c src/embed/blow_host.c \
         src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
         src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
-        src/cli/cli_compile.c src/cli/build_cmd.c src/main.c
+        src/cli/cli_compile.c src/cli/build_cmd.c \
+        src/cli/native_bridge.c src/cli/native_emit.c \
+        src/cli/native_load.c src/main.c
 HDRS := include/blow.h \
         src/lexer/token.h src/lexer/lexer.h \
         src/ast/ast.h src/ast/ast_kind.h \
@@ -90,31 +92,31 @@ RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
         src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
         src/vm/vm_channel.c src/vm/vm_shared.c \
         src/vm/vm_atom.c src/vm/vm_closure.c src/vm/vm_lock.c \
-        src/cli/run_neb.c src/main.c
+        src/cli/run_neb.c src/cli/native_load.c src/main.c
 
 all: $(BIN) $(RUNNER)
 
 $(BIN): $(SRCS) $(HDRS) Makefile
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $(BIN) $(SRCS)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $(BIN) $(SRCS) -ldl -lm
 
 $(RUNNER): $(RUNNER_SRCS) $(HDRS) Makefile
 	$(CC) $(CFLAGS) -DBLOW_PROFILE_RUNNER $(CPPFLAGS) -o $(RUNNER) \
-	    $(RUNNER_SRCS)
+	    $(RUNNER_SRCS) -ldl -lm
 
 $(EMBED_BIN): $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c \
 	    $(HDRS) Makefile
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $(EMBED_BIN) \
-	    $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c
+	    $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c -ldl -lm
 
 test: $(BIN) $(RUNNER) $(EMBED_BIN)
 	sh tests/run.sh
 
 test-asan:
 	$(CC) $(CFLAGS) -fsanitize=address,undefined \
-	    -fno-omit-frame-pointer $(CPPFLAGS) -o $(BIN)-asan $(SRCS)
+	    -fno-omit-frame-pointer $(CPPFLAGS) -o $(BIN)-asan $(SRCS) -ldl -lm
 	$(CC) $(CFLAGS) -fsanitize=address,undefined \
 	    -fno-omit-frame-pointer -DBLOW_PROFILE_RUNNER $(CPPFLAGS) \
-	    -o $(RUNNER)-asan $(RUNNER_SRCS)
+	    -o $(RUNNER)-asan $(RUNNER_SRCS) -ldl -lm
 	BIN=./$(BIN)-asan RUNNER=./$(RUNNER)-asan sh tests/run.sh
 
 clean:

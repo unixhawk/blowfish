@@ -77,6 +77,7 @@ int cli_compile_buffer_hosts(const char *name, const char *src, size_t len,
 
     NodeId program = BLOW_NONE;
     bool parsed = parser_parse(&parser, c->src, len, name, &program);
+    c->program = program;
 
     bool verified = false;
     if (parsed) {
