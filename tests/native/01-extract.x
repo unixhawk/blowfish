@@ -16,10 +16,15 @@ native c {
         }
         return "hello";
     }
+
+    int64_t native_slice_first(BlowSlice s) {
+        return s.len > 0 ? s.data[0] : -1;
+    }
 }
 
 extern func native_answer(): i64
 extern func native_add(a: i64, b: i64): i64
 extern func native_greet(name: string): string
+extern func native_slice_first(s: slice u8): i64
 
 print("native:", native_answer(), native_add(20, 22), native_greet("blow"))

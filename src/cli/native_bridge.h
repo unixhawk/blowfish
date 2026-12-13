@@ -9,7 +9,8 @@
 
 /* Builds a C bridge exposing every extern declaration through a uniform
  * BlowfishValue ABI. Returns false and fills err on unsupported types. */
-bool cli_bridge_generate(const Ast *ast, NodeId program, char **out,
+bool cli_bridge_generate(const Ast *ast, NodeId program,
+                         const char *native_include, char **out,
                          size_t *out_len, char *err, size_t errlen);
 
 /* Maps C compiler/linker output to E0902/E0903 when possible. */

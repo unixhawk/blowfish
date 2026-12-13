@@ -97,47 +97,35 @@ int cli_build(const char *in, const char *out_arg, bool link) {
             char *bridge = NULL;
             size_t blen = 0;
             char *bc = with_suffix(out, ".native.bridge.c");
-            if (!cli_bridge_generate(&c.ast, c.program, &bridge, &blen,
+            const char *base = strrchr(nc, '/');
+            base = base ? base + 1 : nc;
+            if (!cli_bridge_generate(&c.ast, c.program, base, &bridge, &blen,
                                      berr, sizeof(berr))) {
                 fprintf(stderr, "blow: %s\n", berr);
                 ok = false;
-            } else if (!bc) {
+            } else if (!bc || !write_text(bc, bridge, blen)) {
                 ok = false;
             } else {
-                const char *base = strrchr(nc, '/');
-                base = base ? base + 1 : nc;
-                size_t need = blen + strlen(base) + 32;
-                char *combined = (char *)malloc(need);
-                if (!combined) {
-                    ok = false;
-                } else {
-                    snprintf(combined, need, "#include \"%s\"\n%s", base,
-                             bridge);
-                    ok = write_text(bc, combined, strlen(combined));
-                    free(combined);
-                    if (ok) {
-                        char *cc_log = NULL;
-                        char *so = with_suffix(out, ".native.so");
-                        ok = so && cli_native_link(so, bc, &cc_log);
-                        if (ok) {
-                            printf("blow: wrote %s\n", so);
+                char *cc_log = NULL;
+                char *so = with_suffix(out, ".native.so");
+                ok = so && cli_native_link(so, bc, &cc_log);
+                if (ok) {
+                    printf("blow: wrote %s\n", so);
+                }
+                free(so);
+                if (!ok) {
+                    bool mapped = cli_native_diag(&c.ast, c.program,
+                                                  &c.diags,
+                                                  cc_log ? cc_log : "");
+                    cli_print_diags(in, &c.diags);
+                    if (!mapped) {
+                        fputs("blow: native build failed\n", stderr);
+                        if (cc_log) {
+                            fputs(cc_log, stderr);
                         }
-                        free(so);
-                        if (!ok) {
-                            bool mapped = cli_native_diag(
-                                &c.ast, c.program, &c.diags,
-                                cc_log ? cc_log : "");
-                            cli_print_diags(in, &c.diags);
-                            if (!mapped) {
-                                fputs("blow: native build failed\n", stderr);
-                                if (cc_log) {
-                                    fputs(cc_log, stderr);
-                                }
-                            }
-                        }
-                        free(cc_log);
                     }
                 }
+                free(cc_log);
             }
             free(bridge);
             free(bc);

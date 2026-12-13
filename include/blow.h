@@ -67,7 +67,8 @@ typedef enum {
     BLOW_VAL_BOOL,
     BLOW_VAL_INT,
     BLOW_VAL_FLOAT,
-    BLOW_VAL_STRING
+    BLOW_VAL_STRING,
+    BLOW_VAL_SLICE
 } BlowfishValueKind;
 
 typedef struct {
@@ -80,11 +81,17 @@ typedef struct {
             const char *data; /* NUL-terminated for host arguments */
             uint32_t    len;
         } str;
+        struct {
+            uint8_t *data; /* borrow of granted memory */
+            uint32_t len;
+            uint32_t perms; /* BLOW_PERM_* */
+        } slice;
     } as;
 } BlowfishValue;
 
-/* String arguments are borrowed for the duration of the call. A host may
- * return either a borrowed pointer or its own storage; the VM copies it. */
+/* String and slice arguments are borrowed for the duration of the call. A host
+ * may return a borrowed string pointer or its own storage; the VM copies it.
+ * Slice results are not supported yet. */
 typedef BlowfishStatus (*BlowfishHostFn)(const BlowfishValue *args,
                                          uint32_t argc,
                                          BlowfishValue *result, void *user);

@@ -61,6 +61,11 @@ bool ntype_info(const Ast *ast, TypeId t, NumKind *kind, const char **ctype) {
         return false;
     }
     AstNode *n = &ast->nodes[t];
+    if (n->kind == N_TYPE_SLICE || n->kind == N_TYPE_PTR) {
+        *kind = NK_SLICE;
+        *ctype = "BlowSlice";
+        return true;
+    }
     if (n->kind != N_TYPE_BASE) {
         return false;
     }
@@ -107,6 +112,8 @@ void narg_expr(NBuf *b, NumKind k, const char *ctype, uint32_t i) {
         nbuff_addf(b, "%s((%s)a[%u].as.f)", i ? ", " : "", ctype, i);
     } else if (k == NK_STR) {
         nbuff_addf(b, "%sa[%u].as.str.data", i ? ", " : "", i);
+    } else if (k == NK_SLICE) {
+        nbuff_addf(b, "%sa[%u].as.slice", i ? ", " : "", i);
     } else {
         nbuff_addf(b, "%s((%s)a[%u].as.i)", i ? ", " : "", ctype, i);
     }

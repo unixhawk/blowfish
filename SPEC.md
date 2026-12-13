@@ -2017,8 +2017,8 @@ decision log.
 
 ### 13.2 At implementation
 
-5. **`BlowfishValue`:** 24-byte tag in v0.1, including a string view;
-   NaN-boxing only on host.
+5. **`BlowfishValue`:** 24-byte tag in v0.1, including string and slice
+   views; NaN-boxing only on host.
 6. **Gills regions:** at most 8 on the MCU.
 7. **Tasks on the MCU:** 4 by default.
 8. **Threads on the host:** 64 by default; fixed or configurable stack.
@@ -2234,7 +2234,8 @@ contaminate the language: `#if defined(BLOW_TARGET_CORTEX_M0)` is a local
 decision of the native code.
 
 **v0 status:** `blow build` extracts blocks verbatim into `<out>.native.c`.
-With `--link`, it generates a C bridge for primitive `extern` signatures,
+With `--link`, it generates a C bridge for primitive, string and slice
+parameter `extern` signatures,
 includes the native source in the bridge translation unit and links with
 `--no-undefined`, then builds `<out>.native.so`. Conflicting signatures fail as
 `E0903` and missing symbols as `E0902`, pointing at the `extern` declaration.

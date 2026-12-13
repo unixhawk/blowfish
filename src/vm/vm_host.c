@@ -3,7 +3,19 @@
 
 #include "vm_internal.h"
 
-static bool to_public(Value v, BlowfishValue *out) {
+static GillsGrant *host_grant(VM *vm, uint32_t id, uint32_t gen) {
+    Gills *g = &vm->gills;
+    if (id >= g->gcount) {
+        return NULL;
+    }
+    GillsGrant *gr = &g->grants[id];
+    if (!gr->alive || gr->gen != gen) {
+        return NULL;
+    }
+    return gr;
+}
+
+static bool to_public(VM *vm, Value v, BlowfishValue *out) {
     switch (v.kind) {
     case V_NIL:
         out->kind = BLOW_VAL_NIL;
@@ -32,6 +44,29 @@ static bool to_public(Value v, BlowfishValue *out) {
         out->kind = BLOW_VAL_STRING;
         out->as.str.data = p;
         out->as.str.len = v.as.str.len;
+        return true;
+    }
+    case V_PTR: {
+        GillsGrant *gr = host_grant(vm, v.as.ptr.grant, v.as.ptr.gen);
+        if (!gr || v.as.ptr.offset > gr->len) {
+            return false;
+        }
+        out->kind = BLOW_VAL_SLICE;
+        out->as.slice.data = gr->base + v.as.ptr.offset;
+        out->as.slice.len = (uint32_t)(gr->len - v.as.ptr.offset);
+        out->as.slice.perms = gr->perms;
+        return true;
+    }
+    case V_SLICE: {
+        GillsGrant *gr = host_grant(vm, v.as.slice.grant, v.as.slice.gen);
+        if (!gr || v.as.slice.offset > gr->len ||
+            v.as.slice.len > gr->len - v.as.slice.offset) {
+            return false;
+        }
+        out->kind = BLOW_VAL_SLICE;
+        out->as.slice.data = gr->base + v.as.slice.offset;
+        out->as.slice.len = v.as.slice.len;
+        out->as.slice.perms = gr->perms;
         return true;
     }
     default:
@@ -103,11 +138,11 @@ bool vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
     BlowfishValue args[16];
     char *owned[16] = {0};
     for (uint32_t i = 0; i < argc; i++) {
-        if (!to_public(vm->stack[start + i], &args[i])) {
+        if (!to_public(vm, vm->stack[start + i], &args[i])) {
             for (uint32_t k = 0; k < i; k++) {
                 free(owned[k]);
             }
-            *err = "host functions accept primitives and strings only";
+            *err = "host functions accept primitives, strings and slices";
             return false;
         }
         if (args[i].kind == BLOW_VAL_STRING) {

@@ -2,10 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 #include "native_bridge.h"
 #include "native_emit.h"
-
 static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
                     size_t errlen) {
     char nb[128];
@@ -16,6 +14,11 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
     if (e->as.extern_.has_ret &&
         !ntype_info(ast, e->as.extern_.ret, &rk, &rc)) {
         snprintf(err, errlen, "extern `%s`: unsupported return type", nb);
+        return false;
+    }
+    if (rk == NK_SLICE) {
+        snprintf(err, errlen,
+                 "extern `%s`: slice/ptr returns are not supported", nb);
         return false;
     }
     nbuff_addf(b, "extern %s %s(", rc, nb);
@@ -35,7 +38,6 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
         nbuff_addf(b, "%s%s", i ? ", " : "", c);
     }
     nbuff_addf(b, ");\n");
-
     nbuff_addf(b, "static int blow_wrap_%s(const BlowValue *a, uint32_t "
                   "argc, BlowValue *r, void *user) {\n    (void)user;\n"
                   "    if (argc != %u) return 6;\n", nb,
@@ -137,7 +139,8 @@ bool cli_native_diag(const Ast *ast, NodeId program, DiagList *diags,
     return false;
 }
 
-bool cli_bridge_generate(const Ast *ast, NodeId program, char **out,
+bool cli_bridge_generate(const Ast *ast, NodeId program,
+                         const char *native_include, char **out,
                          size_t *out_len, char *err, size_t errlen) {
     NBuf b;
     memset(&b, 0, sizeof(b));
@@ -145,15 +148,20 @@ bool cli_bridge_generate(const Ast *ast, NodeId program, char **out,
                "#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n"
                "#include <string.h>\n"
                "typedef enum { BLOW_VAL_NIL = 0, BLOW_VAL_BOOL,\n"
-               "    BLOW_VAL_INT, BLOW_VAL_FLOAT, BLOW_VAL_STRING\n"
-               "} BlowValueKind;\n"
+               "    BLOW_VAL_INT, BLOW_VAL_FLOAT, BLOW_VAL_STRING,\n"
+               "    BLOW_VAL_SLICE } BlowValueKind;\n"
+               "typedef struct { uint8_t *data; uint32_t len;\n"
+               "    uint32_t perms; } BlowSlice;\n"
                "typedef struct { BlowValueKind kind; union { int b;\n"
                "    int64_t i; double f; struct { const char *data;\n"
-               "    uint32_t len; } str; } as; } BlowValue;\n"
+               "    uint32_t len; } str; BlowSlice slice; } as; } BlowValue;\n"
                "typedef int (*BlowNativeFn)(const BlowValue *, uint32_t,\n"
                "    BlowValue *, void *);\n"
                "typedef struct { const char *name; uint32_t arity;\n"
                "    BlowNativeFn fn; } BlowNativeEntry;\n\n");
+    if (native_include && *native_include) {
+        nbuff_addf(&b, "#include \"%s\"\n\n", native_include);
+    }
 
     AstNode *prog = &ast->nodes[program];
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {

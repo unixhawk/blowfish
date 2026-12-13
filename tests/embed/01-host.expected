@@ -19,3 +19,5 @@ revoked=4
 10 30
 arith=0
 mem=10,20,30
+sum: 60
+host_slice=0

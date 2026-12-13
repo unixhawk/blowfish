@@ -35,6 +35,21 @@ static BlowfishStatus host_echo(const BlowfishValue *args, uint32_t argc,
     return BLOW_OK;
 }
 
+static BlowfishStatus host_sum(const BlowfishValue *args, uint32_t argc,
+                               BlowfishValue *result, void *user) {
+    (void)user;
+    if (argc != 1 || args[0].kind != BLOW_VAL_SLICE) {
+        return BLOW_ERR_HOST;
+    }
+    int64_t sum = 0;
+    for (uint32_t i = 0; i < args[0].as.slice.len; i++) {
+        sum += args[0].as.slice.data[i];
+    }
+    result->kind = BLOW_VAL_INT;
+    result->as.i = sum;
+    return BLOW_OK;
+}
+
 int main(void) {
     BlowfishVM *vm = blow_vm_new(NULL);
     if (!vm) {
@@ -43,6 +58,7 @@ int main(void) {
     blow_register(vm, "add", host_add, 2, NULL);
     blow_register(vm, "fail", host_fail, 0, NULL);
     blow_register(vm, "echo_str", host_echo, 1, NULL);
+    blow_register(vm, "sum", host_sum, 1, NULL);
 
     const char *good = "print(\"from host\", 6 * 7)\n";
     BlowfishStatus st = blow_run_source(vm, good, strlen(good), "embed.x");
@@ -131,6 +147,15 @@ int main(void) {
     st = blow_run_source(vm, psrc, strlen(psrc), "arith.x");
     printf("arith=%d\n", (int)st);
     printf("mem=%u,%u,%u\n", mem[0], mem[1], mem[2]);
+
+    const char *sumsrc =
+        "val m = grant(\"mem\")\n"
+        "raw {\n"
+        "    val s = m.as_slice(3)\n"
+        "    print(\"sum:\", sum(s))\n"
+        "}\n";
+    st = blow_run_source(vm, sumsrc, strlen(sumsrc), "slice.x");
+    printf("host_slice=%d\n", (int)st);
 
     blow_vm_free(vm);
     return 0;
