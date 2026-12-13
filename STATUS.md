@@ -63,15 +63,16 @@ the local machine.
 | 50 | `extern func` host calls + `native c` parsing |
 | 51 | `native c` extraction to `<out>.native.c` |
 | 52 | `blow build --link` + sidecar `.so` loading |
+| 53 | native signature/link verification by the C compiler |
 
-**Total: 100 green checks, clean build with `-Werror`.**
+**Total: 102 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, C signature verification, value semantics and MCU profile.
+intrinsics, native diagnostic codes, value semantics and MCU profile.
 
 | Suite | Checks |
 |---|---|
@@ -82,7 +83,7 @@ intrinsics, C signature verification, value semantics and MCU profile.
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 3 |
+| native C extraction + link | 5 |
 | gills memory trace | 1 |
 | C embedding | 1 |
 
@@ -162,7 +163,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   symbol fails with a runtime error; `native c { ... }` blocks are extracted
   verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
   primitive extern signatures, builds `<out>.native.so`, and `blow run` /
-  `blow-runner` load it next to the `.neb`;
+  `blow-runner` load it next to the `.neb`; the bridge includes the native
+  source and links with `--no-undefined`, so mismatched signatures and missing
+  symbols fail at build time;
 - `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
   the result; each task owns its own stack and frames; tasks are preempted after
   a deterministic instruction quantum (`BLOW_QUANTUM`, default 1000) and the
@@ -273,7 +276,7 @@ print("total:", total)
 ## What does not run yet
 
 - nested patterns in `match` (`Variant(Other(x))`);
-- C signature verification for `native c`/`extern` (`E0902`/`E0903`);
+- mapping native C diagnostics to `E0902`/`E0903`;
 - `Shared` of classes and references;
 - cryptographic signatures and embedded profiles for `.neb`.
 

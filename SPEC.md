@@ -2233,10 +2233,12 @@ decision of the native code.
 
 **v0 status:** `blow build` extracts blocks verbatim into `<out>.native.c`.
 With `--link`, it generates a C bridge for primitive `extern` signatures,
-builds `<out>.native.so`, and `blow run`/`blow-runner` load that sidecar next
-to the `.neb`. `extern func` lowers to a host call; a missing symbol is a
-runtime error rather than `E0902`, and C signatures are not checked
-(`E0903` remains future work).
+includes the native source in the bridge translation unit and links with
+`--no-undefined`, then builds `<out>.native.so`. Conflicting signatures and
+missing symbols therefore fail at build time, though the compiler diagnostics
+are not yet mapped to `E0902`/`E0903`. `blow run`/`blow-runner` load the
+sidecar next to the `.neb`; without `--link`, an `extern func` still lowers to
+a host call and a missing symbol is a runtime error.
 
 ### 15.3 `extern func`
 

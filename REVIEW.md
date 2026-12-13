@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 100 golden checks
+make test            # 102 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -116,7 +116,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 100 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 102 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -150,9 +150,11 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    runtime error. `native c { ... }` blocks are extracted verbatim to
    `<out>.native.c`; `blow build --link` generates a bridge from primitive
    `extern` signatures and builds `<out>.native.so`, which `blow run` and
-   `blow-runner` load next to the `.neb`. C signatures are not verified
-   (`E0902`/`E0903` are still future work) and only primitive types are
-   bridged. Host-grant
+   `blow-runner` load next to the `.neb`. The bridge includes the native source
+   in one translation unit and links with `--no-undefined`, so conflicting
+   signatures and missing symbols fail the build (the compiler diagnostics are
+   not yet mapped to `E0902`/`E0903`). Only primitive types are bridged.
+   Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those
    names also require a `raw` block in v0. Host functions exchange primitives

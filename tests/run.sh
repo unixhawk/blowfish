@@ -365,6 +365,22 @@ if [ -d tests/native ]; then
     done
 fi
 
+if [ -d tests/native/fail ]; then
+    for f in tests/native/fail/*.x; do
+        [ -e "$f" ] || continue
+        d=$(mktemp -d)
+        if "$BIN" build --link "$f" "$d/a.neb" >/dev/null 2>"$d/err"; then
+            echo "FAIL    $f (native link accepted)"
+            fail=1
+        else
+            echo "ok      $f (native link rejected)"
+        fi
+        rm -f "$d/a.neb" "$d/a.native.c" "$d/a.native.bridge.c" \
+              "$d/a.native.so" "$d/err"
+        rmdir "$d"
+    done
+fi
+
 if [ -x ./blow-embed-test ]; then
     tmp=$(mktemp)
     ./blow-embed-test >"$tmp" 2>/dev/null || true

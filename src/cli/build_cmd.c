@@ -64,8 +64,7 @@ static bool write_text(const char *path, const char *data, size_t len) {
     return true;
 }
 
-static bool link_native(const char *out, const char *native_c,
-                        const char *bridge) {
+static bool link_native(const char *out, const char *bridge) {
     char *so = with_suffix(out, ".native.so");
     if (!so) {
         return false;
@@ -76,8 +75,8 @@ static bool link_native(const char *out, const char *native_c,
     }
     char cmd[1200];
     int n = snprintf(cmd, sizeof(cmd),
-                     "'%s' -shared -fPIC -O2 -o '%s' '%s' '%s' -lm", cc,
-                     so, native_c, bridge);
+                     "'%s' -shared -fPIC -O2 -Wl,--no-undefined -o '%s' "
+                     "'%s' -lm", cc, so, bridge);
     if (n < 0 || (size_t)n >= sizeof(cmd)) {
         fprintf(stderr, "blow: native link command too long\n");
         free(so);
@@ -127,10 +126,24 @@ int cli_build(const char *in, const char *out_arg, bool link) {
                                      berr, sizeof(berr))) {
                 fprintf(stderr, "blow: %s\n", berr);
                 ok = false;
-            } else if (!bc || !write_text(bc, bridge, blen)) {
+            } else if (!bc) {
                 ok = false;
             } else {
-                ok = link_native(out, nc, bc);
+                const char *base = strrchr(nc, '/');
+                base = base ? base + 1 : nc;
+                size_t need = blen + strlen(base) + 32;
+                char *combined = (char *)malloc(need);
+                if (!combined) {
+                    ok = false;
+                } else {
+                    snprintf(combined, need, "#include \"%s\"\n%s", base,
+                             bridge);
+                    ok = write_text(bc, combined, strlen(combined));
+                    free(combined);
+                    if (ok) {
+                        ok = link_native(out, bc);
+                    }
+                }
             }
             free(bridge);
             free(bc);

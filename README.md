@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **100 automated checks**.
+This is not a mockup. It is a working MVP with **102 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -65,7 +65,7 @@ This is not a mockup. It is a working MVP with **100 automated checks**.
 | task preemption + `yield()` timeslice | ✅ quantum, FIFO |
 | `thread` + `join` | ✅ isolated VM/Gills, primitives |
 | `extern func` → host function | ✅ bound by name at run time |
-| `native c { }` blocks | ✅ extracted and linked with `--link` |
+| `native c { }` blocks | ✅ extracted, linked, signature-checked |
 | `channel(cap)` + `send`/`recv` | ✅ buffered, blocking |
 | `Shared` cell (`get`/`set`/`add`/`lock`) | ✅ mutex, primitives |
 | `atom` load/store + orderings | ✅ C11 atomics |
@@ -151,7 +151,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 100 checks
+make test               # 102 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -298,7 +298,9 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   symbol is a runtime error. `native c { ... }` blocks are extracted verbatim
   to `<out>.native.c`; `blow build --link` generates a C bridge from the
   `extern` declarations, builds `<out>.native.so` with `cc`, and both `blow run`
-  and `blow-runner` load that sidecar next to the `.neb`. `func(x) { ... }`
+  and `blow-runner` load that sidecar next to the `.neb`. The bridge includes
+  the native source, so mismatched signatures and missing symbols fail at build
+  time, and `--no-undefined` keeps the sidecar honest. `func(x) { ... }`
   creates a
   first-class closure; captures are copied by value, calls go through
   `OP_CALL_VALUE`, and nested captures more than one level deep are rejected.
@@ -327,7 +329,7 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
    revocation inside a run, layout intrinsics, and per-thread heaps.
-2. C signature verification (`E0902`/`E0903`), a libc-free runner, then a real
+2. Map native C failures to `E0902`/`E0903`, a libc-free runner, then a real
    MCU profile.
 3. Value-semantics object model for classes.
 4. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
