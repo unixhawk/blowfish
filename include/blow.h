@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,6 +40,22 @@ typedef struct {
     const char  *hint;    /* may be NULL */
     const char  *chunk;   /* file name */
 } BlowfishError;
+
+typedef struct BlowfishVM BlowfishVM;
+
+typedef struct {
+    size_t max_bytes; /* 0 = unlimited; applied to this VM's Gills heap */
+    FILE  *out;       /* NULL = stdout */
+} BlowfishConfig;
+
+BlowfishVM *blow_vm_new(const BlowfishConfig *cfg);
+void        blow_vm_free(BlowfishVM *vm);
+
+/* Compiles and runs one source buffer. The VM keeps its last error until the
+ * next call or until it is freed. Globals do not persist between calls yet. */
+BlowfishStatus blow_run_source(BlowfishVM *vm, const char *src, size_t len,
+                               const char *name);
+const BlowfishError *blow_last_error(BlowfishVM *vm);
 
 #ifdef __cplusplus
 }

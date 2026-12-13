@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **84 automated checks**.
+This is not a mockup. It is a working MVP with **85 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -58,6 +58,8 @@ This is not a mockup. It is a working MVP with **84 automated checks**.
 | string methods (`trim`, `split`, …) | ✅ |
 | list methods (`contains`, `join`, …) | ✅ |
 | bitwise `& | ^ << >> ~` + compound forms | ✅ |
+| fixed-width integer ranges (`u8`…`i64`) | ✅ |
+| C embedding API (`blow.h`) | ✅ minimal |
 | lists, maps, collection methods | ✅ |
 | mark-and-sweep GC on host | ✅ |
 | Convolutions: folding, propagation, DCE, jump threading | ✅ |
@@ -136,7 +138,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 84 checks
+make test               # 85 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -153,6 +155,26 @@ The two binaries are intentionally different:
 
 The runner refuses `.x` source. If you want to compile on the device, get a
 bigger MCU or a smaller language.
+
+## Embedding
+
+The VM can be hosted from C. Each VM owns its own Gills heap, so two VMs in the
+same process cannot corrupt each other:
+
+```c
+#include <blow.h>
+
+BlowfishVM *vm = blow_vm_new(&(BlowfishConfig){ .max_bytes = 1 << 20 });
+BlowfishStatus st = blow_run_source(vm, src, len, "script.x");
+if (st != BLOW_OK) {
+    const BlowfishError *e = blow_last_error(vm);
+    fprintf(stderr, "%s: %s\n", e->code, e->message);
+}
+blow_vm_free(vm);
+```
+
+v0 runs one source per call; globals do not persist between calls yet. Host
+function registration, grants and JSON diagnostics are the next layer.
 
 ## How a program flows
 
@@ -239,7 +261,8 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 3. Value-semantics object model for classes.
 4. `native c` + `extern func` + a libc-free runner.
 5. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
-6. A real embedding API, execution limits, JSON errors.
+6. Host function registration, grants, execution limits and JSON errors on top
+   of the minimal embedding API.
 
 ## License
 

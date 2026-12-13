@@ -46,8 +46,9 @@ the local machine.
 | 33 | bitwise operators |
 | 34 | Gills v0: size-tracked heap, peak, limit |
 | 35 | fixed-width integer range checks |
+| 36 | minimal C embedding API |
 
-**Total: 84 green checks, clean build with `-Werror`.**
+**Total: 85 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -65,12 +66,16 @@ MCU profile, tasks and threads.
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
+| gills memory trace | 1 |
+| C embedding | 1 |
 
 ## `src/` structure
 
 | Folder | Role |
 |---|---|
 | `src/cli/` | commands: `lex`, `parse`, `check`, `run`, `build`, plus utilities |
+| `src/embed/` | public C API: `blow_vm_new`, `blow_run_source`, errors |
+| `src/gills/` | tracked heap: sizes, peak, limits |
 | `src/lexer/` | tokens, scanner, keywords, numbers, strings, `native c` |
 | `src/ast/` | arena, payloads, dump by category |
 | `src/diag/` | diagnostics |
@@ -130,6 +135,8 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - fixed-width ranges (`i8`…`i64`, `u8`…`u64`, `usize`) checked at
   initialization, assignment, parameters and returns; violations throw a
   catchable `E0304`-style error;
+- C embedding API: `blow_vm_new`, `blow_run_source`, `blow_last_error`, each VM
+  with its own Gills heap and optional byte limit;
 - `&&` / `||` with short-circuit evaluation;
 - `try` / `catch` / `throw`, including unwinding across frames and cleanup
   on `return`, `break` and `continue`;

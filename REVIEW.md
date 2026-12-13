@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 84 golden checks
+make test            # 85 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -49,7 +49,9 @@ locally.
 | `src/opt` | Convolutions: bytecode filters |
 | `src/vm` | execution, frames, collections, classes, enums, GC |
 | `src/cli` | `lex`, `parse`, `check`, `run`, `build` |
-| `include/blow.h` | public C surface (draft) |
+| `include/blow.h` | public C surface: VM, config, run, last error |
+| `src/embed` | embedding API implementation |
+| `src/gills` | tracked VM heap |
 
 ## Invariants
 
@@ -111,7 +113,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 84 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 85 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -160,7 +162,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 3. **Object model with value semantics** for classes.
 4. **`native c` + `extern`** and the runner profile without libc.
 5. **Cubes**: manifest, dependencies, capabilities, `cube build/audit/size`.
-6. **Embedding API** real (`blow.h`), execution limits and JSON errors.
+6. Host function registration, grants, execution limits and JSON errors on top
+   of the minimal embedding API.
 7. **Hash map** and collection optimizations.
 8. **Spans in `.neb`** for runtime diagnostics.
 

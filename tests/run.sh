@@ -316,6 +316,22 @@ if [ -d tests/neb ]; then
     done
 fi
 
+if [ -x ./blow-embed-test ]; then
+    tmp=$(mktemp)
+    ./blow-embed-test >"$tmp" 2>/dev/null || true
+    if diff -u tests/embed/01-host.expected "$tmp" >/dev/null 2>&1; then
+        echo "ok      tests/embed/01-host.c"
+    else
+        echo "FAIL    tests/embed/01-host.c"
+        diff -u tests/embed/01-host.expected "$tmp" || true
+        fail=1
+    fi
+    rm -f "$tmp"
+else
+    echo "MISSING ./blow-embed-test"
+    fail=1
+fi
+
 tmp=$(mktemp)
 if BLOW_MEM_TRACE=1 "$BIN" run tests/lang/09-gc.x >/dev/null 2>"$tmp"; then
     if grep -q '\[gills\] exit used=' "$tmp"; then

@@ -47,6 +47,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_obj.c src/vm/vm_enum.c src/vm/vm_gc.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
+        src/embed/blow_vm.c \
         src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
         src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
         src/cli/cli_compile.c src/cli/build_cmd.c src/main.c
@@ -62,8 +63,9 @@ HDRS := include/blow.h \
         src/bytecode/neb_internal.h src/lower/lower.h \
         src/vm/vm.h src/vm/vm_internal.h src/cli/cli_compile.h \
         src/opt/opt.h src/opt/opt_internal.h
-BIN    := blow
-RUNNER := blow-runner
+BIN       := blow
+RUNNER    := blow-runner
+EMBED_BIN := blow-embed-test
 
 RUNNER_SRCS := src/value/value.c src/gills/gills.c src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_read.c \
@@ -85,7 +87,12 @@ $(RUNNER): $(RUNNER_SRCS) $(HDRS) Makefile
 	$(CC) $(CFLAGS) -DBLOW_PROFILE_RUNNER $(CPPFLAGS) -o $(RUNNER) \
 	    $(RUNNER_SRCS)
 
-test: $(BIN) $(RUNNER)
+$(EMBED_BIN): $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c \
+	    $(HDRS) Makefile
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $(EMBED_BIN) \
+	    $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c
+
+test: $(BIN) $(RUNNER) $(EMBED_BIN)
 	sh tests/run.sh
 
 test-asan:
@@ -97,6 +104,6 @@ test-asan:
 	BIN=./$(BIN)-asan RUNNER=./$(RUNNER)-asan sh tests/run.sh
 
 clean:
-	rm -f $(BIN) $(RUNNER) $(BIN)-asan $(RUNNER)-asan
+	rm -f $(BIN) $(RUNNER) $(EMBED_BIN) $(BIN)-asan $(RUNNER)-asan
 
 .PHONY: all test test-asan clean
