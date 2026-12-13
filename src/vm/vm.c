@@ -97,14 +97,17 @@ uint32_t vm_read_u32(Chunk *c, uint32_t *ip) {
 }
 
 /* Returns true if the program has finished. */
-bool vm_do_return(VM *vm, Value result) {
+bool vm_do_return(VM *vm, Value result, uint32_t stop_fp, Value *out) {
     Frame fr = vm->frames[--vm->fp];
     while (vm->hcount > 0 &&
            vm->handlers[vm->hcount - 1].frame >= vm->fp) {
         vm->hcount--;
     }
     vm->sp = fr.base;
-    if (vm->fp == 0) {
+    if (vm->fp == stop_fp) {
+        if (out) {
+            *out = result;
+        }
         return true;
     }
     vm_push(vm, result);

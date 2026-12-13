@@ -106,7 +106,7 @@ static int method_id_from_name(Program *p, uint32_t name_id) {
         "starts_with", "ends_with", "split",    "index_of",
         "join",        "reverse",   "first",    "last",
         "read",        "write",     "offset",    "as_slice",
-        "ptr"};
+        "ptr",         "await"};
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
         size_t m = strlen(names[i]);
         if (n == (uint32_t)m && memcmp(s, names[i], m) == 0) {

@@ -164,6 +164,7 @@ void compile_while(L *l, AstNode *n);
 void compile_repeat(L *l, AstNode *n);
 void compile_try(L *l, AstNode *n);
 void compile_raw(L *l, AstNode *n);
+bool compile_spawn(L *l, AstNode *n);
 void try_pop_to(L *l, size_t depth);
 void lower_emit_range_check(L *l, TypeId type);
 void lower_emit_binding_check(L *l, Binding *b);

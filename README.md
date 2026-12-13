@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **85 automated checks**.
+This is not a mockup. It is a working MVP with **86 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -61,6 +61,7 @@ This is not a mockup. It is a working MVP with **85 automated checks**.
 | fixed-width integer ranges (`u8`…`i64`) | ✅ |
 | C embedding API (`blow.h`) | ✅ minimal |
 | host functions (`blow_register`) | ✅ primitives only |
+| `spawn` / `await` tasks | ✅ deferred, cached result |
 | host grants + byte pointer `read`/`write`/`offset` | ✅ v0 |
 | pointer arithmetic + slices (`p + n`, `p.as_slice(n)`) | ✅ v0 |
 | `raw { }` access control for pointer dereference | ✅ v0 |
@@ -72,8 +73,8 @@ This is not a mockup. It is a working MVP with **85 automated checks**.
 | standalone runner, no lexer/parser | ✅ |
 | ASan + UBSan + LeakSanitizer | ✅ clean |
 
-What it still dreams about: real threads, `spawn`/`await`, `native c`, and a
-real MCU profile. Those are on the roadmap,
+What it still dreams about: real threads, `yield`/preemption, channels,
+`native c`, and a real MCU profile. Those are on the roadmap,
 not smuggled into the README as if they already existed.
 
 ## A taste of the language
@@ -142,7 +143,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 85 checks
+make test               # 86 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -275,11 +276,13 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
 
 - **v0 / MVP**: functional, tested, still before the first MCU profile.
 - Classes currently have reference semantics; value semantics are on the list.
-- No threads or `native c` yet. Gills tracks every heap block with its size,
+- `spawn` defers a named function until `await`; repeated `await` returns the
+  cached result. There is no `yield` or scheduler interleaving yet, and no
+  `thread`/`native c`. Gills tracks every heap block with its size,
   peak and optional limit; host grants expose bounds-checked byte pointers,
   arithmetic and slices, and pointer dereference requires an explicit
   `raw { }` block (`E0210` otherwise).
-- `.neb` v7 uses FNV-1a; cryptographic signing arrives with the embedded profile.
+- `.neb` v8 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 [`STATUS.md`](./STATUS.md).
@@ -297,7 +300,7 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
    revocation inside a run, layout intrinsics, and per-thread heaps.
-2. Cooperative tasks + real threads: `spawn`, `await`, `thread`.
+2. Cooperative scheduling: `yield`, interleaving, then real `thread`.
 3. Value-semantics object model for classes.
 4. `native c` + `extern func` + a libc-free runner.
 5. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.

@@ -15,8 +15,11 @@ typedef enum {
     V_MAP,
     V_ENUM,
     V_PTR,
-    V_SLICE
+    V_SLICE,
+    V_TASK
 } ValueKind;
+
+typedef struct Task Task;
 
 typedef struct List {
     struct Value *items;
@@ -50,8 +53,17 @@ typedef struct Value {
             uint32_t len;
             uint32_t gen;
         } slice;
+        Task *task;
     } as;
 } Value;
+
+struct Task {
+    uint32_t chunk;
+    uint32_t argc;
+    Value   *args;
+    bool     done;
+    Value    result;
+};
 
 struct EnumVal {
     uint32_t    enum_name;
@@ -88,6 +100,7 @@ Value value_enum(EnumVal *enumv);
 Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen);
 Value value_slice(uint32_t grant, uint32_t offset, uint32_t len,
                   uint32_t gen);
+Value value_task(Task *task);
 
 void value_print(FILE *out, Value v);
 bool value_equal(Value a, Value b);

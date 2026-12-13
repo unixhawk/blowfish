@@ -22,6 +22,9 @@ bool     vm_op_range(VM *vm, Chunk *c, uint32_t min_k, uint32_t max_k,
 bool     vm_op_grant(VM *vm, const char **err);
 bool     vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
                          const char **err);
+bool     vm_op_spawn(VM *vm, uint32_t chunk, uint32_t argc,
+                     const char **err);
+bool     vm_task_await(VM *vm, Task *t, Value *result, const char **err);
 bool     vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                        Value arg, Value *result, bool *handled,
                        const char **err);
@@ -41,7 +44,8 @@ bool vm_list_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
 bool vm_join_list(VM *vm, List *l, Value sep, Value *out,
                   const char **err);
 uint32_t vm_read_u32(Chunk *c, uint32_t *ip);
-bool     vm_do_return(VM *vm, Value result);
+bool     vm_do_return(VM *vm, Value result, uint32_t stop_fp, Value *out);
+bool     vm_exec(VM *vm, uint32_t stop_fp, Value *result);
 bool     vm_runtime_error(const char *msg);
 
 void vm_op_list(VM *vm, uint32_t n);

@@ -99,6 +99,9 @@ static void add_value(StrBuf *b, Value v) {
         addf(b, "slice<%u:%u+%u>", v.as.slice.grant, v.as.slice.offset,
              v.as.slice.len);
         break;
+    case V_TASK:
+        addf(b, "task<%u>", v.as.task->chunk);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         add(b, e->enum_text, e->enum_len);

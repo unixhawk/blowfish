@@ -14,6 +14,13 @@ bool vm_special_method(VM *vm, MethodId m, Value obj, uint32_t argc,
     case V_SLICE:
         return vm_slice_method(vm, m, obj, argc, arg, arg2, result, handled,
                                err);
+    case V_TASK:
+        if (m == M_AWAIT && argc == 0) {
+            *handled = true;
+            return vm_task_await(vm, obj.as.task, result, err);
+        }
+        *handled = false;
+        return true;
     default:
         *handled = false;
         return true;

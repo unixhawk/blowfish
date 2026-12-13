@@ -1,7 +1,5 @@
 #include <string.h>
-
 #include "lower_internal.h"
-
 static void emit_get(L *l, Binding *b) {
     emit_op(l, b->global ? OP_GET_GLOBAL : OP_GET_LOCAL);
     emit_u32(l, (uint32_t)b->index);
@@ -77,6 +75,10 @@ void compile_expr(L *l, NodeId id) {
     }
     case N_UNARY: {
         TokenKind op = (TokenKind)n->as.unary.op;
+        if (op == TK_KW_SPAWN) {
+            compile_spawn(l, n);
+            break;
+        }
         compile_expr(l, n->as.unary.operand);
         if (op == TK_MINUS) {
             emit_op(l, OP_NEG);

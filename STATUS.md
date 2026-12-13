@@ -51,22 +51,24 @@ the local machine.
 | 38 | pointer arithmetic + slices |
 | 39 | `raw { }` access control |
 | 40 | host functions (`blow_register`) |
+| 41 | `spawn` / `await` deferred tasks |
 
-**Total: 85 green checks, clean build with `-Werror`.**
+**Total: 86 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, `native c`, value semantics, MCU profile, tasks and threads.
+intrinsics, `native c`, value semantics, MCU profile, task scheduling and
+threads.
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 23 |
+| `tests/lang` programs | 24 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -143,6 +145,8 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   with its own Gills heap and optional byte limit; host functions registered by
   name with `blow_register`, exchanging nil/bool/int/float arguments and
   results;
+- `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
+  the result; nested awaits work, but there is no `yield` or interleaving yet;
 - host grants: `blow_grant` / `blow_revoke`, language access via
   `grant("name")`, byte pointers with `read`, `write`, `offset`, pointer
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,
@@ -232,7 +236,7 @@ print("total:", total)
 
 - nested patterns in `match` (`Variant(Other(x))`);
 - `native c` / `extern`;
-- tasks, threads;
+- task scheduling (`yield`), threads, channels;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

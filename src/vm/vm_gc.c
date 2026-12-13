@@ -61,6 +61,20 @@ static void mark_value(VM *vm, Value v) {
         }
         break;
     }
+    case V_TASK: {
+        Task *t = v.as.task;
+        if (!t || !mark_ptr(vm, t)) {
+            break;
+        }
+        mark_ptr(vm, t->args);
+        for (uint32_t i = 0; i < t->argc; i++) {
+            mark_value(vm, t->args[i]);
+        }
+        if (t->done) {
+            mark_value(vm, t->result);
+        }
+        break;
+    }
     default:
         break;
     }

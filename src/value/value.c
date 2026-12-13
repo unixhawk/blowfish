@@ -79,6 +79,13 @@ Value value_slice(uint32_t grant, uint32_t offset, uint32_t len,
     return v;
 }
 
+Value value_task(Task *task) {
+    Value v = value_nil();
+    v.kind = V_TASK;
+    v.as.task = task;
+    return v;
+}
+
 const char *value_kind_name(ValueKind k) {
     switch (k) {
     case V_NIL: return "nil";
@@ -91,6 +98,7 @@ const char *value_kind_name(ValueKind k) {
     case V_ENUM: return "enum";
     case V_PTR: return "pointer";
     case V_SLICE: return "slice";
+    case V_TASK: return "task";
     }
     return "?";
 }
@@ -120,6 +128,8 @@ bool value_equal(Value a, Value b) {
                a.as.slice.offset == b.as.slice.offset &&
                a.as.slice.len == b.as.slice.len &&
                a.as.slice.gen == b.as.slice.gen;
+    case V_TASK:
+        return a.as.task == b.as.task;
     case V_ENUM: {
         EnumVal *x = a.as.enumv;
         EnumVal *y = b.as.enumv;

@@ -53,6 +53,9 @@ void value_print(FILE *out, Value v) {
         fprintf(out, "slice<%u:%u+%u>", v.as.slice.grant,
                 v.as.slice.offset, v.as.slice.len);
         break;
+    case V_TASK:
+        fprintf(out, "task<%u>", v.as.task->chunk);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         fwrite(e->enum_text, 1, e->enum_len, out);

@@ -68,6 +68,7 @@ typedef enum {
     OP_RANGE,
     OP_GRANT,
     OP_CALL_HOST,
+    OP_SPAWN,
     OP_HALT
 } OpCode;
 
@@ -96,7 +97,8 @@ typedef enum {
     M_WRITE,
     M_OFFSET,
     M_SLICE,
-    M_PTR
+    M_PTR,
+    M_AWAIT
 } MethodId;
 
 typedef struct {

@@ -196,13 +196,13 @@ runtime.
   this means the bytecode can sit directly in flash.
 - **Integrity**: hash at build time, optional signature, verification at load time.
 
-`.neb` header v7, implemented now (little-endian, no padding):
+`.neb` header v8, implemented now (little-endian, no padding):
 
 | Field | Bytes | Meaning |
 |---|---|---|
 | magic | 4 | `BLOW` |
-| version | 2 | `7` |
-| flags | 2 | `0` in v7 |
+| version | 2 | `8` |
+| flags | 2 | `0` in v8 |
 | hash | 4 | FNV-1a over the body |
 | main_chunk | 4 | the index of the start chunk |
 | global_count | 4 | the number of globals |
@@ -213,7 +213,7 @@ runtime.
 
 The body, in order: chunks (code, constant pool, arity, local_count),
 names, methods `(class, name, chunk, arity)`, fields `(class, name)`.
-Constants accepted in v7: `nil`, `bool`, `int`, `float`, `string`.
+Constants accepted in v8: `nil`, `bool`, `int`, `float`, `string`.
 
 `blow build file.x [file.neb]` produces the file; `blow run file.neb`
 loads it without the lexer/parser. The byte sequence is deterministic for the same

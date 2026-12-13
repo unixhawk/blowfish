@@ -47,6 +47,8 @@ typedef struct {
     const BlowHostEntry *hosts;
     uint32_t             host_count;
 
+    FILE *out;
+
     Gills gills;
 
     uint32_t gc_threshold;
