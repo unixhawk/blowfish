@@ -31,7 +31,9 @@ void vm_init(VM *vm, Program *prog) {
 }
 
 void vm_free(VM *vm) {
+    vm_locks_unlock_all(vm);
     vm_threads_join_all(vm);
+    vm_locks_free(vm);
     vm_channels_free_all(vm);
     vm_shared_free_all(vm);
     vm_atom_free_all(vm);

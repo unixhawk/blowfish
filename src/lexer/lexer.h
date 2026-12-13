@@ -19,8 +19,10 @@ typedef struct {
 
     /* Depth of round and square brackets. While > 0, newlines
      * do not end statements (lists and calls can be written across multiple
-     * lines). Braces do not suppress the newline. */
+     * lines). Inside braces newlines are meaningful again, so lambdas can be
+     * passed as multi-line call arguments. */
     int paren_depth;
+    int brace_depth;
 
     TokenKind last_kind;
     int       after_newline;

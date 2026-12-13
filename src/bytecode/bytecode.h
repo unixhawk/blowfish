@@ -77,6 +77,8 @@ typedef enum {
     OP_GET_CAPTURE,
     OP_CLOSURE,
     OP_CALL_VALUE,
+    OP_LOCK_BEGIN,
+    OP_LOCK_END,
     OP_HALT
 } OpCode;
 

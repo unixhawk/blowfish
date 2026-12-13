@@ -182,10 +182,8 @@ void loop_continue(L *l, BlowfishSpan span);
 void loop_break(L *l, BlowfishSpan span);
 void loop_finish(L *l);
 bool loop_inside(L *l);
-
 int64_t lower_int_literal(const char *s, uint32_t n);
 double  lower_float_literal(const char *s, uint32_t n);
-
 void     lower_name_buf(L *l, StrId id, char *buf, size_t cap);
 bool     lower_name_is(L *l, StrId id, const char *s);
 bool     lower_object_ctor(L *l, AstNode *n, StrId name, uint32_t argc);
@@ -193,6 +191,8 @@ bool     lower_emit_order(L *l, AstNode *n);
 bool     lower_emit_ident(L *l, Binding *b, AstNode *n);
 bool     compile_lambda(L *l, AstNode *n);
 void     lower_value_call(L *l, AstNode *n, NodeId callee, uint32_t argc);
+bool     lower_function_value(L *l, StrId name);
+bool     lower_lock_call(L *l, AstNode *n, AstNode *member);
 uint32_t lower_name_id(L *l, StrId id);
 void     compile_call(L *l, AstNode *n);
 int  lower_method_id(L *l, StrId name);

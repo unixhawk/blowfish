@@ -47,6 +47,9 @@ void vm_task_enqueue(VM *vm, Task *t) {
 }
 
 bool vm_task_yield(VM *vm) {
+    if (vm->lcount > 0) {
+        return vm_runtime_error("cannot yield while holding a lock");
+    }
     if (vm->current_task) {
         vm_task_enqueue(vm, vm->current_task);
         vm_push(vm, value_nil());
@@ -72,6 +75,10 @@ bool vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f) {
     } else if (op == OP_GET_CAPTURE || op == OP_CLOSURE ||
                op == OP_CALL_VALUE) {
         ok = vm_closure_op(vm, op, c, ip, f, &err);
+    } else if (op == OP_LOCK_BEGIN) {
+        ok = vm_op_lock_begin(vm, &err);
+    } else if (op == OP_LOCK_END) {
+        ok = vm_op_lock_end(vm, &err);
     } else {
         uint32_t chunk = vm_read_u32(c, ip);
         uint32_t argc = vm_read_u32(c, ip);

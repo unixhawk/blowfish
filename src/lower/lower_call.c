@@ -105,6 +105,9 @@ void compile_call(L *l, AstNode *n) {
                    "pointer access requires `raw` context");
             return;
         }
+        if (lower_lock_call(l, n, callee)) {
+            return;
+        }
         if (lower_inline_method_call(l, n, callee)) {
             return;
         }

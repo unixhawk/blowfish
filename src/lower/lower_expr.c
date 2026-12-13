@@ -4,7 +4,6 @@ static void emit_get(L *l, Binding *b) {
     emit_op(l, b->global ? OP_GET_GLOBAL : OP_GET_LOCAL);
     emit_u32(l, (uint32_t)b->index);
 }
-
 static OpCode bin_op(TokenKind k) {
     switch (k) {
     case TK_PLUS: return OP_ADD;
@@ -62,14 +61,15 @@ void compile_expr(L *l, NodeId id) {
     case N_IDENT: {
         if (lower_emit_order(l, n)) break;
         Binding *b = l_lookup(l, n->as.ident.name);
-        if (!b) {
-            char nb[64];
-            lower_name_buf(l, n->as.ident.name, nb, sizeof(nb));
-            diag_l(l, "E0201", n->span, "undefined name `%s`", nb);
-            emit_op(l, OP_NIL);
+        if (b) {
+            if (!lower_emit_ident(l, b, n)) emit_get(l, b);
             break;
         }
-        if (!lower_emit_ident(l, b, n)) emit_get(l, b);
+        if (lower_function_value(l, n->as.ident.name)) break;
+        char nb[64];
+        lower_name_buf(l, n->as.ident.name, nb, sizeof(nb));
+        diag_l(l, "E0201", n->span, "undefined name `%s`", nb);
+        emit_op(l, OP_NIL);
         break;
     }
     case N_FUNC: compile_lambda(l, n); break;

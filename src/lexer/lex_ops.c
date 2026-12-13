@@ -43,8 +43,12 @@ Token lex_operator(Lexer *lx) {
         }
         ONE(TK_RBRACKET);
     case '{':
+        lx->brace_depth++;
         ONE(TK_LBRACE);
     case '}':
+        if (lx->brace_depth > 0) {
+            lx->brace_depth--;
+        }
         ONE(TK_RBRACE);
     case ',':
         ONE(TK_COMMA);

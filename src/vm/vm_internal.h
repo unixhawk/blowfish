@@ -35,6 +35,7 @@ void     vm_threads_join_all(VM *vm);
 bool     vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f);
 bool     vm_closure_op(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f,
                        const char **err);
+bool     vm_op_call_value(VM *vm, uint32_t argc, const char **err);
 bool     vm_op_channel(VM *vm, const char **err);
 bool     vm_op_shared(VM *vm, const char **err);
 bool     vm_op_atom(VM *vm, const char **err);
@@ -49,6 +50,11 @@ void     vm_atom_free_all(VM *vm);
 bool     vm_channel_send(Channel *ch, Value v, const char **err);
 bool     vm_channel_recv(Channel *ch, Value *out, const char **err);
 void     vm_channels_free_all(VM *vm);
+bool     vm_op_lock_begin(VM *vm, const char **err);
+bool     vm_op_lock_end(VM *vm, const char **err);
+void     vm_locks_release_above(VM *vm, uint32_t frame);
+void     vm_locks_unlock_all(VM *vm);
+void     vm_locks_free(VM *vm);
 bool     vm_sched_yield_main(VM *vm);
 bool     vm_sched_await(VM *vm, Task *target, bool has_target, Value *out,
                         const char **err);

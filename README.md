@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **93 automated checks**.
+This is not a mockup. It is a working MVP with **95 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -65,7 +65,7 @@ This is not a mockup. It is a working MVP with **93 automated checks**.
 | cooperative task suspension (`yield`) | ✅ interleaving, FIFO |
 | `thread` + `join` | ✅ isolated VM/Gills, primitives |
 | `channel(cap)` + `send`/`recv` | ✅ buffered, blocking |
-| `Shared` cell (`get`/`set`/`add`) | ✅ mutex, primitives |
+| `Shared` cell (`get`/`set`/`add`/`lock`) | ✅ mutex, primitives |
 | `atom` load/store + orderings | ✅ C11 atomics |
 | `func(...)` closures + captures | ✅ by value, higher-order |
 | host grants + byte pointer `read`/`write`/`offset` | ✅ v0 |
@@ -79,7 +79,7 @@ This is not a mockup. It is a working MVP with **93 automated checks**.
 | standalone runner, no lexer/parser | ✅ |
 | ASan + UBSan + LeakSanitizer | ✅ clean |
 
-What it still dreams about: preemption, `Shared` closures, `native c`, and a
+What it still dreams about: preemption, `Shared` of classes, `native c`, and a
 real MCU profile. Those are on the roadmap,
 not smuggled into the README as if they already existed.
 
@@ -149,7 +149,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 93 checks
+make test               # 95 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -293,12 +293,14 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   `release`, `seqcst`). Both hold primitives only. `func(x) { ... }` creates a
   first-class closure; captures are copied by value, calls go through
   `OP_CALL_VALUE`, and nested captures more than one level deep are rejected.
-  `Shared` closures and `native c` are still missing. Gills tracks every heap
-  block with its size,
+  `s.lock(f)` holds the mutex while `f(current)` runs, stores a primitive
+  result of the same type back, and returns the new value (a `nil` result keeps
+  the old value). Named functions can be used as values. `Shared` of classes
+  and `native c` are still missing. Gills tracks every heap block with its size,
   peak and optional limit; host grants expose bounds-checked byte pointers,
   arithmetic and slices, and pointer dereference requires an explicit
   `raw { }` block (`E0210` otherwise).
-- `.neb` v13 uses FNV-1a; cryptographic signing arrives with the embedded profile.
+- `.neb` v14 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 [`STATUS.md`](./STATUS.md).
@@ -316,7 +318,7 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
    revocation inside a run, layout intrinsics, and per-thread heaps.
-2. Preemption and `Shared.lock(func)` closures, then `native c`.
+2. Preemption, then `native c` and a libc-free runner.
 3. Value-semantics object model for classes.
 4. `native c` + `extern func` + a libc-free runner.
 5. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.

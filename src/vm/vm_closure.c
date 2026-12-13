@@ -33,36 +33,38 @@ bool vm_closure_op(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f,
         vm_push(vm, value_closure(cl));
         return true;
     }
-    case OP_CALL_VALUE: {
-        uint32_t argc = vm_read_u32(c, ip);
-        if (vm->sp < argc + 1) {
-            *err = "missing callable value";
-            return false;
-        }
-        Value fv = vm->stack[vm->sp - argc - 1];
-        if (fv.kind != V_FUNC) {
-            *err = "value is not callable";
-            return false;
-        }
-        Closure *cl = fv.as.closure;
-        Chunk *callee = &vm->prog->chunks[cl->chunk];
-        if ((uint32_t)callee->arity != argc) {
-            *err = "wrong number of arguments for closure";
-            return false;
-        }
-        uint32_t base = vm->sp - argc;
-        while (vm->sp < base + (uint32_t)callee->local_count) {
-            vm_push(vm, value_nil());
-        }
-        vm_push_frame(vm, cl->chunk, base);
-        Frame *nf = &vm->frames[vm->fp - 1];
-        nf->captures = cl->captures;
-        nf->cap_count = cl->count;
-        nf->closure = true;
-        return true;
-    }
+    case OP_CALL_VALUE:
+        return vm_op_call_value(vm, vm_read_u32(c, ip), err);
     default:
         *err = "bad closure opcode";
         return false;
     }
+}
+
+bool vm_op_call_value(VM *vm, uint32_t argc, const char **err) {
+    if (vm->sp < argc + 1) {
+        *err = "missing callable value";
+        return false;
+    }
+    Value fv = vm->stack[vm->sp - argc - 1];
+    if (fv.kind != V_FUNC) {
+        *err = "value is not callable";
+        return false;
+    }
+    Closure *cl = fv.as.closure;
+    Chunk *callee = &vm->prog->chunks[cl->chunk];
+    if ((uint32_t)callee->arity != argc) {
+        *err = "wrong number of arguments for closure";
+        return false;
+    }
+    uint32_t base = vm->sp - argc;
+    while (vm->sp < base + (uint32_t)callee->local_count) {
+        vm_push(vm, value_nil());
+    }
+    vm_push_frame(vm, cl->chunk, base);
+    Frame *nf = &vm->frames[vm->fp - 1];
+    nf->captures = cl->captures;
+    nf->cap_count = cl->count;
+    nf->closure = true;
+    return true;
 }

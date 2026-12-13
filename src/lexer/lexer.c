@@ -74,7 +74,8 @@ Token lexer_next(Lexer *lx) {
                     break;
                 }
             }
-            if (!lx->after_newline && lx->paren_depth == 0 &&
+            if (!lx->after_newline &&
+                (lx->paren_depth == 0 || lx->brace_depth > 0) &&
                 token_ends_statement(lx->last_kind)) {
                 return emit(lx, mk(lx, TK_NEWLINE, start, 1, line, col));
             }

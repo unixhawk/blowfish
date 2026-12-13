@@ -31,6 +31,12 @@ typedef struct {
 } Handler;
 
 typedef struct {
+    Shared  *shared;
+    Value    old;
+    uint32_t frame;
+} LockEntry;
+
+typedef struct {
     Program *prog;
     Value   *globals;
     uint32_t gcount;
@@ -46,6 +52,10 @@ typedef struct {
     Handler *handlers;
     uint32_t hcount;
     uint32_t hcap;
+
+    LockEntry *locks;
+    uint32_t   lcount;
+    uint32_t   lcap;
 
     const BlowHostEntry *hosts;
     uint32_t             host_count;

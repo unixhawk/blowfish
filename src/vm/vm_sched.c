@@ -147,6 +147,10 @@ bool vm_sched_yield_main(VM *vm) {
 }
 
 bool vm_task_await(VM *vm, Task *t, Value *result, const char **err) {
+    if (vm->lcount > 0) {
+        *err = "cannot await while holding a lock";
+        return false;
+    }
     if (t->done) {
         *result = t->result;
         return true;

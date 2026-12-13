@@ -40,6 +40,35 @@ bool lower_emit_ident(L *l, Binding *b, AstNode *n) {
     return true;
 }
 
+bool lower_function_value(L *l, StrId name) {
+    int fi = func_find(l, name);
+    if (fi < 0) {
+        return false;
+    }
+    emit_op(l, OP_CLOSURE);
+    emit_u32(l, l->funcs[fi].chunk);
+    emit_u32(l, 0);
+    return true;
+}
+
+bool lower_lock_call(L *l, AstNode *n, AstNode *member) {
+    if (!lower_name_is(l, member->as.member.name, "lock")) {
+        return false;
+    }
+    if (n->as.call.args.count != 1) {
+        diag_l(l, "E0204", n->span, "`lock` expects one argument");
+        return true;
+    }
+    compile_expr(l, member->as.member.object);
+    for (uint32_t i = 0; i < n->as.call.args.count; i++) {
+        NodeId aid = l->ast->extra[n->as.call.args.start + i];
+        compile_expr(l, l->ast->nodes[aid].as.arg.value);
+    }
+    emit_op(l, OP_LOCK_BEGIN);
+    emit_op(l, OP_LOCK_END);
+    return true;
+}
+
 void lower_value_call(L *l, AstNode *n, NodeId callee, uint32_t argc) {
     compile_expr(l, callee);
     for (uint32_t i = 0; i < n->as.call.args.count; i++) {

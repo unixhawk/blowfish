@@ -58,8 +58,9 @@ the local machine.
 | 45 | buffered channels (`channel`, `send`, `recv`) |
 | 46 | `Shared` cell + `atom` load/store |
 | 47 | closures + higher-order calls |
+| 48 | `Shared.lock(func)` + named function values |
 
-**Total: 93 green checks, clean build with `-Werror`.**
+**Total: 95 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -73,7 +74,7 @@ intrinsics, `native c`, value semantics, MCU profile and preemption.
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 31 |
+| `tests/lang` programs | 33 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -162,8 +163,14 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   `atom(v)` is a C11 atomic with `load`/`store` and explicit `relaxed`,
   `acquire`, `release`, `seqcst`; both can cross threads;
 - `func(params) { ... }` creates a closure with by-value captures; function
-  values can be stored, passed, returned and called (`OP_CALL_VALUE`); assigning
-  to a captured local and captures deeper than one level are rejected;
+  values can be stored, passed, returned and called (`OP_CALL_VALUE`); named
+  functions can be used as values; assigning to a captured local and captures
+  deeper than one level are rejected;
+- `s.lock(f)` acquires the `Shared` mutex, calls `f(current)` under it, stores a
+  primitive result of the same kind, and returns the new value; `nil` keeps the
+  old value; locks are released on exception unwinding and before thread join;
+  `yield`/`await` while holding a lock are rejected; multi-line lambdas work
+  inside call arguments because braces re-enable newlines in the lexer;
 - host grants: `blow_grant` / `blow_revoke`, language access via
   `grant("name")`, byte pointers with `read`, `write`, `offset`, pointer
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,
@@ -253,7 +260,7 @@ print("total:", total)
 
 - nested patterns in `match` (`Variant(Other(x))`);
 - `native c` / `extern`;
-- preemption, `Shared.lock(func)`, `Shared` of classes;
+- preemption, `Shared` of classes and references;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

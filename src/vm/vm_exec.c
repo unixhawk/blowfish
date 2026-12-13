@@ -151,6 +151,8 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_GET_CAPTURE:
         case OP_CLOSURE:
         case OP_CALL_VALUE:
+        case OP_LOCK_BEGIN:
+        case OP_LOCK_END:
             if (!vm_op_dynamic(vm, op, c, &f->ip, f)) return false;
             break;
         case OP_YIELD:
