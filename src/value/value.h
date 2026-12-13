@@ -37,6 +37,7 @@ typedef struct Channel Channel;
 typedef struct Shared Shared;
 typedef struct Atom Atom;
 typedef struct Closure Closure;
+typedef struct SV SV;
 
 typedef struct Task Task;
 typedef struct Thread Thread;
@@ -111,7 +112,7 @@ struct Channel {
 
 struct Shared {
     pthread_mutex_t lock;
-    Value           val;
+    SV             *val;
 };
 
 struct Atom {

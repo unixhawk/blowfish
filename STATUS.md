@@ -67,8 +67,10 @@ the local machine.
 | 54 | native failures mapped to `E0902`/`E0903` |
 | 55 | `string` in the host and native ABI |
 | 56 | `slice`/`ptr` in the host and native ABI |
+| 57 | `Shared` deep copies for strings, lists and classes |
+| 58 | lock callbacks are non-preemptible critical sections |
 
-**Total: 102 green checks, clean build with `-Werror`.**
+**Total: 104 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -82,7 +84,7 @@ intrinsics, native ABI types, value semantics and MCU profile.
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 35 |
+| `tests/lang` programs | 37 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -183,8 +185,11 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - `channel(cap)` creates a buffered channel of primitives; `ch.send(v)` blocks
   when full and `ch.recv()` blocks when empty; channels may be passed to
   threads, are owned by the creating VM, and are freed after threads join;
-- `Shared(v)` is a mutex-protected primitive cell with `get`, `set` and `add`;
-  `atom(v)` is a C11 atomic with `load`/`store` and explicit `relaxed`,
+- `Shared(v)` is a mutex-protected cell with `get`, `set` and `add`; it
+  deep-copies primitives, strings, lists and maps/classes into host memory, so
+  threads never share heap pointers; map keys must be strings and cycles are
+  rejected at depth 32;
+- `atom(v)` is a C11 atomic with `load`/`store` and explicit `relaxed`,
   `acquire`, `release`, `seqcst`; both can cross threads;
 - `func(params) { ... }` creates a closure with by-value captures; function
   values can be stored, passed, returned and called (`OP_CALL_VALUE`); named
@@ -193,8 +198,10 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - `s.lock(f)` acquires the `Shared` mutex, calls `f(current)` under it, stores a
   primitive result of the same kind, and returns the new value; `nil` keeps the
   old value; locks are released on exception unwinding and before thread join;
-  `yield`/`await` while holding a lock are rejected; multi-line lambdas work
-  inside call arguments because braces re-enable newlines in the lexer;
+  `yield`/`await` while holding a lock are rejected, and task preemption is
+  suspended during a lock callback so same-VM tasks cannot deadlock on the
+  mutex; multi-line lambdas work inside call arguments because braces
+  re-enable newlines in the lexer;
 - host grants: `blow_grant` / `blow_revoke`, language access via
   `grant("name")`, byte pointers with `read`, `write`, `offset`, pointer
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,
@@ -284,7 +291,7 @@ print("total:", total)
 
 - nested patterns in `match` (`Variant(Other(x))`);
 - slice results from native calls;
-- `Shared` of classes and references;
+- `Shared` of `ref`/pointer values;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

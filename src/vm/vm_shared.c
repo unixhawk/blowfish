@@ -2,31 +2,29 @@
 #include <stdlib.h>
 
 #include "vm_internal.h"
-
-static bool primitive(Value v) {
-    return v.kind == V_NIL || v.kind == V_BOOL || v.kind == V_INT ||
-           v.kind == V_FLOAT;
-}
+#include "vm_sharedval.h"
 
 bool vm_op_shared(VM *vm, const char **err) {
     Value v = vm_pop(vm);
-    if (!primitive(v)) {
-        *err = "Shared holds primitives only";
+    SV *sv = sv_from_value(vm, v, err);
+    if (!sv) {
         return false;
     }
     Shared *s = (Shared *)malloc(sizeof(Shared));
     if (!s) {
+        sv_free(sv);
         *err = "out of memory";
         return false;
     }
     pthread_mutex_init(&s->lock, NULL);
-    s->val = v;
+    s->val = sv;
 
     if (vm->shcount == vm->shcap) {
         uint32_t cap = vm->shcap ? vm->shcap * 2 : 4;
         Shared **p = (Shared **)realloc(vm->shares, cap * sizeof(Shared *));
         if (!p) {
             pthread_mutex_destroy(&s->lock);
+            sv_free(sv);
             free(s);
             *err = "out of memory";
             return false;
@@ -42,28 +40,29 @@ bool vm_op_shared(VM *vm, const char **err) {
 bool vm_shared_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                       Value arg, Value *result, bool *handled,
                       const char **err) {
-    (void)vm;
     Shared *s = obj.as.shared;
     if (m == M_GET && argc == 0) {
         *handled = true;
         pthread_mutex_lock(&s->lock);
-        *result = s->val;
+        bool ok = sv_to_value(vm, s->val, result, err);
         pthread_mutex_unlock(&s->lock);
-        return true;
+        return ok;
     }
     if (m == M_SET && argc == 1) {
         *handled = true;
-        if (!primitive(arg)) {
-            *err = "Shared.set expects a primitive";
+        SV *nv = sv_from_value(vm, arg, err);
+        if (!nv) {
             return false;
         }
         pthread_mutex_lock(&s->lock);
-        if (arg.kind != s->val.kind) {
+        if (nv->kind != s->val->kind) {
             pthread_mutex_unlock(&s->lock);
+            sv_free(nv);
             *err = "Shared.set type mismatch";
             return false;
         }
-        s->val = arg;
+        sv_free(s->val);
+        s->val = nv;
         pthread_mutex_unlock(&s->lock);
         *result = value_nil();
         return true;
@@ -75,17 +74,17 @@ bool vm_shared_method(VM *vm, MethodId m, Value obj, uint32_t argc,
             return false;
         }
         pthread_mutex_lock(&s->lock);
-        if (arg.kind != s->val.kind) {
+        if (s->val->kind == SV_INT && arg.kind == V_INT) {
+            s->val->as.i += arg.as.i;
+            *result = value_int(s->val->as.i);
+        } else if (s->val->kind == SV_FLOAT && arg.kind == V_FLOAT) {
+            s->val->as.f += arg.as.f;
+            *result = value_float(s->val->as.f);
+        } else {
             pthread_mutex_unlock(&s->lock);
             *err = "Shared.add type mismatch";
             return false;
         }
-        if (s->val.kind == V_INT) {
-            s->val = value_int(s->val.as.i + arg.as.i);
-        } else {
-            s->val = value_float(s->val.as.f + arg.as.f);
-        }
-        *result = s->val;
         pthread_mutex_unlock(&s->lock);
         return true;
     }
@@ -97,6 +96,7 @@ void vm_shared_free_all(VM *vm) {
     for (uint32_t i = 0; i < vm->shcount; i++) {
         Shared *s = vm->shares[i];
         pthread_mutex_destroy(&s->lock);
+        sv_free(s->val);
         free(s);
     }
     free(vm->shares);

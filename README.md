@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **102 automated checks**.
+This is not a mockup. It is a working MVP with **104 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -67,7 +67,7 @@ This is not a mockup. It is a working MVP with **102 automated checks**.
 | `extern func` → host function | ✅ bound by name at run time |
 | `native c { }` blocks | ✅ extracted, linked, signature-checked |
 | `channel(cap)` + `send`/`recv` | ✅ buffered, blocking |
-| `Shared` cell (`get`/`set`/`add`/`lock`) | ✅ mutex, primitives |
+| `Shared` cell (`get`/`set`/`add`/`lock`) | ✅ mutex, deep copies |
 | `atom` load/store + orderings | ✅ C11 atomics |
 | `func(...)` closures + captures | ✅ by value, higher-order |
 | host grants + byte pointer `read`/`write`/`offset` | ✅ v0 |
@@ -151,7 +151,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 102 checks
+make test               # 104 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -294,9 +294,10 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   round-robin. `thread f(args)` runs on a real POSIX thread with its own VM and
   Gills heap; arguments and results are primitives and globals are isolated.
   `channel(cap)` gives threads a buffered channel of primitives with blocking
-  `send`/`recv`. `Shared(v)` is a mutex-protected cell (`get`/`set`/`add`) and
+  `send`/`recv`. `Shared(v)` is a mutex-protected cell (`get`/`set`/`add`) that
+  deep-copies primitives, strings, lists and maps/classes across threads, and
   `atom(v)` is a C11 atomic (`load`/`store` with explicit `relaxed`, `acquire`,
-  `release`, `seqcst`). Both hold primitives only. `extern func f(...)`
+  `release`, `seqcst`). `extern func f(...)`
   declares a C symbol resolved against `blow_register` at run time; a missing
   symbol is a runtime error. `native c { ... }` blocks are extracted verbatim
   to `<out>.native.c`; `blow build --link` generates a C bridge from the
@@ -310,8 +311,13 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   `OP_CALL_VALUE`, and nested captures more than one level deep are rejected.
   `s.lock(f)` holds the mutex while `f(current)` runs, stores a primitive
   result of the same type back, and returns the new value (a `nil` result keeps
-  the old value). Named functions can be used as values. `Shared` of classes is
-  still missing. Gills tracks every heap block with its size,
+  the old value). Named functions can be used as values. `Shared` values are
+  deep-copied in and out, so a class instance can live there; map keys must be
+  strings, cycles are rejected at depth 32, and mutating a `lock` argument
+  needs a local `var` because callback parameters are immutable bindings. A
+  `lock` callback is a non-preemptible critical section (yield/await are also
+  rejected), so another task cannot deadlock on the same mutex. Gills tracks
+  every heap block with its size,
   peak and optional limit; host grants expose bounds-checked byte pointers,
   arithmetic and slices, and pointer dereference requires an explicit
   `raw { }` block (`E0210` otherwise).

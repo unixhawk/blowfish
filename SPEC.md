@@ -400,9 +400,9 @@ spawn consumer(ch)
 - After a move, the value in the sender becomes unusable → `E0802`.
 - Shared state is done only through `Shared` (lock on closure), `atom`
   (explicit ordering), or channels. There is no fourth way.
-- `Shared` accepts only primitives and `@repr(C)` classes, with no heap
-  references.
-  `atom T` accepts only primitives.
+- `Shared` deep-copies primitives, strings, lists and maps/classes in v0; the
+  target design keeps only primitives and `@repr(C)` classes. `atom T` accepts
+  only primitives.
 - Channels copy containers into the receiver's heap; they do not transfer
   references.
 
@@ -442,6 +442,14 @@ func main() {
 
 `lock` holds the lock exactly for the duration of the function it receives. You cannot
 forget to unlock, because you have no access to the value outside the closure.
+
+**v0 status:** `Shared` deep-copies primitives, strings, lists and maps/classes
+between heaps instead of sharing pointers; map keys must be strings, cycles are
+rejected at depth 32, and values that are not representable are rejected. The
+`lock` callback receives a private deep copy; its result is stored, or the
+mutated copy when it returns `nil`. Callback parameters are immutable bindings,
+so in-place field mutation needs a local `var`. The callback is a non-preemptible
+critical section; `yield` and `await` are rejected inside it.
 
 ```blow
 val ready = atom(false)

@@ -91,6 +91,11 @@ bool vm_task_tick(VM *vm) {
     if (!vm->current_task) {
         return false;
     }
+    if (vm->lcount > 0) {
+        /* A lock callback is a critical section: preempting it could let
+         * another task block on the same mutex on this single thread. */
+        return false;
+    }
     if (vm->steps == 0) {
         vm->yielded = true;
         return true;

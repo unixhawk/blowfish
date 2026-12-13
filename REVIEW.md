@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 102 golden checks
+make test            # 104 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -116,7 +116,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 102 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 104 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -137,8 +137,12 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    and returns primitives only and globals are isolated. `channel(cap)` carries
    buffered primitive values with blocking `send`/`recv`; a blocked call parks
    the OS thread, so cooperative tasks on the same VM should not share a
-   channel. `Shared(v)` is a mutex-protected primitive cell with `get`/`set`/
-   `add`, and `atom(v)` is a C11 atomic with `load`/`store` and explicit
+   channel. `Shared(v)` is a mutex-protected cell with `get`/`set`/`add`; it
+   deep-copies primitives, strings, lists and maps/classes into host memory so
+   another thread's heap never sees a foreign pointer. Map keys must be
+   strings and cycles are rejected at depth 32; a lock callback is a
+   non-preemptible critical section, so tasks on the same VM cannot deadlock on
+   the mutex. `atom(v)` is a C11 atomic with `load`/`store` and explicit
    orderings (`acqrel` is reserved for a future read-modify-write).
    `func(x) { ... }` creates a first-class closure; captures are copied by
    value, assignment to a captured local is rejected, and captures deeper than

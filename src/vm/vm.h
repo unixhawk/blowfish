@@ -32,7 +32,7 @@ typedef struct {
 
 typedef struct {
     Shared  *shared;
-    Value    old;
+    Value    arg;
     uint32_t frame;
 } LockEntry;
 

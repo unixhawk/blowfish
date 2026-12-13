@@ -2,10 +2,7 @@
 #include <stdlib.h>
 
 #include "vm_internal.h"
-
-static bool storable(Value v) {
-    return v.kind == V_BOOL || v.kind == V_INT || v.kind == V_FLOAT;
-}
+#include "vm_sharedval.h"
 
 bool vm_op_lock_begin(VM *vm, const char **err) {
     if (vm->sp < 2) {
@@ -31,6 +28,11 @@ bool vm_op_lock_begin(VM *vm, const char **err) {
 
     Shared *s = shv.as.shared;
     pthread_mutex_lock(&s->lock);
+    Value cur;
+    if (!sv_to_value(vm, s->val, &cur, err)) {
+        pthread_mutex_unlock(&s->lock);
+        return false;
+    }
 
     if (vm->lcount == vm->lcap) {
         uint32_t cap = vm->lcap ? vm->lcap * 2 : 4;
@@ -46,11 +48,11 @@ bool vm_op_lock_begin(VM *vm, const char **err) {
     }
     LockEntry *e = &vm->locks[vm->lcount++];
     e->shared = s;
-    e->old = s->val;
+    e->arg = cur;
     e->frame = vm->fp - 1;
 
     vm->stack[vm->sp - 2] = clv;
-    vm->stack[vm->sp - 1] = s->val;
+    vm->stack[vm->sp - 1] = cur;
     if (!vm_op_call_value(vm, 1, err)) {
         vm->lcount--;
         pthread_mutex_unlock(&s->lock);
@@ -66,21 +68,18 @@ bool vm_op_lock_end(VM *vm, const char **err) {
     }
     LockEntry *e = &vm->locks[vm->lcount - 1];
     Value r = vm_pop(vm);
-    Value out = e->old;
-    if (r.kind == V_NIL) {
-        out = e->old;
-    } else if (storable(r) && r.kind == e->old.kind) {
-        e->shared->val = r;
-        out = r;
-    } else {
+    Value next = r.kind == V_NIL ? e->arg : r;
+    SV *nv = sv_from_value(vm, next, err);
+    if (!nv) {
         pthread_mutex_unlock(&e->shared->lock);
         vm->lcount--;
-        *err = "lock callback must return nil or match the Shared type";
         return false;
     }
+    sv_free(e->shared->val);
+    e->shared->val = nv;
     pthread_mutex_unlock(&e->shared->lock);
     vm->lcount--;
-    vm_push(vm, out);
+    vm_push(vm, next);
     return true;
 }
 
