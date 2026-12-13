@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 89 golden checks
+make test            # 90 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -116,7 +116,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 89 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 90 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -132,18 +132,20 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 3. **Partial concurrency, no native**; `spawn`/`await`/`yield` implement
    cooperative tasks with per-task stacks and FIFO interleaving. `thread
    f(args)` runs on a POSIX thread with its own VM and Gills heap, but accepts
-   and returns primitives only and globals are isolated. No channels,
-   `Shared`/`atom`, preemption or `ref`. Host-grant
+   and returns primitives only and globals are isolated. `channel(cap)` carries
+   buffered primitive values with blocking `send`/`recv`; a blocked call parks
+   the OS thread, so cooperative tasks on the same VM should not share a
+   channel. No `Shared`/`atom`, preemption or `ref`. Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those
    names also require a `raw` block in v0. Host functions exchange primitives
    only.
 4. **Gills partial**: one size-tracked heap per VM, host grants with
    read/write/offset and revocation between runs; thread VMs get their own
-   heaps, but there are no channels yet.
+   heaps, and channels live outside them so send/recv can cross threads.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v10** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v11** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or
@@ -169,8 +171,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 1. **Gills**: host grants, pointer arithmetic, slices and `raw` blocks exist;
    next are revocation inside a run, layout intrinsics, and per-thread heaps.
-2. **Tasks and threads**: cooperative tasks and isolated POSIX threads work;
-   next are channels and `Shared`/`atom`.
+2. **Tasks and threads**: cooperative tasks, isolated threads and buffered
+   channels work; next are `Shared`/`atom` and preemption.
 3. **Object model with value semantics** for classes.
 4. **`native c` + `extern`** and the runner profile without libc.
 5. **Cubes**: manifest, dependencies, capabilities, `cube build/audit/size`.

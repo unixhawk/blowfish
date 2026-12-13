@@ -32,6 +32,7 @@ void vm_init(VM *vm, Program *prog) {
 
 void vm_free(VM *vm) {
     vm_threads_join_all(vm);
+    vm_channels_free_all(vm);
     if (getenv("BLOW_MEM_TRACE")) {
         gills_print_stats(&vm->gills, "exit");
     }

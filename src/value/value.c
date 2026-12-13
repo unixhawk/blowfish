@@ -93,6 +93,13 @@ Value value_thread(Thread *thread) {
     return v;
 }
 
+Value value_channel(Channel *ch) {
+    Value v = value_nil();
+    v.kind = V_CHANNEL;
+    v.as.channel = ch;
+    return v;
+}
+
 const char *value_kind_name(ValueKind k) {
     switch (k) {
     case V_NIL: return "nil";
@@ -107,6 +114,7 @@ const char *value_kind_name(ValueKind k) {
     case V_SLICE: return "slice";
     case V_TASK: return "task";
     case V_THREAD: return "thread";
+    case V_CHANNEL: return "channel";
     }
     return "?";
 }
@@ -140,6 +148,8 @@ bool value_equal(Value a, Value b) {
         return a.as.task == b.as.task;
     case V_THREAD:
         return a.as.thread == b.as.thread;
+    case V_CHANNEL:
+        return a.as.channel == b.as.channel;
     case V_ENUM: {
         EnumVal *x = a.as.enumv;
         EnumVal *y = b.as.enumv;

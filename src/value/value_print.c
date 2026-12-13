@@ -59,6 +59,9 @@ void value_print(FILE *out, Value v) {
     case V_THREAD:
         fprintf(out, "thread<%u>", v.as.thread->chunk);
         break;
+    case V_CHANNEL:
+        fprintf(out, "channel<%u>", v.as.channel->cap);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         fwrite(e->enum_text, 1, e->enum_len, out);

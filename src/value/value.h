@@ -18,8 +18,11 @@ typedef enum {
     V_PTR,
     V_SLICE,
     V_TASK,
-    V_THREAD
+    V_THREAD,
+    V_CHANNEL
 } ValueKind;
+
+typedef struct Channel Channel;
 
 typedef struct Task Task;
 typedef struct Thread Thread;
@@ -57,8 +60,9 @@ typedef struct Value {
             uint32_t len;
             uint32_t gen;
         } slice;
-        Task   *task;
-        Thread *thread;
+        Task    *task;
+        Thread  *thread;
+        Channel *channel;
     } as;
 } Value;
 
@@ -70,6 +74,16 @@ struct Thread {
     bool      started;
     bool      joined;
     Value     result;
+};
+
+struct Channel {
+    pthread_mutex_t lock;
+    pthread_cond_t  not_empty;
+    pthread_cond_t  not_full;
+    Value          *buf;
+    uint32_t        cap;
+    uint32_t        count;
+    uint32_t        head;
 };
 
 struct Task {
@@ -125,6 +139,7 @@ Value value_slice(uint32_t grant, uint32_t offset, uint32_t len,
                   uint32_t gen);
 Value value_task(Task *task);
 Value value_thread(Thread *thread);
+Value value_channel(Channel *ch);
 
 void value_print(FILE *out, Value v);
 bool value_equal(Value a, Value b);

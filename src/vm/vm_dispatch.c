@@ -28,6 +28,21 @@ bool vm_special_method(VM *vm, MethodId m, Value obj, uint32_t argc,
         }
         *handled = false;
         return true;
+    case V_CHANNEL:
+        if (m == M_SEND && argc == 1) {
+            *handled = true;
+            if (!vm_channel_send(obj.as.channel, arg, err)) {
+                return false;
+            }
+            *result = value_nil();
+            return true;
+        }
+        if (m == M_RECV && argc == 0) {
+            *handled = true;
+            return vm_channel_recv(obj.as.channel, result, err);
+        }
+        *handled = false;
+        return true;
     default:
         *handled = false;
         return true;

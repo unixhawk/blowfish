@@ -105,6 +105,9 @@ static void add_value(StrBuf *b, Value v) {
     case V_THREAD:
         addf(b, "thread<%u>", v.as.thread->chunk);
         break;
+    case V_CHANNEL:
+        addf(b, "channel<%u>", v.as.channel->cap);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         add(b, e->enum_text, e->enum_len);

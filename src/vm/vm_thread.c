@@ -14,6 +14,10 @@ static bool primitive(Value v) {
            v.kind == V_FLOAT;
 }
 
+static bool thread_arg(Value v) {
+    return primitive(v) || v.kind == V_CHANNEL;
+}
+
 static void *thread_main(void *p) {
     ThreadStart *s = (ThreadStart *)p;
     Thread *t = s->t;
@@ -40,8 +44,8 @@ static void *thread_main(void *p) {
 bool vm_op_thread(VM *vm, uint32_t chunk, uint32_t argc, const char **err) {
     uint32_t start = vm->sp - argc;
     for (uint32_t i = 0; i < argc; i++) {
-        if (!primitive(vm->stack[start + i])) {
-            *err = "thread arguments must be primitive";
+        if (!thread_arg(vm->stack[start + i])) {
+            *err = "thread arguments must be primitive or channels";
             return false;
         }
     }

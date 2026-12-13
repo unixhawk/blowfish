@@ -61,6 +61,10 @@ typedef struct {
     uint32_t tcount;
     uint32_t tcap;
 
+    Channel **channels;
+    uint32_t  ccount;
+    uint32_t  ccap;
+
     Gills gills;
 
     uint32_t gc_threshold;

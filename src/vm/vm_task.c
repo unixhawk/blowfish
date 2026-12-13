@@ -60,6 +60,19 @@ bool vm_task_yield(VM *vm) {
     return true;
 }
 
+bool vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
+                   const char **err) {
+    if (op == OP_CHANNEL) {
+        return vm_op_channel(vm, err);
+    }
+    uint32_t chunk = vm_read_u32(c, ip);
+    uint32_t argc = vm_read_u32(c, ip);
+    if (op == OP_SPAWN) {
+        return vm_op_spawn(vm, chunk, argc, err);
+    }
+    return vm_op_thread(vm, chunk, argc, err);
+}
+
 Task *vm_task_next(VM *vm) {
     while (vm->qcount > 0) {
         Task *t = vm->runq[vm->qhead++];

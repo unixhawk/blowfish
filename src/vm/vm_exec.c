@@ -144,12 +144,10 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             break;
         }
         case OP_SPAWN:
-        case OP_THREAD: {
-            uint32_t chunk = vm_read_u32(c, &f->ip);
-            uint32_t argc = vm_read_u32(c, &f->ip);
+        case OP_THREAD:
+        case OP_CHANNEL: {
             const char *err = NULL;
-            bool ok = op == OP_SPAWN ? vm_op_spawn(vm, chunk, argc, &err)
-                                     : vm_op_thread(vm, chunk, argc, &err);
+            bool ok = vm_op_dynamic(vm, op, c, &f->ip, &err);
             if (!ok) return vm_runtime_error(err);
             break;
         }

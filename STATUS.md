@@ -55,23 +55,24 @@ the local machine.
 | 42 | `yield()` queue scheduler step |
 | 43 | task suspension + interleaving |
 | 44 | real `thread` + `join` |
+| 45 | buffered channels (`channel`, `send`, `recv`) |
 
-**Total: 89 green checks, clean build with `-Werror`.**
+**Total: 90 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, `native c`, value semantics, MCU profile, task scheduling and
-threads.
+intrinsics, `native c`, value semantics, MCU profile, preemption and shared
+memory.
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 27 |
+| `tests/lang` programs | 28 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -97,7 +98,7 @@ threads.
 | `src/vm/` | stack execution, frames, calls |
 | `src/main.c` | dispatch |
 
-Rule: no file over 200 lines. The largest has 199.
+Rule: no file over 200 lines. The largest has 200.
 
 Full review: [`REVIEW.md`](./REVIEW.md) — pipeline, invariants, conscious
 deviations from SPEC, risks and major remaining steps.
@@ -153,6 +154,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   and resumes tasks FIFO; nested awaits work;
 - `thread f(args)` starts a POSIX thread with its own VM and Gills heap;
   `join()` returns a primitive result; thread globals are isolated;
+- `channel(cap)` creates a buffered channel of primitives; `ch.send(v)` blocks
+  when full and `ch.recv()` blocks when empty; channels may be passed to
+  threads, are owned by the creating VM, and are freed after threads join;
 - host grants: `blow_grant` / `blow_revoke`, language access via
   `grant("name")`, byte pointers with `read`, `write`, `offset`, pointer
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,
@@ -242,7 +246,7 @@ print("total:", total)
 
 - nested patterns in `match` (`Variant(Other(x))`);
 - `native c` / `extern`;
-- preemption, channels, `Shared`/`atom`;
+- preemption, `Shared`/`atom`;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet
