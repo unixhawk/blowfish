@@ -148,7 +148,7 @@ bool vm_sched_yield_main(VM *vm) {
         if (!task_step(vm, t, &err)) {
             ctx_load(vm, &caller);
             vm->current_task = caller_task;
-            return vm_runtime_error(err);
+            return vm_runtime_error(vm, err);
         }
     }
     ctx_load(vm, &caller);

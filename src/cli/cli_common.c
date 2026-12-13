@@ -57,6 +57,17 @@ void cli_print_escaped(const char *s, size_t n) {
     }
 }
 
+static void file_sink(void *user, const char *data, size_t len) {
+    fwrite(data, 1, len, (FILE *)user);
+}
+
+void cli_vm_sink(VM *vm, FILE *out) {
+    vm->out.fn = file_sink;
+    vm->out.user = out;
+    vm->err.fn = file_sink;
+    vm->err.user = stderr;
+}
+
 void cli_print_diags(const char *path, DiagList *diags) {
     for (size_t i = 0; i < diags->count; i++) {
         BlowDiagnostic *d = &diags->items[i];

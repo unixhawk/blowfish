@@ -7,7 +7,9 @@
 static void *xrealloc(void *p, size_t n) {
     void *q = realloc(p, n);
     if (!q) {
+#ifndef BLOW_PROFILE_MCU
         fputs("blow: out of memory\n", stderr);
+#endif
         abort();
     }
     return q;
@@ -42,7 +44,9 @@ char *program_alloc_string(Program *p, uint32_t len) {
     }
     char *s = (char *)calloc((size_t)len + 1, 1);
     if (!s) {
+#ifndef BLOW_PROFILE_MCU
         fputs("blow: out of memory\n", stderr);
+#endif
         abort();
     }
     p->owned[p->owned_count++] = s;

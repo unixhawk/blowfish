@@ -387,6 +387,26 @@ if [ -d tests/native/fail ]; then
     done
 fi
 
+if [ -x ./blow-mcu-test ]; then
+    f=tests/mcu/01-core.x
+    d=$(mktemp -d)
+    if "$BIN" build "$f" "$d/a.neb" >/dev/null 2>&1; then
+        ./blow-mcu-test "$d/a.neb" >"$d/out" 2>/dev/null || true
+        if diff -u tests/mcu/01-core.expected "$d/out" >/dev/null 2>&1; then
+            echo "ok      $f (mcu profile)"
+        else
+            echo "FAIL    $f (mcu profile)"
+            diff -u tests/mcu/01-core.expected "$d/out" || true
+            fail=1
+        fi
+    else
+        echo "FAIL    $f (mcu build)"
+        fail=1
+    fi
+    rm -f "$d/a.neb" "$d/out"
+    rmdir "$d"
+fi
+
 if [ -x ./blow-embed-test ]; then
     tmp=$(mktemp)
     ./blow-embed-test >"$tmp" 2>/dev/null || true

@@ -5,6 +5,10 @@
 #include "neb.h"
 #include "vm.h"
 
+static void out_sink(void *user, const char *data, size_t len) {
+    fwrite(data, 1, len, (FILE *)user);
+}
+
 int cli_run_neb(const char *path) {
     Program prog;
     program_init(&prog);
@@ -24,8 +28,12 @@ int cli_run_neb(const char *path) {
 
     VM vm;
     vm_init(&vm, &prog);
+    vm.out.fn = out_sink;
+    vm.out.user = stdout;
+    vm.err.fn = out_sink;
+    vm.err.user = stderr;
     native_lib_apply(&lib, &vm);
-    bool ok = vm_run(&vm, stdout);
+    bool ok = vm_run(&vm);
     vm_free(&vm);
     native_lib_close(&lib);
     program_free(&prog);

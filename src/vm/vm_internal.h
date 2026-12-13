@@ -80,7 +80,11 @@ bool vm_join_list(VM *vm, List *l, Value sep, Value *out,
 uint32_t vm_read_u32(Chunk *c, uint32_t *ip);
 bool     vm_do_return(VM *vm, Value result, uint32_t stop_fp, Value *out);
 bool     vm_exec(VM *vm, uint32_t stop_fp, Value *result);
-bool     vm_runtime_error(const char *msg);
+bool     vm_runtime_error(VM *vm, const char *msg);
+void     vm_out_write(VM *vm, const char *data, size_t len);
+void     vm_out_cstr(VM *vm, const char *s);
+void     vm_err_write(VM *vm, const char *data, size_t len);
+void     vm_err_cstr(VM *vm, const char *s);
 
 void vm_op_list(VM *vm, uint32_t n);
 bool vm_op_index(Value obj, Value idx, Value *out, const char **err);
@@ -107,7 +111,7 @@ bool vm_object_op(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
 bool vm_index_stack(VM *vm, const char **err);
 bool vm_len_stack(VM *vm, const char **err);
 void vm_call_stack(VM *vm, uint32_t chunk, uint32_t argc);
-void vm_print_stack(VM *vm, uint32_t argc, FILE *out);
+void vm_print_stack(VM *vm, uint32_t argc);
 
 bool vm_op_new(VM *vm, uint32_t class_id, uint32_t argc, const char **err);
 bool vm_field_get(VM *vm, uint32_t name_id, const char **err);

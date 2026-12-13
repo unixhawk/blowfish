@@ -1,13 +1,12 @@
-#include <stdio.h>
-
 #include "vm_internal.h"
 
 bool vm_throw(VM *vm, Value ex, const char **err) {
     if (vm->hcount == 0) {
         vm_locks_unlock_all(vm);
-        fputs("uncaught exception: ", stderr);
-        value_print(stderr, ex);
-        fputc('\n', stderr);
+        vm_err_cstr(vm, "uncaught exception: ");
+        Value s = vm_value_str(vm, ex);
+        vm_err_write(vm, s.as.str.s, s.as.str.len);
+        vm_err_cstr(vm, "\n");
         *err = "uncaught exception";
         return false;
     }

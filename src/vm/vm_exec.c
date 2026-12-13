@@ -15,8 +15,9 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         }
 
         OpCode op = (OpCode)c->code[f->ip++];
-
+#ifndef BLOW_PROFILE_MCU
         if (getenv("BLOW_TRACE")) fprintf(stderr, "[vm] op=%d\n", (int)op);
+#endif
 
         switch (op) {
         case OP_CONST:
@@ -36,7 +37,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_ADD: {
             const char *err = NULL;
             if (!vm_add_stack(vm, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             break;
         }
@@ -57,7 +58,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_NE: {
             const char *err = NULL;
             if (!vm_binary_pop(vm, op, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             break;
         }
@@ -70,7 +71,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_MAP_VAL: {
             const char *err = NULL;
             if (!vm_collection_op(vm, op, c, &f->ip, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             break;
         }
@@ -84,7 +85,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_ENUM_ARG: {
             const char *err = NULL;
             if (!vm_object_op(vm, op, c, &f->ip, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             break;
         }
@@ -93,14 +94,14 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_BNOT: {
             const char *err = NULL;
             if (!vm_unary_stack(vm, op, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             break;
         }
         case OP_GRANT: {
             const char *err = NULL;
             if (!vm_op_grant(vm, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             break;
         }
@@ -111,7 +112,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             bool thrown = false;
             const char *err = NULL;
             if (!vm_op_range(vm, c, lo, hi, name, &thrown, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             if (thrown) {
                 continue;
@@ -125,7 +126,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             uint32_t target = vm_read_u32(c, &f->ip);
             const char *err = NULL;
             if (!vm_jump_if_false(vm, f, target, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             break;
         }
@@ -140,7 +141,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             uint32_t argc = vm_read_u32(c, &f->ip);
             const char *err = NULL;
             if (!vm_op_call_host(vm, name, argc, &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             break;
         }
@@ -166,7 +167,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             break;
         }
         case OP_PRINT:
-            vm_print_stack(vm, vm_read_u32(c, &f->ip), vm->out);
+            vm_print_stack(vm, vm_read_u32(c, &f->ip));
             break;
         case OP_POP:
             (void)vm_pop(vm);
@@ -185,7 +186,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_THROW: {
             const char *err = NULL;
             if (!vm_throw(vm, vm_pop(vm), &err)) {
-                return vm_runtime_error(err);
+                return vm_runtime_error(vm, err);
             }
             continue;
         }

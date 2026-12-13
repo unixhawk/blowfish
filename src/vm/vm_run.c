@@ -1,11 +1,9 @@
 #include "vm_internal.h"
 
-bool vm_run(VM *vm, FILE *out) {
-    vm->out = out;
-
+bool vm_run(VM *vm) {
     uint32_t main_chunk = vm->prog->main_chunk;
     if (main_chunk == BLOW_NO_CHUNK) {
-        return vm_runtime_error("no main chunk");
+        return vm_runtime_error(vm, "no main chunk");
     }
 
     Chunk *main = &vm->prog->chunks[main_chunk];

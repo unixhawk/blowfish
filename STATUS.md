@@ -69,8 +69,9 @@ the local machine.
 | 56 | `slice`/`ptr` in the host and native ABI |
 | 57 | `Shared` deep copies for strings, lists and classes |
 | 58 | lock callbacks are non-preemptible critical sections |
+| 59 | portable MCU core profile (`blow_mcu.h`) |
 
-**Total: 104 green checks, clean build with `-Werror`.**
+**Total: 105 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -89,6 +90,7 @@ intrinsics, native ABI types, value semantics and MCU profile.
 | optimizations | 12 |
 | `.neb` + runner | 4 |
 | native C extraction + link | 5 |
+| MCU core profile | 1 |
 | gills memory trace | 1 |
 | C embedding | 1 |
 
@@ -109,6 +111,7 @@ intrinsics, native ABI types, value semantics and MCU profile.
 | `src/lower/` | AST → bytecode |
 | `src/opt/` | Convolutions: bytecode filters |
 | `src/vm/` | stack execution, frames, calls |
+| `src/mcu/` | portable core profile: memory bytecode + output sink |
 | `src/main.c` | dispatch |
 
 Rule: no file over 200 lines. The largest has 200.
@@ -166,6 +169,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   arguments and results; string arguments are temporary NUL-terminated copies,
   slices are bounded views of granted memory with permission bits, and returned
   strings are copied into the VM heap;
+- `blow_mcu_run` loads `.neb` from memory and writes through a callback; the
+  MCU profile excludes pthread, tasks, threads, channels, `Shared`, atomics and
+  native code, while the test host still provides libc and file loading;
 - `extern func f(...)` calls a host function by name at run time; an unlinked
   symbol fails with a runtime error; `native c { ... }` blocks are extracted
   verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
@@ -292,6 +298,7 @@ print("total:", total)
 - nested patterns in `match` (`Variant(Other(x))`);
 - slice results from native calls;
 - `Shared` of `ref`/pointer values;
+- a static allocator and syscall I/O for a truly libc-free MCU image;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

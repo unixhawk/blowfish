@@ -48,7 +48,7 @@ void vm_task_enqueue(VM *vm, Task *t) {
 
 bool vm_task_yield(VM *vm) {
     if (vm->lcount > 0) {
-        return vm_runtime_error("cannot yield while holding a lock");
+        return vm_runtime_error(vm, "cannot yield while holding a lock");
     }
     if (vm->current_task) {
         vm_push(vm, value_nil());
@@ -84,7 +84,7 @@ bool vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f) {
         ok = op == OP_SPAWN ? vm_op_spawn(vm, chunk, argc, &err)
                             : vm_op_thread(vm, chunk, argc, &err);
     }
-    return ok ? true : vm_runtime_error(err);
+    return ok ? true : vm_runtime_error(vm, err);
 }
 
 bool vm_task_tick(VM *vm) {

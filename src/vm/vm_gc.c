@@ -75,6 +75,7 @@ static void mark_value(VM *vm, Value v) {
         }
         break;
     }
+#ifndef BLOW_PROFILE_MCU
     case V_THREAD: {
         Thread *t = v.as.thread;
         if (!t || !mark_ptr(vm, t)) {
@@ -86,6 +87,7 @@ static void mark_value(VM *vm, Value v) {
         }
         break;
     }
+#endif
     case V_FUNC: {
         Closure *cl = v.as.closure;
         if (!cl || !mark_ptr(vm, cl)) {
@@ -151,10 +153,12 @@ void vm_gc_collect(VM *vm) {
     if (vm->gc_threshold < 1024) {
         vm->gc_threshold = 1024;
     }
+#ifndef BLOW_PROFILE_MCU
     if (getenv("BLOW_GC_TRACE")) {
         fprintf(stderr, "[gc] #%u freed=%u live=%u bytes=%zu\n",
                 vm->gc_runs, freed, keep, live_bytes);
     }
+#endif
 }
 
 void vm_maybe_gc(VM *vm) {

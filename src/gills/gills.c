@@ -7,7 +7,9 @@
 static void *xrealloc(void *p, size_t n) {
     void *q = realloc(p, n);
     if (!q) {
+#ifndef BLOW_PROFILE_MCU
         fputs("blow: out of memory\n", stderr);
+#endif
         abort();
     }
     return q;
@@ -73,14 +75,18 @@ void *gills_alloc(Gills *g, size_t size) {
         size = 1;
     }
     if (g->limit && g->used + size > g->limit) {
+#ifndef BLOW_PROFILE_MCU
         fprintf(stderr,
                 "blow: gills limit exceeded (need %zu, used %zu, limit %zu)\n",
                 size, g->used, g->limit);
+#endif
         abort();
     }
     void *p = calloc(1, size);
     if (!p) {
+#ifndef BLOW_PROFILE_MCU
         fputs("blow: out of memory\n", stderr);
+#endif
         abort();
     }
     if (g->count == g->cap) {
@@ -110,6 +116,11 @@ void gills_free_all(Gills *g) {
 }
 
 void gills_print_stats(Gills *g, const char *tag) {
+#ifndef BLOW_PROFILE_MCU
     fprintf(stderr, "[gills] %s used=%zu peak=%zu blocks=%u limit=%zu\n", tag,
             g->used, g->peak, g->count, g->limit);
+#else
+    (void)g;
+    (void)tag;
+#endif
 }

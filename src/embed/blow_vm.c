@@ -19,6 +19,10 @@ static void clear_error(BlowfishVM *vm) {
     memset(&vm->err, 0, sizeof(vm->err));
 }
 
+static void embed_sink(void *user, const char *data, size_t len) {
+    fwrite(data, 1, len, (FILE *)user);
+}
+
 static char *dup_str(const char *s) {
     if (!s) {
         return NULL;
@@ -133,7 +137,11 @@ BlowfishStatus blow_run_source(BlowfishVM *vm, const char *src, size_t len,
     }
     machine.hosts = vm->hosts;
     machine.host_count = (uint32_t)vm->hcount;
-    bool ok = vm_run(&machine, vm->cfg.out);
+    machine.out.fn = embed_sink;
+    machine.out.user = vm->cfg.out;
+    machine.err.fn = embed_sink;
+    machine.err.user = stderr;
+    bool ok = vm_run(&machine);
     vm_free(&machine);
     cli_compiled_free(&compiled);
 

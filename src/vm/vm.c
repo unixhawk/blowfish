@@ -16,10 +16,12 @@ static void *xrealloc(void *p, size_t n) {
 void vm_init(VM *vm, Program *prog) {
     memset(vm, 0, sizeof(*vm));
     gills_init(&vm->gills);
+#ifndef BLOW_PROFILE_MCU
     const char *limit = getenv("BLOW_MAX_BYTES");
     if (limit && *limit) {
         gills_set_limit(&vm->gills, (size_t)strtoull(limit, NULL, 10));
     }
+#endif
     vm->prog = prog;
     vm->gcount = prog->global_count;
     vm->globals = (Value *)xrealloc(NULL, (vm->gcount ? vm->gcount : 1) *
@@ -29,6 +31,7 @@ void vm_init(VM *vm, Program *prog) {
     }
     vm->gc_threshold = 1024;
     vm->quantum = 1000;
+#ifndef BLOW_PROFILE_MCU
     const char *q = getenv("BLOW_QUANTUM");
     if (q && *q) {
         unsigned long v = strtoul(q, NULL, 10);
@@ -36,6 +39,7 @@ void vm_init(VM *vm, Program *prog) {
             vm->quantum = (uint32_t)v;
         }
     }
+#endif
 }
 
 void vm_free(VM *vm) {
@@ -45,9 +49,11 @@ void vm_free(VM *vm) {
     vm_channels_free_all(vm);
     vm_shared_free_all(vm);
     vm_atom_free_all(vm);
+#ifndef BLOW_PROFILE_MCU
     if (getenv("BLOW_MEM_TRACE")) {
         gills_print_stats(&vm->gills, "exit");
     }
+#endif
     gills_free_all(&vm->gills);
     free(vm->globals);
     free(vm->stack);
@@ -164,7 +170,9 @@ bool vm_jump_if_false(VM *vm, Frame *f, uint32_t target, const char **err) {
     return true;
 }
 
-bool vm_runtime_error(const char *msg) {
-    fprintf(stderr, "runtime error: %s\n", msg);
+bool vm_runtime_error(VM *vm, const char *msg) {
+    vm_err_cstr(vm, "runtime error: ");
+    vm_err_cstr(vm, msg);
+    vm_err_cstr(vm, "\n");
     return false;
 }

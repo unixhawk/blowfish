@@ -24,6 +24,13 @@ struct Frame {
     bool     closure;
 };
 
+typedef void (*BlowWriteFn)(void *user, const char *data, size_t len);
+
+typedef struct {
+    BlowWriteFn fn;
+    void       *user;
+} BlowSink;
+
 typedef struct {
     uint32_t frame;
     uint32_t sp;
@@ -60,7 +67,8 @@ typedef struct {
     const BlowHostEntry *hosts;
     uint32_t             host_count;
 
-    FILE *out;
+    BlowSink out;
+    BlowSink err;
 
     Task   **runq;
     uint32_t qhead;
@@ -99,7 +107,7 @@ void vm_init(VM *vm, Program *prog);
 void vm_free(VM *vm);
 
 /* Runs the main chunk. Returns false on a runtime error. */
-bool vm_run(VM *vm, FILE *out);
+bool vm_run(VM *vm);
 
 bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err);
 bool vm_op_unary(OpCode op, Value a, Value *out, const char **err);

@@ -14,18 +14,11 @@ static void set_err(char *err, size_t cap, const char *msg) {
     }
 }
 
-bool neb_read(Program *p, const char *path, char *err, size_t errcap) {
-    NebBuf file;
-    if (!neb_load(path, &file)) {
-        set_err(err, errcap, "cannot read input file");
-        return false;
-    }
-
-    NebRd r = {file.data, file.len, 0, true};
+static bool parse(Program *p, NebBuf *file, char *err, size_t errcap) {
+    NebRd r = {file->data, file->len, 0, true};
     const uint8_t *magic = neb_get_bytes(&r, 4);
     if (!magic || memcmp(magic, "BLOW", 4) != 0) {
         set_err(err, errcap, "not a .neb file");
-        neb_buf_free(&file);
         return false;
     }
     uint16_t version = neb_get_u16(&r);
@@ -33,18 +26,16 @@ bool neb_read(Program *p, const char *path, char *err, size_t errcap) {
     uint32_t hash = neb_get_u32(&r);
     if (!r.ok || version != NEB_VERSION || flags != 0) {
         set_err(err, errcap, "unsupported .neb version");
-        neb_buf_free(&file);
         return false;
     }
-    if (file.len < 12 ||
-        neb_hash(file.data + 12, file.len - 12) != hash) {
+    if (file->len < 12 ||
+        neb_hash(file->data + 12, file->len - 12) != hash) {
         set_err(err, errcap, "checksum mismatch");
-        neb_buf_free(&file);
         return false;
     }
 
-    r.data = file.data + 12;
-    r.len = file.len - 12;
+    r.data = file->data + 12;
+    r.len = file->len - 12;
     r.pos = 0;
     r.ok = true;
 
@@ -62,7 +53,6 @@ bool neb_read(Program *p, const char *path, char *err, size_t errcap) {
                field_count > NEB_MAX_ITEMS || main_chunk >= chunk_count;
     if (bad) {
         set_err(err, errcap, "invalid .neb header");
-        neb_buf_free(&file);
         return false;
     }
 
@@ -77,6 +67,31 @@ bool neb_read(Program *p, const char *path, char *err, size_t errcap) {
         set_err(err, errcap, "truncated or trailing data");
         ok = false;
     }
+    return ok;
+}
+
+bool neb_read(Program *p, const char *path, char *err, size_t errcap) {
+    NebBuf file;
+    if (!neb_load(path, &file)) {
+        set_err(err, errcap, "cannot read input file");
+        return false;
+    }
+    bool ok = parse(p, &file, err, errcap);
+    neb_buf_free(&file);
+    return ok;
+}
+
+bool neb_read_mem(Program *p, const uint8_t *data, size_t len, char *err,
+                  size_t errcap) {
+    NebBuf file;
+    memset(&file, 0, sizeof(file));
+    file.ok = true;
+    neb_bytes(&file, data, len);
+    if (!file.ok) {
+        set_err(err, errcap, "out of memory");
+        return false;
+    }
+    bool ok = parse(p, &file, err, errcap);
     neb_buf_free(&file);
     return ok;
 }

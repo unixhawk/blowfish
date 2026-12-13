@@ -7,6 +7,8 @@
 typedef struct {
     Thread  *t;
     Program *prog;
+    BlowSink out;
+    BlowSink err;
 } ThreadStart;
 
 static bool primitive(Value v) {
@@ -23,11 +25,14 @@ static void *thread_main(void *p) {
     ThreadStart *s = (ThreadStart *)p;
     Thread *t = s->t;
     Program *prog = s->prog;
+    BlowSink out = s->out;
+    BlowSink err = s->err;
     free(s);
 
     VM vm;
     vm_init(&vm, prog);
-    vm.out = stdout;
+    vm.out = out;
+    vm.err = err;
     for (uint32_t i = 0; i < t->argc; i++) {
         vm_push(&vm, t->args[i]);
     }
@@ -70,6 +75,8 @@ bool vm_op_thread(VM *vm, uint32_t chunk, uint32_t argc, const char **err) {
     }
     s->t = t;
     s->prog = vm->prog;
+    s->out = vm->out;
+    s->err = vm->err;
     if (pthread_create(&t->tid, NULL, thread_main, s) != 0) {
         free(s);
         *err = "cannot start thread";

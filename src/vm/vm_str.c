@@ -21,7 +21,9 @@ static void reserve(StrBuf *b, size_t extra) {
     }
     char *p = (char *)realloc(b->s, cap);
     if (!p) {
+#ifndef BLOW_PROFILE_MCU
         fputs("blow: out of memory\n", stderr);
+#endif
         abort();
     }
     b->s = p;
@@ -102,12 +104,21 @@ static void add_value(StrBuf *b, Value v) {
     case V_TASK:
         addf(b, "task<%u>", v.as.task->chunk);
         break;
+#ifdef BLOW_PROFILE_MCU
+    case V_THREAD:
+        add(b, "thread", 6);
+        break;
+    case V_CHANNEL:
+        add(b, "channel", 7);
+        break;
+#else
     case V_THREAD:
         addf(b, "thread<%u>", v.as.thread->chunk);
         break;
     case V_CHANNEL:
         addf(b, "channel<%u>", v.as.channel->cap);
         break;
+#endif
     case V_SHARED:
         add(b, "shared", 6);
         break;

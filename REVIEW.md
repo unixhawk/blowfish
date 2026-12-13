@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 104 golden checks
+make test            # 105 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -51,6 +51,7 @@ locally.
 | `src/cli` | `lex`, `parse`, `check`, `run`, `build` |
 | `include/blow.h` | public C surface: VM, config, run, last error |
 | `src/embed` | embedding API: VMs, grants, host functions |
+| `src/mcu` | portable core profile: memory bytecode, output sink, stubs |
 | `src/gills` | tracked VM heap |
 
 ## Invariants
@@ -116,7 +117,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 104 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 105 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -159,7 +160,9 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    in one translation unit and links with `--no-undefined`, so conflicting
    signatures fail as `E0903` and missing symbols as `E0902`. Only primitive,
    `string` and slice/pointer parameter types are bridged; slice results are
-   rejected.
+   rejected. `blow_mcu.h` runs memory bytecode against an output sink and
+   compiles without pthread, tasks, channels, `Shared`, atomics or native code;
+   the test host still links libc for the loader and formatting.
    Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those

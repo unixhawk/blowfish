@@ -52,6 +52,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
+        src/vm/vm_out.c \
         src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
         src/vm/vm_channel.c src/vm/vm_shared.c \
         src/vm/vm_sharedval.c src/vm/vm_sharedval_to.c \
@@ -62,7 +63,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/cli/cli_compile.c src/cli/build_cmd.c \
         src/cli/native_bridge.c src/cli/native_emit.c src/cli/native_cc.c \
         src/cli/native_load.c src/main.c
-HDRS := include/blow.h \
+HDRS := include/blow.h include/blow_mcu.h \
         src/lexer/token.h src/lexer/lexer.h \
         src/ast/ast.h src/ast/ast_kind.h \
         src/ast/ast_payload.h src/ast/ast_payload_expr.h \
@@ -77,6 +78,21 @@ HDRS := include/blow.h \
 BIN       := blow
 RUNNER    := blow-runner
 EMBED_BIN := blow-embed-test
+MCU_BIN   := blow-mcu-test
+
+MCU_SRCS := src/value/value.c src/gills/gills.c \
+        src/bytecode/bytecode.c src/bytecode/neb_io.c \
+        src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
+        src/vm/vm.c src/vm/vm_ops.c src/vm/vm_run.c src/vm/vm_list.c \
+        src/vm/vm_map.c src/vm/vm_method.c src/vm/vm_class.c \
+        src/vm/vm_call.c src/vm/vm_print.c src/vm/vm_coll.c \
+        src/vm/vm_obj.c src/vm/vm_enum.c src/vm/vm_gc.c \
+        src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
+        src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
+        src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
+        src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
+        src/vm/vm_out.c src/vm/vm_closure.c \
+        src/mcu/blow_mcu.c src/mcu/mcu_stubs.c
 
 RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
         src/bytecode/bytecode.c \
@@ -90,6 +106,7 @@ RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
+        src/vm/vm_out.c \
         src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
         src/vm/vm_channel.c src/vm/vm_shared.c \
         src/vm/vm_sharedval.c src/vm/vm_sharedval_to.c \
@@ -110,7 +127,12 @@ $(EMBED_BIN): $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c \
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $(EMBED_BIN) \
 	    $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c -ldl -lm
 
-test: $(BIN) $(RUNNER) $(EMBED_BIN)
+$(MCU_BIN): $(MCU_SRCS) tests/mcu/01-core.c include/blow_mcu.h \
+	    $(HDRS) Makefile
+	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -DBLOW_PROFILE_MCU \
+	    $(CPPFLAGS) -o $(MCU_BIN) $(MCU_SRCS) tests/mcu/01-core.c
+
+test: $(BIN) $(RUNNER) $(EMBED_BIN) $(MCU_BIN)
 	sh tests/run.sh
 
 test-asan:
@@ -122,6 +144,6 @@ test-asan:
 	BIN=./$(BIN)-asan RUNNER=./$(RUNNER)-asan sh tests/run.sh
 
 clean:
-	rm -f $(BIN) $(RUNNER) $(EMBED_BIN) $(BIN)-asan $(RUNNER)-asan
+	rm -f $(BIN) $(RUNNER) $(EMBED_BIN) $(MCU_BIN) $(BIN)-asan $(RUNNER)-asan
 
 .PHONY: all test test-asan clean

@@ -1,7 +1,9 @@
 #ifndef BLOW_VALUE_H
 #define BLOW_VALUE_H
 
+#ifndef BLOW_PROFILE_MCU
 #include <pthread.h>
+#endif
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -90,6 +92,7 @@ struct Closure {
     Value   *captures;
 };
 
+#ifndef BLOW_PROFILE_MCU
 struct Thread {
     pthread_t tid;
     uint32_t  chunk;
@@ -114,6 +117,7 @@ struct Shared {
     pthread_mutex_t lock;
     SV             *val;
 };
+#endif
 
 struct Atom {
     ValueKind kind;

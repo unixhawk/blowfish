@@ -14,6 +14,7 @@ bool vm_special_method(VM *vm, MethodId m, Value obj, uint32_t argc,
     case V_SLICE:
         return vm_slice_method(vm, m, obj, argc, arg, arg2, result, handled,
                                err);
+#ifndef BLOW_PROFILE_MCU
     case V_TASK:
         if (m == M_AWAIT && argc == 0) {
             *handled = true;
@@ -49,6 +50,7 @@ bool vm_special_method(VM *vm, MethodId m, Value obj, uint32_t argc,
         }
         *handled = false;
         return true;
+#endif
     default:
         *handled = false;
         return true;
