@@ -1,0 +1,40 @@
+#include <stdlib.h>
+#include <string.h>
+
+#include "verify_internal.h"
+
+bool verify_program(Verifier *verifier, NodeId program) {
+    V v;
+    memset(&v, 0, sizeof(v));
+    v.v = verifier;
+    v.ast = verifier->ast;
+    v.scope = NULL;
+    v.current_class = BLOW_NONE;
+
+    AstNode *prog = &v.ast->nodes[program];
+
+    Scope global;
+    scope_push(&v, &global);
+    declare_builtins(&v);
+
+    for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
+        declare_top(&v, v.ast->extra[prog->as.program.decls.start + i]);
+    }
+
+    infer_func_returns(&v, program);
+
+    for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
+        NodeId id = v.ast->extra[prog->as.program.decls.start + i];
+        AstNode *n = &v.ast->nodes[id];
+        if (n->kind == N_FUNC || n->kind == N_CLASS || n->kind == N_ENUM ||
+            n->kind == N_INTERFACE || n->kind == N_EXTERN ||
+            n->kind == N_VAL || n->kind == N_VAR || n->kind == N_CONST) {
+            check_decl_body(&v, id);
+        }
+    }
+
+    scope_pop(&v, &global);
+    free(v.rets);
+    free(v.mut_stack);
+    return v.errors == 0;
+}

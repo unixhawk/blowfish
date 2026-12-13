@@ -1,0 +1,1 @@
+tests/verify/errors/12-retinfer-field.x:9:12: error[E0208]: class `Box` has no field `nope`

@@ -1,0 +1,80 @@
+#ifndef BLOW_VALUE_H
+#define BLOW_VALUE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+
+typedef enum {
+    V_NIL,
+    V_BOOL,
+    V_INT,
+    V_FLOAT,
+    V_STR,
+    V_LIST,
+    V_MAP,
+    V_ENUM
+} ValueKind;
+
+typedef struct List {
+    struct Value *items;
+    uint32_t      count;
+    uint32_t      cap;
+} List;
+
+typedef struct EnumVal EnumVal;
+
+typedef struct Value {
+    ValueKind kind;
+    union {
+        bool    b;
+        int64_t i;
+        double  f;
+        struct {
+            const char *s;
+            uint32_t    len;
+        } str;
+        List    *list;
+        struct Map *map;
+        EnumVal *enumv;
+    } as;
+} Value;
+
+struct EnumVal {
+    uint32_t    enum_name;
+    uint32_t    variant_name;
+    const char *enum_text;
+    const char *variant_text;
+    uint32_t    enum_len;
+    uint32_t    variant_len;
+    int64_t     number;
+    uint32_t    count;
+    Value      *items;
+};
+
+typedef struct MapEntry {
+    Value key;
+    Value val;
+    bool  hidden;
+} MapEntry;
+
+typedef struct Map {
+    MapEntry *entries;
+    uint32_t  count;
+    uint32_t  cap;
+} Map;
+
+Value value_nil(void);
+Value value_bool(bool b);
+Value value_int(int64_t i);
+Value value_float(double f);
+Value value_str(const char *s, uint32_t len);
+Value value_list(List *list);
+Value value_map(Map *map);
+Value value_enum(EnumVal *enumv);
+
+void value_print(FILE *out, Value v);
+bool value_equal(Value a, Value b);
+const char *value_kind_name(ValueKind k);
+
+#endif /* BLOW_VALUE_H */

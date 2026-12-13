@@ -1,0 +1,1 @@
+tests/verify/errors/07-iface-assign.x:10:5: error[E0203]: type mismatch: expected `Shape`, got `Other`

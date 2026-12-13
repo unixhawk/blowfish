@@ -1,0 +1,54 @@
+#ifndef BLOW_VM_H
+#define BLOW_VM_H
+
+#include <stdbool.h>
+#include <stdio.h>
+
+#include "bytecode.h"
+
+typedef struct {
+    uint32_t chunk;
+    uint32_t ip;
+    uint32_t base;
+} Frame;
+
+typedef struct {
+    void *ptr;
+    bool  marked;
+} VmAlloc;
+
+typedef struct {
+    Program *prog;
+    Value   *globals;
+    uint32_t gcount;
+
+    Value   *stack;
+    uint32_t sp;
+    uint32_t scap;
+
+    Frame   *frames;
+    uint32_t fp;
+    uint32_t fcap;
+
+    VmAlloc *allocs;
+    uint32_t acount;
+    uint32_t acap;
+
+    uint32_t gc_threshold;
+    uint32_t gc_runs;
+    uint32_t gc_freed;
+} VM;
+
+void vm_init(VM *vm, Program *prog);
+void vm_free(VM *vm);
+
+/* Rulează chunk-ul principal. Întoarce false la eroare de runtime. */
+bool vm_run(VM *vm, FILE *out);
+
+bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err);
+bool vm_op_unary(OpCode op, Value a, Value *out, const char **err);
+
+void vm_maybe_gc(VM *vm);
+void vm_gc_collect(VM *vm);
+
+#endif /* BLOW_VM_H */

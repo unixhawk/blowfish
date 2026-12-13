@@ -1,0 +1,1 @@
+tests/verify/errors/09-match-inferred.x:8:5: error[E0206]: match is not exhaustive; missing: B

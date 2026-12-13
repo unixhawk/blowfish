@@ -1,0 +1,36 @@
+PROGRAM
+  FUNC f
+    PARAM p: ptr volatile u32
+    PARAM s: slice u8
+    RETURNS bool
+    BLOCK
+      VAL m
+        MAP
+          ENTRY
+            STRING "key"
+            STRING "value"
+          ENTRY
+            STRING "nested"
+            LIST
+              INT 1
+              INT 2
+              INT 3
+      VAL r
+        RANGE_INCL
+          INT 0
+          INT 10
+      RETURN
+        BINARY AND_AND
+          BINARY EQ_EQ
+            CAST u8
+              CALL
+                MEMBER read
+                  IDENT p
+                ARGS
+            INT 0
+          BINARY GT
+            CALL
+              MEMBER len
+                IDENT s
+              ARGS
+            INT 0

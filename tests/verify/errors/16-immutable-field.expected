@@ -1,0 +1,1 @@
+tests/verify/errors/16-immutable-field.x:7:6: error[E0207]: cannot assign to field `x` of immutable binding `p`

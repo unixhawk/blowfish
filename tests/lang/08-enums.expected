@@ -1,0 +1,5 @@
+tick
+big-tick
+pin-three
+fault
+State.Idle State.Running State.Fault

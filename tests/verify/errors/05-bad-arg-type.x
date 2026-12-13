@@ -1,0 +1,5 @@
+func f(a: i32): i32 = a
+
+func main() {
+    f(1.5)
+}

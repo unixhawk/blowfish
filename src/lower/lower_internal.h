@@ -1,0 +1,147 @@
+#ifndef BLOW_LOWER_INTERNAL_H
+#define BLOW_LOWER_INTERNAL_H
+
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "ast.h"
+#include "bytecode.h"
+#include "diag.h"
+#include "lower.h"
+#include "token.h"
+
+typedef struct {
+    StrId name;
+    int   index;
+    bool  global;
+} Binding;
+
+typedef struct Scope {
+    struct Scope *parent;
+    Binding      *binds;
+    size_t        n;
+    size_t        cap;
+} Scope;
+
+typedef struct {
+    StrId    name;
+    uint32_t chunk;
+    int      arity;
+    NodeId   node;
+} FuncEntry;
+
+typedef struct {
+    StrId     name;
+    uint32_t  class_nid;
+    NodeId    class_node;
+    StrId    *fields;
+    uint32_t *field_nids;
+    uint32_t  field_count;
+    NodeId   *method_nodes;
+    uint32_t *method_chunks;
+    uint32_t  method_count;
+} ClassEntry;
+
+typedef struct {
+    StrId     name;
+    uint32_t  name_id;
+    bool      has_base;
+    uint32_t  variant_count;
+    StrId    *variants;
+    uint32_t *variant_ids;
+    uint32_t *variant_argc;
+    int64_t  *variant_numbers;
+} EnumEntry;
+
+typedef struct {
+    Ast      *ast;
+    DiagList *diags;
+    Program  *prog;
+    int       errors;
+    int       max_errors;
+
+    Chunk *chunk;
+    Scope *scope;
+    Scope *root;
+    int    locals;
+    bool   top_level;
+
+    FuncEntry *funcs;
+    size_t     fcount;
+    size_t     fcap;
+
+    ClassEntry *classes;
+    size_t      ccount;
+    size_t      ccap;
+
+    EnumEntry *enums;
+    size_t     ecount;
+    size_t     ecap;
+
+    uint32_t *inl_names;
+    size_t    inl_count;
+    size_t    inl_cap;
+    NodeId    cur_class;
+    uint32_t  inline_count;
+    uint32_t  inline_seq;
+    uint32_t  synthetic_id;
+
+    uint32_t *ret_jumps;
+    size_t    ret_count;
+    size_t    ret_cap;
+    size_t    inline_active;
+} L;
+
+void l_scope_push(L *l, Scope *s);
+void l_scope_pop(L *l, Scope *s);
+Binding *l_lookup_local(Scope *s, StrId name);
+Binding *l_lookup(L *l, StrId name);
+Binding *l_declare(L *l, StrId name);
+
+void emit_op(L *l, OpCode op);
+void emit_u32(L *l, uint32_t value);
+void patch_u32(L *l, uint32_t offset, uint32_t value);
+uint32_t add_const(L *l, Value v);
+
+void diag_l(L *l, const char *code, BlowfishSpan span, const char *fmt, ...);
+
+int  func_find(L *l, StrId name);
+void func_register(L *l, StrId name, uint32_t chunk, int arity, NodeId node);
+bool lower_inline_call(L *l, int fi, AstNode *n);
+bool lower_inline_ast(L *l, AstNode *fn, AstNode *n, uint32_t key);
+bool lower_inline_method_call(L *l, AstNode *n, AstNode *member);
+void compile_return(L *l, AstNode *n);
+
+int  lower_class_find(L *l, StrId name);
+void lower_register_class(L *l, NodeId id);
+void lower_compile_class_methods(L *l);
+void compile_class_method(L *l, NodeId id, uint32_t chunk);
+
+int  lower_enum_find(L *l, StrId name);
+int  lower_variant_find(EnumEntry *e, StrId name);
+bool lower_variant_exists(L *l, StrId name);
+void lower_register_enum(L *l, NodeId id);
+void lower_emit_enum_header(L *l, EnumEntry *e, int vi);
+void lower_emit_enum_op(L *l, EnumEntry *e, int vi, uint32_t argc);
+void compile_match(L *l, AstNode *n);
+
+void compile_expr(L *l, NodeId id);
+void compile_block(L *l, NodeId id);
+void compile_stmt(L *l, NodeId id);
+void compile_function(L *l, NodeId id);
+void compile_for(L *l, AstNode *n);
+void compile_if(L *l, AstNode *n);
+void compile_while(L *l, AstNode *n);
+
+int64_t lower_int_literal(const char *s, uint32_t n);
+double  lower_float_literal(const char *s, uint32_t n);
+
+void     lower_name_buf(L *l, StrId id, char *buf, size_t cap);
+bool     lower_name_is(L *l, StrId id, const char *s);
+uint32_t lower_name_id(L *l, StrId id);
+void     compile_call(L *l, AstNode *n);
+int  lower_method_id(L *l, StrId name);
+
+#endif /* BLOW_LOWER_INTERNAL_H */

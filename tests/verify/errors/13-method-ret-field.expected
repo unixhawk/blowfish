@@ -1,0 +1,1 @@
+tests/verify/errors/13-method-ret-field.x:9:19: error[E0208]: class `Box` has no field `nope`

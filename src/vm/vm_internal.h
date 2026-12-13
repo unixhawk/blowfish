@@ -1,0 +1,55 @@
+#ifndef BLOW_VM_INTERNAL_H
+#define BLOW_VM_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "vm.h"
+
+void     vm_push(VM *vm, Value v);
+void    *vm_alloc(VM *vm, size_t size);
+Value    vm_pop(VM *vm);
+void     vm_push_frame(VM *vm, uint32_t chunk, uint32_t base);
+uint32_t vm_read_u32(Chunk *c, uint32_t *ip);
+bool     vm_do_return(VM *vm, Value result);
+bool     vm_runtime_error(const char *msg);
+
+void vm_op_list(VM *vm, uint32_t n);
+bool vm_op_index(Value obj, Value idx, Value *out, const char **err);
+bool vm_op_len(Value o, Value *out, const char **err);
+
+void vm_op_map(VM *vm, uint32_t n);
+bool vm_map_get(Map *m, Value key, Value *out);
+void vm_map_set(VM *vm, Map *m, Value key, Value val);
+bool vm_op_index_set_stack(VM *vm, const char **err);
+bool vm_op_map_at_stack(VM *vm, bool want_key, const char **err);
+uint32_t vm_map_visible(Map *m);
+bool vm_binary_pop(VM *vm, OpCode op, const char **err);
+bool vm_unary_stack(VM *vm, OpCode op, const char **err);
+bool vm_add_stack(VM *vm, const char **err);
+bool vm_jump_if_false(VM *vm, Frame *f, uint32_t target, const char **err);
+bool vm_method_stack(VM *vm, uint32_t method, uint32_t argc,
+                     const char **err);
+void vm_access(VM *vm, Frame *f, OpCode op, uint32_t slot);
+
+bool vm_collection_op(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
+                      const char **err);
+bool vm_index_stack(VM *vm, const char **err);
+bool vm_len_stack(VM *vm, const char **err);
+void vm_call_stack(VM *vm, uint32_t chunk, uint32_t argc);
+void vm_print_stack(VM *vm, uint32_t argc, FILE *out);
+
+bool vm_op_new(VM *vm, uint32_t class_id, uint32_t argc, const char **err);
+bool vm_field_get(VM *vm, uint32_t name_id, const char **err);
+bool vm_field_set(VM *vm, uint32_t name_id, const char **err);
+bool vm_invoke(VM *vm, uint32_t name_id, uint32_t argc, const char **err);
+bool vm_invoke_static(VM *vm, uint32_t class_id, uint32_t name_id,
+                      uint32_t argc, const char **err);
+
+bool vm_op_new_enum(VM *vm, uint32_t enum_id, uint32_t variant_id,
+                    uint32_t argc, const char **err);
+bool vm_op_enum_is(VM *vm, uint32_t variant_id, const char **err);
+bool vm_op_enum_arg(VM *vm, uint32_t index, const char **err);
+
+#endif /* BLOW_VM_INTERNAL_H */

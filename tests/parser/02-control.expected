@@ -1,0 +1,49 @@
+PROGRAM
+  FUNC main
+    BLOCK
+      VAR i
+        INT 0
+      WHILE
+        BINARY LT
+          IDENT i
+          INT 10
+        DO
+          BLOCK
+            ASSIGN ASSIGN
+              IDENT i
+              BINARY PLUS
+                IDENT i
+                INT 1
+            IF
+              BINARY EQ_EQ
+                IDENT i
+                INT 5
+              THEN
+                BLOCK
+                  BREAK
+              ELSE
+                IF
+                  BINARY GT
+                    IDENT i
+                    INT 7
+                  THEN
+                    BLOCK
+                      CONTINUE
+      EXPR_STMT
+        CALL
+          IDENT print
+          ARGS
+            ARG
+              CALL
+                IDENT add
+                ARGS
+                  ARG
+                    INT 1
+                  ARG
+                    INT 2
+            ARG
+              BINARY PLUS
+                BINARY STAR
+                  INT 3
+                  INT 4
+                INT 5

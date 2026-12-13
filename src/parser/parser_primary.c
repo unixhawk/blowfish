@@ -1,0 +1,173 @@
+#include "parser_internal.h"
+NodeId parse_list(P *p) {
+    BlowfishSpan span = p->cur.span;
+    Vec v;
+    memset(&v, 0, sizeof(v));
+
+    expect(p, TK_LBRACKET, "E0102", "`[`");
+    if (!at(p, TK_RBRACKET)) {
+        for (;;) {
+            vec_push(&v, parse_expr(p));
+            if (!match(p, TK_COMMA)) {
+                break;
+            }
+            if (at(p, TK_RBRACKET)) {
+                break;
+            }
+        }
+    }
+    expect(p, TK_RBRACKET, "E0102", "`]`");
+
+    NodeId id = ast_add(p->ast, N_LIST, span);
+    ast_node(p->ast, id)->as.list.items = vec_commit(p, &v);
+    return id;
+}
+
+NodeId make_string_literal(P *p, BlowfishSpan span, StrId text) {
+    NodeId id = ast_add(p->ast, N_STRING, span);
+    ast_node(p->ast, id)->as.literal.text = text;
+    return id;
+}
+
+NodeId parse_map(P *p) {
+    BlowfishSpan span = p->cur.span;
+    Vec v;
+    memset(&v, 0, sizeof(v));
+
+    expect(p, TK_LBRACE, "E0102", "`{`");
+    skip_newlines(p);
+
+    if (!at(p, TK_RBRACE)) {
+        for (;;) {
+            BlowfishSpan key_span = p->cur.span;
+            NodeId key = BLOW_NONE;
+
+            if (at(p, TK_IDENT) && peek1(p).kind == TK_COLON) {
+                StrId name = ast_str_add(p->ast, p->cur.start,
+                                         (uint32_t)p->cur.len);
+                advance(p);
+                key = make_string_literal(p, key_span, name);
+            } else if (at(p, TK_STRING)) {
+                const char *text = p->cur.start;
+                size_t len = p->cur.len;
+                if (len >= 2) {
+                    text++;
+                    len -= 2;
+                }
+                StrId id = ast_str_add(p->ast, text, (uint32_t)len);
+                advance(p);
+                key = make_string_literal(p, key_span, id);
+            } else if (at(p, TK_LPAREN)) {
+                advance(p);
+                key = parse_expr(p);
+                expect(p, TK_RPAREN, "E0102", "`)`");
+            } else {
+                diag_here(p, "E0102", key_span,
+                          "expected map key, found %s",
+                          token_kind_name(p->cur.kind));
+                key = ast_add(p->ast, N_ERROR, key_span);
+            }
+
+            expect(p, TK_COLON, "E0102", "`:`");
+            NodeId value = parse_expr(p);
+
+            BlowfishSpan espan = p->cur.span;
+            NodeId e = ast_add(p->ast, N_MAP_ENTRY, espan);
+            AstNode *en = ast_node(p->ast, e);
+            en->as.map_entry.key = key;
+            en->as.map_entry.value = value;
+            vec_push(&v, e);
+
+            skip_newlines(p);
+            if (!match(p, TK_COMMA)) {
+                break;
+            }
+            skip_newlines(p);
+            if (at(p, TK_RBRACE)) {
+                break;
+            }
+        }
+    }
+
+    skip_newlines(p);
+    expect(p, TK_RBRACE, "E0102", "`}`");
+
+    NodeId id = ast_add(p->ast, N_MAP, span);
+    ast_node(p->ast, id)->as.map.entries = vec_commit(p, &v);
+    return id;
+}
+
+NodeId parse_primary(P *p) {
+    BlowfishSpan span = p->cur.span;
+
+    switch (p->cur.kind) {
+    case TK_INT:
+    case TK_FLOAT:
+    case TK_STRING: {
+        NodeKind kind = p->cur.kind == TK_INT
+                            ? N_INT
+                            : (p->cur.kind == TK_FLOAT ? N_FLOAT : N_STRING);
+        const char *text = p->cur.start;
+        size_t len = p->cur.len;
+        if (p->cur.kind == TK_STRING && len >= 2) {
+            text++;
+            len -= 2;
+        }
+        StrId id = ast_str_add(p->ast, text, (uint32_t)len);
+        advance(p);
+        NodeId node = ast_add(p->ast, kind, span);
+        ast_node(p->ast, node)->as.literal.text = id;
+        return node;
+    }
+    case TK_KW_TRUE:
+    case TK_KW_FALSE: {
+        bool value = at(p, TK_KW_TRUE);
+        advance(p);
+        NodeId id = ast_add(p->ast, N_BOOL, span);
+        ast_node(p->ast, id)->as.literal.boolean = value;
+        return id;
+    }
+    case TK_KW_NIL:
+        advance(p);
+        return ast_add(p->ast, N_NIL, span);
+    case TK_IDENT:
+    case TK_KW_SELF: {
+        StrId name =
+            ast_str_add(p->ast, p->cur.start, (uint32_t)p->cur.len);
+        advance(p);
+        NodeId id = ast_add(p->ast, N_IDENT, span);
+        ast_node(p->ast, id)->as.ident.name = name;
+        return id;
+    }
+    case TK_LPAREN: {
+        advance(p);
+        NodeId e = parse_expr(p);
+        expect(p, TK_RPAREN, "E0102", "`)`");
+        return e;
+    }
+    case TK_LBRACKET:
+        return parse_list(p);
+    case TK_KW_LIST:
+    case TK_KW_MAP: {
+        StrId name =
+            ast_str_add(p->ast, p->cur.start, (uint32_t)p->cur.len);
+        advance(p);
+        NodeId id = ast_add(p->ast, N_IDENT, span);
+        ast_node(p->ast, id)->as.ident.name = name;
+        return id;
+    }
+    case TK_LBRACE:
+        return parse_map(p);
+    case TK_KW_FUNC:
+    case TK_KW_FN:
+        diag_here(p, "E0102", span,
+                  "lambda expressions are not implemented yet");
+        advance(p);
+        return ast_add(p->ast, N_ERROR, span);
+    default:
+        diag_here(p, "E0102", span, "expected expression, found %s",
+                  token_kind_name(p->cur.kind));
+        return ast_add(p->ast, N_ERROR, span);
+    }
+}
+

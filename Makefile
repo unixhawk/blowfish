@@ -1,0 +1,95 @@
+CC      ?= cc
+CFLAGS  ?= -std=c11 -O2 -g -Wall -Wextra -Werror
+CPPFLAGS ?= -Iinclude -Isrc/lexer -Isrc/ast -Isrc/diag -Isrc/parser -Isrc/verify -Isrc/cli -Isrc/value -Isrc/bytecode -Isrc/lower -Isrc/opt -Isrc/vm
+
+SRCS := src/lexer/lexer.c src/lexer/token.c \
+        src/lexer/lex_util.c src/lexer/lex_keywords.c \
+        src/lexer/lex_num.c src/lexer/lex_str.c \
+        src/lexer/lex_raw.c src/lexer/lex_ops.c \
+        src/ast/ast.c src/ast/ast_kind.c \
+        src/ast/ast_dump.c src/ast/ast_dump_decl.c \
+        src/ast/ast_dump_stmt.c src/ast/ast_dump_expr.c \
+        src/ast/ast_dump_type.c src/ast/ast_dump_class.c \
+        src/diag/diag.c \
+        src/parser/parser.c src/parser/parser_util.c \
+        src/parser/parser_type.c src/parser/parser_expr.c \
+        src/parser/parser_args.c src/parser/parser_primary.c \
+        src/parser/parser_stmt.c src/parser/parser_control.c \
+        src/parser/parser_decl.c src/parser/parser_class.c \
+        src/parser/parser_pattern.c src/parser/parser_diag.c \
+        src/parser/parser_enum_iface.c src/parser/parser_use.c \
+        src/parser/parser_native.c \
+        src/verify/verify.c \
+        src/verify/verify_scope.c src/verify/verify_types.c \
+        src/verify/verify_check_type.c src/verify/verify_expr.c \
+        src/verify/verify_stmt.c src/verify/verify_decl.c \
+        src/verify/verify_assign.c src/verify/verify_mut.c \
+        src/verify/verify_match.c src/verify/verify_infer.c \
+        src/verify/verify_member.c src/verify/verify_iface.c \
+        src/verify/verify_ret.c src/verify/verify_ret_scan.c \
+        src/value/value.c src/bytecode/bytecode.c \
+        src/bytecode/neb_io.c src/bytecode/neb_write.c \
+        src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
+        src/lower/lower.c src/lower/lower_expr.c src/lower/lower_stmt.c \
+        src/lower/lower_lit.c src/lower/lower_for.c src/lower/lower_control.c \
+        src/lower/lower_names.c src/lower/lower_class.c \
+        src/lower/lower_call.c src/lower/lower_enum.c \
+        src/lower/lower_match.c src/lower/lower_inline.c \
+        src/lower/lower_inline_method.c \
+        src/opt/opt.c src/opt/fold.c src/opt/fold_eval.c \
+        src/opt/scan.c src/opt/rebuild.c src/opt/dce.c src/opt/thread.c \
+        src/opt/propagate.c \
+        src/vm/vm.c src/vm/vm_ops.c src/vm/vm_run.c src/vm/vm_list.c \
+        src/vm/vm_map.c src/vm/vm_method.c src/vm/vm_class.c \
+        src/vm/vm_call.c src/vm/vm_print.c src/vm/vm_coll.c \
+        src/vm/vm_enum.c src/vm/vm_gc.c \
+        src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
+        src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
+        src/cli/cli_compile.c src/cli/build_cmd.c src/main.c
+HDRS := include/blow.h \
+        src/lexer/token.h src/lexer/lexer.h \
+        src/ast/ast.h src/ast/ast_kind.h \
+        src/ast/ast_payload.h src/ast/ast_payload_expr.h \
+        src/ast/ast_dump_internal.h \
+        src/diag/diag.h src/parser/parser.h src/parser/parser_internal.h \
+        src/verify/verify.h src/verify/verify_internal.h \
+        src/value/value.h src/bytecode/bytecode.h src/bytecode/neb.h \
+        src/bytecode/neb_internal.h src/lower/lower.h \
+        src/vm/vm.h src/vm/vm_internal.h src/cli/cli_compile.h \
+        src/opt/opt.h src/opt/opt_internal.h
+BIN    := blow
+RUNNER := blow-runner
+
+RUNNER_SRCS := src/value/value.c src/bytecode/bytecode.c \
+        src/bytecode/neb_io.c src/bytecode/neb_read.c \
+        src/bytecode/neb_read_tables.c \
+        src/vm/vm.c src/vm/vm_ops.c src/vm/vm_run.c src/vm/vm_list.c \
+        src/vm/vm_map.c src/vm/vm_method.c src/vm/vm_class.c \
+        src/vm/vm_call.c src/vm/vm_print.c src/vm/vm_coll.c \
+        src/vm/vm_enum.c src/vm/vm_gc.c \
+        src/cli/run_neb.c src/main.c
+
+all: $(BIN) $(RUNNER)
+
+$(BIN): $(SRCS) $(HDRS) Makefile
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $(BIN) $(SRCS)
+
+$(RUNNER): $(RUNNER_SRCS) $(HDRS) Makefile
+	$(CC) $(CFLAGS) -DBLOW_PROFILE_RUNNER $(CPPFLAGS) -o $(RUNNER) \
+	    $(RUNNER_SRCS)
+
+test: $(BIN) $(RUNNER)
+	sh tests/run.sh
+
+test-asan:
+	$(CC) $(CFLAGS) -fsanitize=address,undefined \
+	    -fno-omit-frame-pointer $(CPPFLAGS) -o $(BIN)-asan $(SRCS)
+	$(CC) $(CFLAGS) -fsanitize=address,undefined \
+	    -fno-omit-frame-pointer -DBLOW_PROFILE_RUNNER $(CPPFLAGS) \
+	    -o $(RUNNER)-asan $(RUNNER_SRCS)
+	BIN=./$(BIN)-asan RUNNER=./$(RUNNER)-asan sh tests/run.sh
+
+clean:
+	rm -f $(BIN) $(RUNNER) $(BIN)-asan $(RUNNER)-asan
+
+.PHONY: all test test-asan clean

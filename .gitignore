@@ -1,0 +1,10 @@
+# Credențiale și fișiere locale — nu se comit
+TESTING.md
+*.local.md
+.env
+.env.*
+*.neb
+/blow
+/blow-runner
+/blow-asan
+/blow-runner-asan

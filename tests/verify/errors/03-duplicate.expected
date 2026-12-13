@@ -1,0 +1,1 @@
+tests/verify/errors/03-duplicate.x:3:5: error[E0209]: duplicate declaration of `x`

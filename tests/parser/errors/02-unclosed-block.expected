@@ -1,0 +1,1 @@
+tests/parser/errors/02-unclosed-block.x:3:1: error[E0102]: expected `}`, found EOF

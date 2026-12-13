@@ -1,0 +1,47 @@
+PROGRAM
+  ENUM State: u8
+    VARIANT Idle
+    VARIANT Running
+    VARIANT Fault
+      INT 0xFF
+  ENUM Event
+    VARIANT Tick
+      PAYLOAD
+        TYPE u32
+    VARIANT PinChange
+      PAYLOAD
+        TYPE u8
+        TYPE bool
+    VARIANT Stop
+  FUNC handle
+    PARAM e: Event
+    BLOCK
+      MATCH
+        IDENT e
+        ARMS
+          ARM
+            PAT_VARIANT Tick
+              PAT_IDENT ms
+            BLOCK
+              EXPR_STMT
+                CALL
+                  IDENT print
+                  ARGS
+                    ARG
+                      IDENT ms
+          ARM
+            PAT_VARIANT PinChange
+              PAT_IDENT pin
+              PAT_IDENT high
+            BLOCK
+              EXPR_STMT
+                CALL
+                  IDENT pin_set
+                  ARGS
+                    ARG
+                      IDENT pin
+                    ARG
+                      IDENT high
+          ARM
+            PAT_IDENT Stop
+            BLOCK

@@ -1,0 +1,150 @@
+#ifndef BLOW_BYTECODE_H
+#define BLOW_BYTECODE_H
+
+#include <stdint.h>
+
+#include "value.h"
+
+#define BLOW_NO_CHUNK UINT32_MAX
+
+/*
+ * Bytecode v0: mașină pe stivă, instrucțiuni cu operanzi pe 32 de biți.
+ * Operanzii sunt stocați în ordine little-endian, indiferent de țintă.
+ */
+
+typedef enum {
+    OP_CONST,
+    OP_NIL,
+    OP_TRUE,
+    OP_FALSE,
+    OP_GET_LOCAL,
+    OP_SET_LOCAL,
+    OP_GET_GLOBAL,
+    OP_SET_GLOBAL,
+    OP_ADD,
+    OP_SUB,
+    OP_MUL,
+    OP_DIV,
+    OP_MOD,
+    OP_NEG,
+    OP_LT,
+    OP_LE,
+    OP_GT,
+    OP_GE,
+    OP_EQ,
+    OP_NE,
+    OP_LIST,
+    OP_INDEX,
+    OP_INDEX_SET,
+    OP_LEN,
+    OP_MAP,
+    OP_MAP_KEY,
+    OP_MAP_VAL,
+    OP_NOT,
+    OP_JUMP,
+    OP_JUMP_IF_FALSE,
+    OP_CALL,
+    OP_RETURN,
+    OP_PRINT,
+    OP_POP,
+    OP_INVOKE,
+    OP_INVOKE_STATIC,
+    OP_NEW,
+    OP_FIELD_GET,
+    OP_FIELD_SET,
+    OP_NEW_ENUM,
+    OP_ENUM_IS,
+    OP_ENUM_ARG,
+    OP_HALT
+} OpCode;
+
+typedef enum {
+    M_PUSH,
+    M_POP,
+    M_LEN,
+    M_HAS,
+    M_DELETE,
+    M_KEYS,
+    M_VALUES,
+    M_CLEAR
+} MethodId;
+
+typedef struct {
+    uint8_t *code;
+    uint32_t count;
+    uint32_t cap;
+
+    Value   *consts;
+    uint32_t ccount;
+    uint32_t ccap;
+
+    int arity;
+    int local_count;
+} Chunk;
+
+typedef struct {
+    const char *s;
+    uint32_t    len;
+} BlowName;
+
+typedef struct {
+    uint32_t class_name;
+    uint32_t method_name;
+    uint32_t chunk;
+    int      arity;
+} MethodDesc;
+
+typedef struct {
+    uint32_t class_name;
+    uint32_t field_name;
+} FieldDesc;
+
+typedef struct {
+    Chunk   *chunks;
+    uint32_t count;
+    uint32_t cap;
+    uint32_t main_chunk;
+    uint32_t global_count;
+
+    BlowName   *names;
+    uint32_t    name_count;
+    uint32_t    name_cap;
+
+    MethodDesc *methods;
+    uint32_t    method_count;
+    uint32_t    method_cap;
+
+    FieldDesc *fields;
+    uint32_t   field_count;
+    uint32_t   field_cap;
+
+    /* String-uri deținute de program (încărcate din .neb). */
+    char   **owned;
+    uint32_t owned_count;
+    uint32_t owned_cap;
+} Program;
+
+char *program_alloc_string(Program *p, uint32_t len);
+
+uint32_t    program_add_name(Program *p, const char *s, uint32_t len);
+const char *program_name(Program *p, uint32_t id, uint32_t *len);
+uint32_t    program_add_method(Program *p, uint32_t class_name,
+                               uint32_t method_name, uint32_t chunk, int arity);
+void        program_add_field(Program *p, uint32_t class_name,
+                              uint32_t field_name);
+
+void program_init(Program *p);
+void program_free(Program *p);
+
+uint32_t program_new_chunk(Program *p);
+Chunk   *program_chunk(Program *p, uint32_t index);
+
+int  bytecode_instr_len(OpCode op);
+
+void chunk_emit(Chunk *c, uint8_t byte);
+void chunk_emit_u32(Chunk *c, uint32_t value);
+void chunk_patch_u32(Chunk *c, uint32_t offset, uint32_t value);
+
+uint32_t chunk_add_const(Chunk *c, Value v);
+
+#endif /* BLOW_BYTECODE_H */

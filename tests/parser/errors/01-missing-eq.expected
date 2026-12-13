@@ -1,0 +1,1 @@
+tests/parser/errors/01-missing-eq.x:1:6: error[E0102]: expected `=`, found NEWLINE

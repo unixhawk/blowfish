@@ -1,0 +1,17 @@
+PROGRAM
+  USE hal::uart
+  CONST MAX: u8
+    INT 42
+  VAL name
+    STRING "ana"
+  VAR count: u32
+    INT 0
+  FUNC add
+    PARAM a: i32
+    PARAM b: i32
+    RETURNS i32
+    BLOCK
+      RETURN
+        BINARY PLUS
+          IDENT a
+          IDENT b

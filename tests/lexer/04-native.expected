@@ -1,0 +1,9 @@
+1:1	KW_NATIVE	native
+1:8	IDENT	c
+1:11	RAW_C	5
+1:17	NEWLINE	\n
+2:1	KW_NATIVE	native
+2:8	IDENT	c
+2:11	RAW_C	5
+2:17	NEWLINE	\n
+3:1	EOF	

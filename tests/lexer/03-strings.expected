@@ -1,0 +1,6 @@
+1:1	KW_VAL	val
+1:5	IDENT	s
+1:7	ASSIGN	=
+1:9	STRING	"a\\tb"
+1:15	NEWLINE	\n
+2:1	EOF	

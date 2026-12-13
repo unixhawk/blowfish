@@ -1,0 +1,1 @@
+tests/verify/errors/11-self-field.x:4:25: error[E0208]: class `P` has no field `y`

@@ -1,0 +1,14 @@
+PROGRAM
+  NATIVE_C 37 bytes
+  EXTERN answer
+    RETURNS i32
+  FUNC main
+    BLOCK
+      EXPR_STMT
+        CALL
+          IDENT print
+          ARGS
+            ARG
+              CALL
+                IDENT answer
+                ARGS

@@ -1,0 +1,57 @@
+PROGRAM
+  FUNC f
+    PARAM items: list
+    BLOCK
+      FOR i IN
+        RANGE
+          INT 0
+          INT 10
+        DO
+          BLOCK
+            EXPR_STMT
+              CALL
+                IDENT print
+                ARGS
+                  ARG
+                    IDENT i
+      FOR k, v IN
+        IDENT items
+        DO
+          BLOCK
+            EXPR_STMT
+              CALL
+                IDENT print
+                ARGS
+                  ARG
+                    IDENT k
+                  ARG
+                    IDENT v
+      REPEAT
+        BLOCK
+          EXPR_STMT
+            CALL
+              IDENT tick
+              ARGS
+        UNTIL
+          CALL
+            IDENT done
+            ARGS
+      WAIT_UNTIL
+        CALL
+          IDENT ready
+          ARGS
+      TRY
+        BLOCK
+          EXPR_STMT
+            CALL
+              IDENT risky
+              ARGS
+        CATCH e
+          BLOCK
+            EXPR_STMT
+              CALL
+                IDENT print
+                ARGS
+                  ARG
+                    MEMBER code
+                      IDENT e

@@ -1,0 +1,11 @@
+PROGRAM
+  INTERFACE Shape
+    SIG area
+      RETURNS f32
+  CLASS Point repr(C) device from Shape
+    FIELD x: i32
+    FIELD y: i32
+    FUNC area
+      RETURNS f32
+      BODY_EXPR
+        FLOAT 0.0

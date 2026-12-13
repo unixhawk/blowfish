@@ -1,0 +1,1 @@
+tests/verify/errors/05-bad-arg-type.x:4:7: error[E0203]: argument 1: expected `int`, got `float`

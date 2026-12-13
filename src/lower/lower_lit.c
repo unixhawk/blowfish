@@ -1,0 +1,69 @@
+#include <stdlib.h>
+#include <string.h>
+
+#include "lower_internal.h"
+
+static bool parse_int_core(const char *s, uint32_t n, int64_t *out) {
+    char tmp[128];
+    if (n >= sizeof(tmp)) {
+        return false;
+    }
+    size_t k = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        if (s[i] != '_') {
+            tmp[k++] = s[i];
+        }
+    }
+    tmp[k] = '\0';
+
+    int base = 10;
+    char *p = tmp;
+    if (k > 2 && tmp[0] == '0' && (tmp[1] == 'x' || tmp[1] == 'X')) {
+        base = 16;
+        p = tmp + 2;
+    } else if (k > 2 && tmp[0] == '0' && (tmp[1] == 'b' || tmp[1] == 'B')) {
+        base = 2;
+        p = tmp + 2;
+    } else if (k > 2 && tmp[0] == '0' && (tmp[1] == 'o' || tmp[1] == 'O')) {
+        base = 8;
+        p = tmp + 2;
+    }
+
+    char *end = NULL;
+    long long v = strtoll(p, &end, base);
+    if (end == p) {
+        return false;
+    }
+    *out = (int64_t)v;
+    return true;
+}
+
+int64_t lower_int_literal(const char *s, uint32_t n) {
+    static const char *S[] = {"usize", "u64", "u32", "u16", "u8",
+                              "i64",   "i32", "i16", "i8"};
+    int64_t v = 0;
+    for (size_t i = 0; i < sizeof(S) / sizeof(S[0]); i++) {
+        size_t m = strlen(S[i]);
+        if (n > m && memcmp(s + n - m, S[i], m) == 0 &&
+            parse_int_core(s, (uint32_t)(n - m), &v)) {
+            return v;
+        }
+    }
+    parse_int_core(s, n, &v);
+    return v;
+}
+
+double lower_float_literal(const char *s, uint32_t n) {
+    char tmp[128];
+    if (n >= sizeof(tmp)) {
+        return 0.0;
+    }
+    memcpy(tmp, s, n);
+    tmp[n] = '\0';
+    size_t len = strlen(tmp);
+    if (len > 3 && (strcmp(tmp + len - 3, "f32") == 0 ||
+                    strcmp(tmp + len - 3, "f64") == 0)) {
+        tmp[len - 3] = '\0';
+    }
+    return strtod(tmp, NULL);
+}

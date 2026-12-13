@@ -1,0 +1,1 @@
+tests/verify/errors/17-immutable-method.x:11:6: error[E0207]: cannot call mutating method `bump` on immutable binding `c`

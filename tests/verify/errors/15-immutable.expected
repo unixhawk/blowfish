@@ -1,0 +1,1 @@
+tests/verify/errors/15-immutable.x:3:5: error[E0207]: cannot assign to immutable binding `x`

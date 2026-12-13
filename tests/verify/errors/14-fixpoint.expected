@@ -1,0 +1,1 @@
+tests/verify/errors/14-fixpoint.x:11:12: error[E0208]: class `Box` has no field `nope`

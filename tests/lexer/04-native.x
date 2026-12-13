@@ -1,0 +1,2 @@
+native c { { } }
+native c { "}" }
