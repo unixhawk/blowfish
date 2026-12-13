@@ -65,6 +65,7 @@ the local machine.
 | 52 | `blow build --link` + sidecar `.so` loading |
 | 53 | native signature/link verification by the C compiler |
 | 54 | native failures mapped to `E0902`/`E0903` |
+| 55 | `string` in the host and native ABI |
 
 **Total: 102 green checks, clean build with `-Werror`.**
 
@@ -158,12 +159,14 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   catchable `E0304`-style error;
 - C embedding API: `blow_vm_new`, `blow_run_source`, `blow_last_error`, each VM
   with its own Gills heap and optional byte limit; host functions registered by
-  name with `blow_register`, exchanging nil/bool/int/float arguments and
-  results;
+  name with `blow_register`, exchanging nil/bool/int/float/string arguments and
+  results; string arguments are temporary NUL-terminated copies and returned
+  strings are copied into the VM heap;
 - `extern func f(...)` calls a host function by name at run time; an unlinked
   symbol fails with a runtime error; `native c { ... }` blocks are extracted
   verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
-  primitive extern signatures, builds `<out>.native.so`, and `blow run` /
+  primitive and `string` extern signatures, builds `<out>.native.so`, and
+  `blow run` /
   `blow-runner` load it next to the `.neb`; the bridge includes the native
   source and links with `--no-undefined`, so mismatched signatures fail as
   `E0903` and missing symbols as `E0902`, with a Blow diagnostic pointing at
@@ -278,7 +281,7 @@ print("total:", total)
 ## What does not run yet
 
 - nested patterns in `match` (`Variant(Other(x))`);
-- `string`/`slice`/`ptr` in the native ABI;
+- `slice`/`ptr` in the native ABI;
 - `Shared` of classes and references;
 - cryptographic signatures and embedded profiles for `.neb`.
 

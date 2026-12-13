@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "vm_internal.h"
@@ -19,12 +20,26 @@ static bool to_public(Value v, BlowfishValue *out) {
         out->kind = BLOW_VAL_FLOAT;
         out->as.f = v.as.f;
         return true;
+    case V_STR: {
+        char *p = (char *)malloc((size_t)v.as.str.len + 1);
+        if (!p) {
+            return false;
+        }
+        if (v.as.str.len) {
+            memcpy(p, v.as.str.s, v.as.str.len);
+        }
+        p[v.as.str.len] = '\0';
+        out->kind = BLOW_VAL_STRING;
+        out->as.str.data = p;
+        out->as.str.len = v.as.str.len;
+        return true;
+    }
     default:
         return false;
     }
 }
 
-static bool from_public(BlowfishValue *in, Value *out) {
+static bool from_public(VM *vm, BlowfishValue *in, Value *out) {
     switch (in->kind) {
     case BLOW_VAL_NIL:
         *out = value_nil();
@@ -38,6 +53,22 @@ static bool from_public(BlowfishValue *in, Value *out) {
     case BLOW_VAL_FLOAT:
         *out = value_float(in->as.f);
         return true;
+    case BLOW_VAL_STRING: {
+        uint32_t len = in->as.str.len;
+        if (!in->as.str.data && len > 0) {
+            return false;
+        }
+        char *p = (char *)vm_alloc(vm, (size_t)len + 1);
+        if (!p) {
+            return false;
+        }
+        if (len) {
+            memcpy(p, in->as.str.data, len);
+        }
+        p[len] = '\0';
+        *out = value_str(p, len);
+        return true;
+    }
     default:
         return false;
     }
@@ -70,23 +101,39 @@ bool vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
 
     uint32_t start = vm->sp - argc;
     BlowfishValue args[16];
+    char *owned[16] = {0};
     for (uint32_t i = 0; i < argc; i++) {
         if (!to_public(vm->stack[start + i], &args[i])) {
-            *err = "host functions accept primitive arguments only";
+            for (uint32_t k = 0; k < i; k++) {
+                free(owned[k]);
+            }
+            *err = "host functions accept primitives and strings only";
             return false;
+        }
+        if (args[i].kind == BLOW_VAL_STRING) {
+            owned[i] = (char *)args[i].as.str.data;
         }
     }
     BlowfishValue res;
     res.kind = BLOW_VAL_NIL;
     res.as.i = 0;
     if (entry->fn(args, argc, &res, entry->user) != BLOW_OK) {
+        for (uint32_t i = 0; i < argc; i++) {
+            free(owned[i]);
+        }
         *err = "host function failed";
         return false;
     }
     Value out;
-    if (!from_public(&res, &out)) {
+    if (!from_public(vm, &res, &out)) {
+        for (uint32_t i = 0; i < argc; i++) {
+            free(owned[i]);
+        }
         *err = "host function returned an unsupported value";
         return false;
+    }
+    for (uint32_t i = 0; i < argc; i++) {
+        free(owned[i]);
     }
     vm->sp = start;
     vm_push(vm, out);

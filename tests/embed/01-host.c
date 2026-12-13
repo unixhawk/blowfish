@@ -24,6 +24,17 @@ static BlowfishStatus host_fail(const BlowfishValue *args, uint32_t argc,
     return BLOW_ERR_HOST;
 }
 
+static BlowfishStatus host_echo(const BlowfishValue *args, uint32_t argc,
+                                BlowfishValue *result, void *user) {
+    (void)user;
+    if (argc != 1 || args[0].kind != BLOW_VAL_STRING) {
+        return BLOW_ERR_HOST;
+    }
+    result->kind = BLOW_VAL_STRING;
+    result->as.str = args[0].as.str;
+    return BLOW_OK;
+}
+
 int main(void) {
     BlowfishVM *vm = blow_vm_new(NULL);
     if (!vm) {
@@ -31,6 +42,7 @@ int main(void) {
     }
     blow_register(vm, "add", host_add, 2, NULL);
     blow_register(vm, "fail", host_fail, 0, NULL);
+    blow_register(vm, "echo_str", host_echo, 1, NULL);
 
     const char *good = "print(\"from host\", 6 * 7)\n";
     BlowfishStatus st = blow_run_source(vm, good, strlen(good), "embed.x");
@@ -55,6 +67,10 @@ int main(void) {
     const char *fsrc = "print(fail())\n";
     st = blow_run_source(vm, fsrc, strlen(fsrc), "host.x");
     printf("host_err=%d\n", (int)st);
+
+    const char *ssrc = "val s = echo_str(\"hello\")\nprint(s, len(s))\n";
+    st = blow_run_source(vm, ssrc, strlen(ssrc), "host.x");
+    printf("host_str=%d\n", (int)st);
 
     const char *esrc =
         "extern func add(a: i64, b: i64): i64\n"

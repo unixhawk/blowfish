@@ -60,7 +60,7 @@ This is not a mockup. It is a working MVP with **102 automated checks**.
 | bitwise `& | ^ << >> ~` + compound forms | ✅ |
 | fixed-width integer ranges (`u8`…`i64`) | ✅ |
 | C embedding API (`blow.h`) | ✅ minimal |
-| host functions (`blow_register`) | ✅ primitives only |
+| host functions (`blow_register`) | ✅ primitives + string |
 | `spawn` / `await` tasks | ✅ deferred, cached result |
 | task preemption + `yield()` timeslice | ✅ quantum, FIFO |
 | `thread` + `join` | ✅ isolated VM/Gills, primitives |
@@ -219,9 +219,11 @@ blow_register(vm, "add", add, 2, NULL);
 print(add(20, 22))   // 42
 ```
 
-v0 host functions exchange only `nil`, `bool`, `int` and `float`. Strings,
-containers and pointers stay inside the VM for now. Globals do not persist
-between calls yet; layout intrinsics and a freestanding MCU profile are next.
+v0 host functions exchange `nil`, `bool`, `int`, `float` and `string`.
+String arguments are NUL-terminated copies borrowed for the call, and returned
+strings are copied into the VM heap. Containers and pointers stay inside the VM
+for now. Globals do not persist between calls yet; layout intrinsics and a
+freestanding MCU profile are next.
 
 ## How a program flows
 
@@ -297,8 +299,9 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   declares a C symbol resolved against `blow_register` at run time; a missing
   symbol is a runtime error. `native c { ... }` blocks are extracted verbatim
   to `<out>.native.c`; `blow build --link` generates a C bridge from the
-  `extern` declarations, builds `<out>.native.so` with `cc`, and both `blow run`
-  and `blow-runner` load that sidecar next to the `.neb`. The bridge includes
+  `extern` declarations (primitives and `string`), builds `<out>.native.so`
+  with `cc`, and both `blow run` and `blow-runner` load that sidecar next to
+  the `.neb`. The bridge includes
   the native source, so mismatched signatures fail with `E0903` and missing
   symbols with `E0902`; `--no-undefined` keeps the sidecar honest. `func(x) {
   ... }` creates a first-class closure; captures are copied by value, calls go

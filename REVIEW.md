@@ -148,17 +148,19 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    No `Shared` over classes or `ref`. `extern func` resolves to a
    `blow_register` host function by name at run time; an unlinked symbol is a
    runtime error. `native c { ... }` blocks are extracted verbatim to
-   `<out>.native.c`; `blow build --link` generates a bridge from primitive
-   `extern` signatures and builds `<out>.native.so`, which `blow run` and
+   `<out>.native.c`; `blow build --link` generates a bridge from primitive and
+   `string` `extern` signatures and builds `<out>.native.so`, which `blow run`
+   and
    `blow-runner` load next to the `.neb`. The bridge includes the native source
    in one translation unit and links with `--no-undefined`, so conflicting
    signatures fail as `E0903` and missing symbols as `E0902`. Only primitive
-   types are bridged.
+   and `string` types are bridged.
    Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those
    names also require a `raw` block in v0. Host functions exchange primitives
-   only.
+   and strings; string arguments are temporary NUL-terminated copies and
+   returned strings are copied into the VM heap.
 4. **Gills partial**: one size-tracked heap per VM, host grants with
    read/write/offset and revocation between runs; thread VMs get their own
    heaps, and channels live outside them so send/recv can cross threads.

@@ -12,7 +12,7 @@ typedef struct {
     size_t cap;
 } NBuf;
 
-typedef enum { NK_VOID, NK_BOOL, NK_INT, NK_FLOAT } NumKind;
+typedef enum { NK_VOID, NK_BOOL, NK_INT, NK_FLOAT, NK_STR } NumKind;
 
 void nbuff_addf(NBuf *b, const char *fmt, ...);
 bool ntype_info(const Ast *ast, TypeId t, NumKind *kind, const char **ctype);

@@ -66,7 +66,8 @@ typedef enum {
     BLOW_VAL_NIL = 0,
     BLOW_VAL_BOOL,
     BLOW_VAL_INT,
-    BLOW_VAL_FLOAT
+    BLOW_VAL_FLOAT,
+    BLOW_VAL_STRING
 } BlowfishValueKind;
 
 typedef struct {
@@ -75,9 +76,15 @@ typedef struct {
         int     b;
         int64_t i;
         double  f;
+        struct {
+            const char *data; /* NUL-terminated for host arguments */
+            uint32_t    len;
+        } str;
     } as;
 } BlowfishValue;
 
+/* String arguments are borrowed for the duration of the call. A host may
+ * return either a borrowed pointer or its own storage; the VM copies it. */
 typedef BlowfishStatus (*BlowfishHostFn)(const BlowfishValue *args,
                                          uint32_t argc,
                                          BlowfishValue *result, void *user);

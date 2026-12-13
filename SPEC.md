@@ -1145,7 +1145,8 @@ dimensions.
 
 - Growing a list doubles the capacity. On the MCU profile, preallocate with
   `list.filled(n, v)`.
-- An element is a `BlowfishValue` (16 bytes). A list of 256 `u8` occupies
+- An element is a `BlowfishValue` (24 bytes with the string variant). A list
+  of 256 `u8` occupies
   approximately 4 KiB, not 256 bytes. For raw buffers, use `slice u8`
   over host-granted memory.
 - Homogeneous lists are specialized to typed opcodes; mixed ones fall back
@@ -2016,7 +2017,8 @@ decision log.
 
 ### 13.2 At implementation
 
-5. **`BlowfishValue`:** 16-byte tag in v0.1; NaN-boxing only on host.
+5. **`BlowfishValue`:** 24-byte tag in v0.1, including a string view;
+   NaN-boxing only on host.
 6. **Gills regions:** at most 8 on the MCU.
 7. **Tasks on the MCU:** 4 by default.
 8. **Threads on the host:** 64 by default; fixed or configurable stack.

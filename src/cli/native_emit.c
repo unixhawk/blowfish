@@ -77,6 +77,7 @@ bool ntype_info(const Ast *ast, TypeId t, NumKind *kind, const char **ctype) {
         {"u16", "uint16_t", NK_INT}, {"u32", "uint32_t", NK_INT},
         {"u64", "uint64_t", NK_INT}, {"usize", "size_t", NK_INT},
         {"f32", "float", NK_FLOAT},  {"f64", "double", NK_FLOAT},
+        {"string", "const char *", NK_STR},
     };
     for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
         size_t m = strlen(map[i].name);
@@ -104,6 +105,8 @@ void narg_expr(NBuf *b, NumKind k, const char *ctype, uint32_t i) {
         nbuff_addf(b, "%s(a[%u].as.b != 0)", i ? ", " : "", i);
     } else if (k == NK_FLOAT) {
         nbuff_addf(b, "%s((%s)a[%u].as.f)", i ? ", " : "", ctype, i);
+    } else if (k == NK_STR) {
+        nbuff_addf(b, "%sa[%u].as.str.data", i ? ", " : "", i);
     } else {
         nbuff_addf(b, "%s((%s)a[%u].as.i)", i ? ", " : "", ctype, i);
     }

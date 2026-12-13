@@ -4,6 +4,8 @@ code=E0201
 42
 host_fn=0
 host_err=4
+hello 5
+host_str=0
 extern: 42
 extern=0
 unlinked=4

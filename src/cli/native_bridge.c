@@ -60,6 +60,11 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
         nbuff_addf(b, "    r->kind = BLOW_VAL_BOOL; r->as.b = v ? 1 : 0;\n");
     } else if (rk == NK_FLOAT) {
         nbuff_addf(b, "    r->kind = BLOW_VAL_FLOAT; r->as.f = (double)v;\n");
+    } else if (rk == NK_STR) {
+        nbuff_addf(b, "    if (v) { r->kind = BLOW_VAL_STRING;\n"
+                      "        r->as.str.data = v;\n"
+                      "        r->as.str.len = (uint32_t)strlen(v);\n"
+                      "    } else { r->kind = BLOW_VAL_NIL; r->as.i = 0; }\n");
     } else {
         nbuff_addf(b, "    r->kind = BLOW_VAL_NIL; r->as.i = 0;\n");
     }
@@ -138,10 +143,13 @@ bool cli_bridge_generate(const Ast *ast, NodeId program, char **out,
     memset(&b, 0, sizeof(b));
     nbuff_addf(&b,
                "#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n"
+               "#include <string.h>\n"
                "typedef enum { BLOW_VAL_NIL = 0, BLOW_VAL_BOOL,\n"
-               "    BLOW_VAL_INT, BLOW_VAL_FLOAT } BlowValueKind;\n"
+               "    BLOW_VAL_INT, BLOW_VAL_FLOAT, BLOW_VAL_STRING\n"
+               "} BlowValueKind;\n"
                "typedef struct { BlowValueKind kind; union { int b;\n"
-               "    int64_t i; double f; } as; } BlowValue;\n"
+               "    int64_t i; double f; struct { const char *data;\n"
+               "    uint32_t len; } str; } as; } BlowValue;\n"
                "typedef int (*BlowNativeFn)(const BlowValue *, uint32_t,\n"
                "    BlowValue *, void *);\n"
                "typedef struct { const char *name; uint32_t arity;\n"
