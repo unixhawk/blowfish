@@ -44,13 +44,14 @@ uint32_t gills_grant(Gills *g, const char *name, uint32_t name_len,
     gr->perms = perms;
     gr->gen = g->next_gen++;
     gr->alive = true;
+    gr->reserved = false;
     return g->gcount++;
 }
 
 int gills_find_grant(Gills *g, const char *name, uint32_t name_len) {
     for (uint32_t i = 0; i < g->gcount; i++) {
         GillsGrant *gr = &g->grants[i];
-        if (gr->alive && gr->name_len == name_len &&
+        if (gr->alive && !gr->reserved && gr->name_len == name_len &&
             memcmp(gr->name, name, name_len) == 0) {
             return (int)i;
         }

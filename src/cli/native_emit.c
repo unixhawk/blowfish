@@ -95,6 +95,30 @@ bool ntype_info(const Ast *ast, TypeId t, NumKind *kind, const char **ctype) {
     return false;
 }
 
+/* A slice/ptr result is exposed as a BlowSlice: a byte view needs no element
+ * size, while wider elements would make the copy ambiguous. Only `u8` views
+ * are accepted for returns in v0. */
+bool ntype_u8_view(const Ast *ast, TypeId t) {
+    if (t == BLOW_NONE || t >= ast->node_count) {
+        return false;
+    }
+    AstNode *n = &ast->nodes[t];
+    if (n->kind != N_TYPE_SLICE && n->kind != N_TYPE_PTR) {
+        return false;
+    }
+    TypeId inner = n->as.type.inner;
+    if (inner == BLOW_NONE || inner >= ast->node_count) {
+        return false;
+    }
+    AstNode *e = &ast->nodes[inner];
+    if (e->kind != N_TYPE_BASE) {
+        return false;
+    }
+    uint32_t len = 0;
+    const char *name = ast_str(ast, e->as.type.name, &len);
+    return len == 2 && memcmp(name, "u8", 2) == 0;
+}
+
 /* Copies a native symbol name into buf. Returns false when the name does not
  * fit (no truncation) or is not a plain C identifier, so generated wrappers and
  * table strings can never be broken by odd identifier characters. */

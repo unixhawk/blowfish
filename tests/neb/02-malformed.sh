@@ -1,6 +1,6 @@
 #!/bin/sh
-# Negative .neb loader tests. Not run by tests/run.sh (that harness only
-# globs *.x sources); run directly with: sh tests/neb/02-malformed.sh
+# Negative .neb loader tests. Also wired into tests/run.sh via run_script;
+# can be run directly with: sh tests/neb/02-malformed.sh
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)

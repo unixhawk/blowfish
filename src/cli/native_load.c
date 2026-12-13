@@ -9,7 +9,11 @@
 
 #include "native_load.h"
 
-#define BLOW_NATIVE_ABI 1u
+/* v2 adds slice/ptr (`BlowSlice`) results, which the VM copies during the
+ * call. Older sidecars are layout-compatible but their wrappers cannot produce
+ * one, and an older runner cannot consume one, so the version is bumped to
+ * force a rebuild whenever the sidecar and runner differ. */
+#define BLOW_NATIVE_ABI 2u
 
 typedef struct {
     const char       *name;

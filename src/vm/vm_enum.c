@@ -36,10 +36,11 @@ bool vm_op_new_enum(VM *vm, uint32_t enum_id, uint32_t variant_id,
 }
 
 bool vm_op_enum_is(VM *vm, uint32_t variant_id, const char **err) {
+    (void)err;
     Value v = vm_pop(vm);
     if (v.kind != V_ENUM) {
-        *err = "match pattern requires an enum value";
-        return false;
+        vm_push(vm, value_bool(false));
+        return true;
     }
     bool hit = v.as.enumv->variant_name == variant_id;
     vm_push(vm, value_bool(hit));

@@ -12,18 +12,15 @@ void bind_pattern(V *v, NodeId pattern, Ty scrutinee) {
         if (scrutinee.kind != TY_UNKNOWN) {
             s->has_inferred = true;
             s->inferred_kind = scrutinee.kind;
-            s->inferred_name =
-                scrutinee.sym ? scrutinee.sym->name : BLOW_NONE;
+            s->inferred_name = scrutinee.sym ? scrutinee.sym->name : BLOW_NONE;
         }
     } else if (n->kind == N_PAT_VARIANT) {
         NodeId vid = scrutinee.kind == TY_ENUM
-                         ? verify_find_variant(v, scrutinee.sym,
-                                               n->as.pat_variant.name)
+                         ? verify_find_variant(v, scrutinee.sym, n->as.pat_variant.name)
                          : BLOW_NONE;
         if (vid != BLOW_NONE) {
             AstNode *var = &v->ast->nodes[vid];
-            if (n->as.pat_variant.args.count !=
-                var->as.variant.payload.count) {
+            if (n->as.pat_variant.args.count != var->as.variant.payload.count) {
                 diag(v, "E0204", n->span,
                      "variant pattern has %u value(s), variant has %u",
                      n->as.pat_variant.args.count,
@@ -31,8 +28,7 @@ void bind_pattern(V *v, NodeId pattern, Ty scrutinee) {
             }
         }
         for (uint32_t i = 0; i < n->as.pat_variant.args.count; i++) {
-            NodeId sid =
-                v->ast->extra[n->as.pat_variant.args.start + i];
+            NodeId sid = v->ast->extra[n->as.pat_variant.args.start + i];
             Ty sub = ty_unknown();
             if (vid != BLOW_NONE) {
                 AstNode *var = &v->ast->nodes[vid];
@@ -52,9 +48,7 @@ NodeId verify_find_variant(V *v, Sym *en, StrId name) {
         return BLOW_NONE;
     }
     AstNode *n = &v->ast->nodes[en->node];
-    if (n->kind != N_ENUM) {
-        return BLOW_NONE;
-    }
+    if (n->kind != N_ENUM) return BLOW_NONE;
     for (uint32_t i = 0; i < n->as.enum_.variants.count; i++) {
         NodeId vid = v->ast->extra[n->as.enum_.variants.start + i];
         if (v->ast->nodes[vid].as.variant.name == name) {
@@ -76,47 +70,86 @@ static Sym *variant_owner(V *v, StrId name) {
     return NULL;
 }
 
-void check_match(V *v, AstNode *n) {
-    Ty t = infer_expr(v, n->as.match.scrutinee);
-    if (t.kind != TY_ENUM || !t.sym || t.sym->node == BLOW_NONE) {
+static void check_pattern(V *v, NodeId pat, Ty scr, bool top) {
+    if (pat == BLOW_NONE || pat >= v->ast->node_count) {
+        return;
+    }
+    AstNode *p = &v->ast->nodes[pat];
+    if (p->kind == N_PAT_WILD || p->kind == N_PAT_LITERAL) {
+        return;
+    }
+    if (p->kind != N_PAT_IDENT && p->kind != N_PAT_VARIANT) {
         return;
     }
 
-    AstNode *en = &v->ast->nodes[t.sym->node];
-
-    for (uint32_t ai = 0; ai < n->as.match.arms.count; ai++) {
-        NodeId aid = v->ast->extra[n->as.match.arms.start + ai];
-        NodeId pat = v->ast->nodes[aid].as.match_arm.pattern;
-        if (pat == BLOW_NONE || pat >= v->ast->node_count) {
-            continue;
-        }
-        AstNode *p = &v->ast->nodes[pat];
-        StrId pname;
-        if (p->kind == N_PAT_IDENT) {
-            pname = p->as.pat_ident.name;
+    StrId pname = p->kind == N_PAT_IDENT ? p->as.pat_ident.name
+                                         : p->as.pat_variant.name;
+    if (scr.kind != TY_ENUM || !scr.sym || scr.sym->node == BLOW_NONE) {
+        if (top) {
+            char tb[64];
+            ty_display(v, scr, tb, sizeof(tb));
+            if (scr.kind == TY_UNKNOWN) {
+                diag(v, "E0206", p->span,
+                     "match on an `any`/unknown-typed value only supports `_` "
+                     "or literal patterns");
+            } else {
+                diag(v, "E0206", p->span,
+                     "match on `%s` only supports `_` or literal patterns", tb);
+            }
         } else if (p->kind == N_PAT_VARIANT) {
-            pname = p->as.pat_variant.name;
-        } else {
-            continue;
+            char nb[64];
+            name_at(v->ast, pname, nb, sizeof(nb));
+            diag(v, "E0206", p->span,
+                 "variant pattern `%s` needs a statically known enum payload",
+                 nb);
         }
-        if (verify_find_variant(v, t.sym, pname) != BLOW_NONE) {
-            continue;
-        }
+        return;
+    }
+
+    NodeId vid = verify_find_variant(v, scr.sym, pname);
+    if (vid == BLOW_NONE) {
         Sym *own = variant_owner(v, pname);
-        if (own && own != t.sym) {
+        if (own && own != scr.sym) {
             char nb[64], ob[64], sb[64];
             name_at(v->ast, pname, nb, sizeof(nb));
             name_at(v->ast, own->name, ob, sizeof(ob));
-            name_at(v->ast, t.sym->name, sb, sizeof(sb));
+            name_at(v->ast, scr.sym->name, sb, sizeof(sb));
             diag(v, "E0206", p->span,
                  "pattern `%s` is a variant of enum `%s`, not `%s`", nb, ob,
                  sb);
         }
+        return;
     }
+
+    if (p->kind == N_PAT_VARIANT) {
+        AstNode *var = &v->ast->nodes[vid];
+        for (uint32_t i = 0; i < p->as.pat_variant.args.count; i++) {
+            NodeId sid = v->ast->extra[p->as.pat_variant.args.start + i];
+            Ty sub = ty_unknown();
+            if (i < var->as.variant.payload.count) {
+                TypeId tid = (TypeId)v->ast->extra[var->as.variant.payload.start + i];
+                sub = ty_from_type(v, tid);
+            }
+            check_pattern(v, sid, sub, false);
+        }
+    }
+}
+
+void check_match(V *v, AstNode *n) {
+    Ty t = infer_expr(v, n->as.match.scrutinee);
+    bool is_enum = t.kind == TY_ENUM && t.sym && t.sym->node != BLOW_NONE;
+
+    for (uint32_t ai = 0; ai < n->as.match.arms.count; ai++) {
+        NodeId aid = v->ast->extra[n->as.match.arms.start + ai];
+        NodeId pat = v->ast->nodes[aid].as.match_arm.pattern;
+        check_pattern(v, pat, t, true);
+    }
+    if (!is_enum) return;
+
+    AstNode *en = &v->ast->nodes[t.sym->node];
     bool exhaustive = false;
-    char missing[256];
+    char missing[256] = "";
     size_t mlen = 0;
-    missing[0] = '\0';
 
     for (uint32_t vi = 0; vi < en->as.enum_.variants.count; vi++) {
         NodeId vid = v->ast->extra[en->as.enum_.variants.start + vi];

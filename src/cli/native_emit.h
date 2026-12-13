@@ -16,6 +16,7 @@ typedef enum { NK_VOID, NK_BOOL, NK_INT, NK_FLOAT, NK_STR, NK_SLICE } NumKind;
 
 void nbuff_addf(NBuf *b, const char *fmt, ...);
 bool ntype_info(const Ast *ast, TypeId t, NumKind *kind, const char **ctype);
+bool ntype_u8_view(const Ast *ast, TypeId t);
 bool nname_of(const Ast *ast, StrId id, char *buf, size_t cap);
 void narg_expr(NBuf *b, NumKind kind, const char *ctype, uint32_t index);
 

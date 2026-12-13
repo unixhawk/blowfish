@@ -1,0 +1,6 @@
+u8 high: integer out of range in cast
+u8 low: integer out of range in cast
+i8 high: integer out of range in cast
+float high: integer out of range in cast
+inf: integer out of range in cast
+nan: integer out of range in cast

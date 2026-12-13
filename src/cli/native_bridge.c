@@ -18,9 +18,9 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
         snprintf(err, errlen, "extern `%s`: unsupported return type", nb);
         return false;
     }
-    if (rk == NK_SLICE) {
+    if (rk == NK_SLICE && !ntype_u8_view(ast, e->as.extern_.ret)) {
         snprintf(err, errlen,
-                 "extern `%s`: slice/ptr returns are not supported", nb);
+                 "extern `%s`: slice/ptr returns must be over u8", nb);
         return false;
     }
     nbuff_addf(b, "extern %s %s(", rc, nb);
@@ -67,6 +67,12 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
                       "        r->as.str.data = v;\n"
                       "        r->as.str.len = (uint32_t)strlen(v);\n"
                       "    } else { r->kind = BLOW_VAL_NIL; r->as.i = 0; }\n");
+    } else if (rk == NK_SLICE) {
+        /* The VM copies this while the call is live, so a static, heap or
+         * caller-owned buffer is safe and a `ptr u8` surfaces as a slice. */
+        nbuff_addf(b, "    r->kind = BLOW_VAL_SLICE;\n"
+                      "    r->as.slice.data = v.data; r->as.slice.len = v.len;\n"
+                      "    r->as.slice.perms = v.perms;\n");
     } else {
         nbuff_addf(b, "    r->kind = BLOW_VAL_NIL; r->as.i = 0;\n");
     }
@@ -79,9 +85,7 @@ static const char *find_line(const char *text, const char *needle) {
         const char *nl = strchr(p, '\n');
         const char *stop = nl ? nl : p + strlen(p);
         const char *hit = strstr(p, needle);
-        if (hit && hit < stop) {
-            return p;
-        }
+        if (hit && hit < stop) return p;
         p = nl ? nl + 1 : NULL;
     }
     return NULL;
@@ -94,9 +98,7 @@ bool cli_native_diag(const Ast *ast, NodeId program, DiagList *diags,
                strstr(output, "incompatible");
     bool miss = strstr(output, "undefined reference") ||
                 strstr(output, "undefined symbol");
-    if (!sig && !miss) {
-        return false;
-    }
+    if (!sig && !miss) return false;
     const char *code = sig ? "E0903" : "E0902";
     const char *needle = sig ? "conflicting" : "undefined";
     AstNode *prog = &ast->nodes[program];
@@ -118,10 +120,8 @@ bool cli_native_diag(const Ast *ast, NodeId program, DiagList *diags,
                  sig ? "native signature mismatch for `%s`"
                      : "unresolved native symbol `%s`", nb);
         const char *line = find_line(output, needle);
-        if (line) {
-            snprintf(d->help, sizeof(d->help), "%s", line);
-            d->has_help = true;
-        }
+        d->has_help = line != NULL;
+        if (line) snprintf(d->help, sizeof(d->help), "%s", line);
         return true;
     }
     if (first) {
@@ -141,6 +141,9 @@ bool cli_bridge_generate(const Ast *ast, NodeId program,
     nbuff_addf(&b,
                "#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n"
                "#include <string.h>\n"
+               "/* Slice results are copied by the VM during the call. */\n"
+               "#define BLOW_PERM_READ 1u\n#define BLOW_PERM_WRITE 2u\n"
+               "#define BLOW_PERM_DEVICE 4u\n"
                "typedef enum { BLOW_VAL_NIL = 0, BLOW_VAL_BOOL,\n"
                "    BLOW_VAL_INT, BLOW_VAL_FLOAT, BLOW_VAL_STRING,\n"
                "    BLOW_VAL_SLICE } BlowValueKind;\n"
@@ -174,18 +177,14 @@ bool cli_bridge_generate(const Ast *ast, NodeId program,
             return false;
         }
     }
-    nbuff_addf(&b, "uint32_t blow_native_abi(void) { return 1; }\n\n");
+    nbuff_addf(&b, "uint32_t blow_native_abi(void) { return 2; }\n\n");
     nbuff_addf(&b, "static BlowNativeEntry blow_entries[] = {\n");
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];
         AstNode *n = &ast->nodes[id];
-        if (n->kind != N_EXTERN) {
-            continue;
-        }
         char nb[128];
-        if (!nname_of(ast, n->as.extern_.name, nb, sizeof(nb))) {
-            continue;
-        }
+        if (n->kind != N_EXTERN) continue;
+        if (!nname_of(ast, n->as.extern_.name, nb, sizeof(nb))) continue;
         nbuff_addf(&b, "    {\"%s\", %u, blow_wrap_%s},\n", nb,
                    n->as.extern_.params.count, nb);
     }

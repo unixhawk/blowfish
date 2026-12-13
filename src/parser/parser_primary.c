@@ -3,7 +3,6 @@ NodeId parse_list(P *p) {
     BlowfishSpan span = p->cur.span;
     Vec v;
     memset(&v, 0, sizeof(v));
-
     expect(p, TK_LBRACKET, "E0102", "`[`");
     if (!at(p, TK_RBRACKET)) {
         for (;;) {

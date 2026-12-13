@@ -159,34 +159,42 @@ bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
     }
 }
 
-bool vm_op_unary(OpCode op, Value a, Value *out, const char **err) {
-    if (op == OP_NEG) {
-        if (a.kind == V_INT) {
-            if (a.as.i == INT64_MIN) {
-                *err = "integer overflow in negation";
-                return false;
-            }
-            *out = value_int(-a.as.i);
-            return true;
-        }
-        if (a.kind == V_FLOAT) {
-            *out = value_float(-a.as.f);
-            return true;
-        }
-        *err = "unary minus requires a number";
+typedef struct { int64_t lo, hi; } CastLim;
+
+static const CastLim CAST_LIM[] = {
+    {-128, 127}, {-32768, 32767}, {INT32_MIN, INT32_MAX},
+    {INT64_MIN, INT64_MAX}, {0, 255}, {0, 65535},
+    {0, 4294967295LL}, {0, INT64_MAX}, {0, INT64_MAX},
+};
+
+bool vm_op_cast(VM *vm, int kind, bool *thrown, const char **err) {
+    *thrown = false;
+    Value v = vm_pop(vm);
+    if (v.kind != V_INT && v.kind != V_FLOAT) {
+        *err = "cast requires a numeric value";
         return false;
     }
-    if (op == OP_NOT) {
-        if (a.kind == V_BOOL) {
-            *out = value_bool(!a.as.b);
-            return true;
-        }
-        *err = "`!` requires a bool";
+    if (kind == CAST_F32 || kind == CAST_F64) {
+        double d = v.kind == V_INT ? (double)v.as.i : v.as.f;
+        if (kind == CAST_F32) d = (double)(float)d;
+        vm_push(vm, value_float(d));
+        return true;
+    }
+    if (kind < CAST_I8 || kind > CAST_USIZE) {
+        *err = "unknown cast target";
         return false;
     }
-    if (op == OP_BNOT) {
-        return vm_op_bit_not(a, out, err);
+    const CastLim *lim = &CAST_LIM[kind - CAST_I8];
+    int64_t r = v.as.i;
+    bool over = v.kind == V_FLOAT &&
+                !(v.as.f >= -9223372036854775808.0 &&
+                  v.as.f < 9223372036854775808.0);
+    if (!over && v.kind == V_FLOAT) r = (int64_t)v.as.f;
+    if (over || r < lim->lo || r > lim->hi) {
+        static const char m[] = "integer out of range in cast";
+        *thrown = vm_throw(vm, value_str(m, sizeof(m) - 1), err);
+        return *thrown;
     }
-    *err = "unknown unary operator";
-    return false;
+    vm_push(vm, value_int(r));
+    return true;
 }

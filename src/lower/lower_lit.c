@@ -77,3 +77,37 @@ double lower_float_literal(const char *s, uint32_t n) {
     }
     return strtod(tmp, NULL);
 }
+
+static int cast_kind(L *l, TypeId id) {
+    if (id == BLOW_NONE || id >= l->ast->node_count) {
+        return -1;
+    }
+    AstNode *n = &l->ast->nodes[id];
+    if (n->kind != N_TYPE_BASE) {
+        return -1;
+    }
+    StrId s = n->as.type.name;
+    if (lower_name_is(l, s, "i8")) return CAST_I8;
+    if (lower_name_is(l, s, "i16")) return CAST_I16;
+    if (lower_name_is(l, s, "i32")) return CAST_I32;
+    if (lower_name_is(l, s, "i64")) return CAST_I64;
+    if (lower_name_is(l, s, "u8")) return CAST_U8;
+    if (lower_name_is(l, s, "u16")) return CAST_U16;
+    if (lower_name_is(l, s, "u32")) return CAST_U32;
+    if (lower_name_is(l, s, "u64")) return CAST_U64;
+    if (lower_name_is(l, s, "usize")) return CAST_USIZE;
+    if (lower_name_is(l, s, "f32")) return CAST_F32;
+    if (lower_name_is(l, s, "f64")) return CAST_F64;
+    return -1;
+}
+
+void lower_emit_cast(L *l, AstNode *n) {
+    int kind = cast_kind(l, n->as.cast.type);
+    compile_expr(l, n->as.cast.value);
+    if (kind < 0) {
+        diag_l(l, "E0203", n->span, "unsupported cast target");
+        return;
+    }
+    emit_op(l, OP_CAST);
+    chunk_emit(l->chunk, (uint8_t)kind);
+}

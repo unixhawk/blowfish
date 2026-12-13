@@ -196,13 +196,13 @@ runtime.
   this means the bytecode can sit directly in flash.
 - **Integrity**: hash at build time, optional signature, verification at load time.
 
-`.neb` header v14, implemented now (little-endian, no padding):
+`.neb` header v15, implemented now (little-endian, no padding):
 
 | Field | Bytes | Meaning |
 |---|---|---|
 | magic | 4 | `BLOW` |
-| version | 2 | `14` |
-| flags | 2 | `0` in v14 |
+| version | 2 | `15` |
+| flags | 2 | `0` in v15 |
 | hash | 4 | FNV-1a over the body |
 | main_chunk | 4 | the index of the start chunk |
 | global_count | 4 | the number of globals |
@@ -213,7 +213,7 @@ runtime.
 
 The body, in order: chunks (code, constant pool, arity, local_count),
 names, methods `(class, name, chunk, arity)`, fields `(class, name)`.
-Constants accepted in v14: `nil`, `bool`, `int`, `float`, `string`.
+Constants accepted in v15: `nil`, `bool`, `int`, `float`, `string`.
 
 `blow build file.x [file.neb]` produces the file; `blow run file.neb`
 loads it without the lexer/parser. The byte sequence is deterministic for the same
@@ -2272,12 +2272,15 @@ externDecl ::= "extern" "func" IDENT "(" [ params ] ")" [ ":" type ]
 | `f32`, `f64` | `float`, `double` |
 | `bool` | `bool` |
 | `string` | `const char *`, `size_t` |
-| `slice T` | `const T *`, `size_t` |
-| `ptr T` | `T *` |
+| `slice T` | `BlowSlice` (v0); `const T *`, `size_t` is the target |
+| `ptr T` | `BlowSlice` (v0); `T *` is the target |
 | `@repr(C) class` | pointer to the equivalent struct |
 | `void` | `void` |
 
-A `slice T` is passed as two arguments: pointer and length. A
+In the v0 ABI, `slice T` and `ptr T` arguments and results are exchanged as a
+`BlowSlice` (`data`, `len`, `perms`). The length is explicit for pointers too,
+so a returned `ptr u8` is surfaced as a byte slice. A returned slice is copied
+into VM memory during the call; the native pointer is never stored. A
 `@repr(C) class` is passed as a pointer to the C layout.
 
 ### 15.5 Pointer lifetime
@@ -2288,6 +2291,8 @@ A `slice T` is passed as two arguments: pointer and length. A
   can be kept as long as the grant is alive.
 - `slice` and `string` receive pointer + length; C is not allowed to write into
   them unless the type declares the intent (`mut` parameter).
+- A returned `slice`/`ptr` is valid only for the duration of the native call;
+  the VM copies the bytes before returning to the script.
 
 ### 15.6 Errors
 

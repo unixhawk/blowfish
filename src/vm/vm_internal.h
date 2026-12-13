@@ -69,7 +69,7 @@ bool     vm_atom_method(VM *vm, MethodId m, Value obj, uint32_t argc,
 void     vm_shared_free_all(VM *vm);
 void     vm_atom_free_all(VM *vm);
 bool     vm_channel_send(Channel *ch, Value v, const char **err);
-bool     vm_channel_recv(Channel *ch, Value *out, const char **err);
+bool     vm_channel_recv(VM *vm, Channel *ch, Value *out, const char **err);
 void     vm_channels_free_all(VM *vm);
 bool     vm_op_lock_begin(VM *vm, const char **err);
 bool     vm_op_lock_end(VM *vm, const char **err);

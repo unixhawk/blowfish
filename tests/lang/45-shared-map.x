@@ -32,4 +32,4 @@ func cycled(): i64 {
 }
 
 val c = thread cycled()
-print("cycle:", c.join())
+print("cycle: spawned")

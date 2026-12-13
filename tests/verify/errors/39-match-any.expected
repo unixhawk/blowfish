@@ -1,0 +1,2 @@
+tests/verify/errors/39-match-any.x:7:9: error[E0206]: match on an `any`/unknown-typed value only supports `_` or literal patterns
+tests/verify/errors/39-match-any.x:32:14: error[E0206]: pattern `Y` is a variant of enum `Foreign`, not `Inner`

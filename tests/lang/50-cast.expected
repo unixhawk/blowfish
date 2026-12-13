@@ -1,0 +1,8 @@
+int->float: 42 10.5
+f32: 3.5
+float->int: 3 -3
+round: 255 0
+u8: 250
+i8: -5
+bounds: 255 127 -128
+widen: 250

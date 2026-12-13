@@ -82,16 +82,24 @@ typedef struct {
             uint32_t    len;
         } str;
         struct {
-            uint8_t *data; /* borrow of granted memory */
+            uint8_t *data; /* argument: grant borrow; result: copy source */
             uint32_t len;
             uint32_t perms; /* BLOW_PERM_* */
         } slice;
     } as;
 } BlowfishValue;
 
-/* String and slice arguments are borrowed for the duration of the call. A host
- * may return a borrowed string pointer or its own storage; the VM copies it.
- * Slice results are not supported yet. */
+/* String arguments are borrowed for the duration of the call. A host may
+ * return a borrowed string pointer or its own storage; the VM copies it.
+ *
+ * A host may also return BLOW_VAL_SLICE. The bytes are copied into VM-owned
+ * storage before the call returns, so the pointer is only read during the
+ * call and must not be retained; the result is exposed as a read-only slice
+ * (perms must include BLOW_PERM_READ and is otherwise informational). Results
+ * longer than BLOW_MAX_RESULT_SLICE, or a null pointer with a non-zero length,
+ * fail the host call with a runtime error. */
+#define BLOW_MAX_RESULT_SLICE (16u * 1024u * 1024u)
+
 typedef BlowfishStatus (*BlowfishHostFn)(const BlowfishValue *args,
                                          uint32_t argc,
                                          BlowfishValue *result, void *user);

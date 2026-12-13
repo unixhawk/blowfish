@@ -156,6 +156,8 @@ int bytecode_instr_len(OpCode op) {
     case OP_NEW_ENUM:
     case OP_RANGE:
         return 13;
+    case OP_CAST:
+        return 2;
     default:
         return 1;
     }

@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 106 golden checks
+make test            # 202 checks: 160 golden + 42 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -57,7 +57,7 @@ locally.
 ## Invariants
 
 - **C11, zero dependencies**; clean build with `-Wall -Wextra -Werror`.
-- **No source file over 200 lines**; the current maximum is 199.
+- **No source file over 200 lines**.
 - **AST immutable after parsing**; nodes refer to each other via `NodeId`.
 - **Deterministic bytecode**: fixed order, little-endian, no padding.
 - **No hidden allocations in the VM**: all heap goes through `vm_alloc`.
@@ -117,9 +117,17 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 106 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 160 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
-  runner.
+  runner, native C, the MCU image and the embedding host.
+- Eight standalone negative scripts add 42 assertions: malformed `.neb`
+  fixtures, native cwd/quoted-path/nil/libc/slice cases, and MCU input/runtime
+  errors. `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
+  environment and a timeout; stderr and exit codes are preserved.
+- `as` casts, nested `match`, channel strings, thread failure reporting and
+  `u8` slice returns each have golden tests in this total.
+- Suite code lives in `tests/suites/*.sh`; `tests/run.sh` is only the driver
+  and the shared helpers.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
   clean at the last check.
 - The runner is tested separately: it accepts `.neb`, refuses `.x` source.
@@ -128,15 +136,17 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 1. **Classes have reference semantics**, not value semantics. SPEC requires
    copying on assignment; v0 uses shared maps.
-2. **Enums with a base are `V_ENUM`**, not raw integers; `as u8` and the C
-   layout are missing.
-3. **Partial concurrency, no native**; `spawn`/`await`/`yield` implement
-   preemptive tasks with per-task stacks, a deterministic instruction quantum
-   (`BLOW_QUANTUM`, default 1000) and FIFO round-robin. `yield()` gives up the
-   remaining timeslice. `thread
-   f(args)` runs on a POSIX thread with its own VM and Gills heap, but accepts
-   and returns primitives only and globals are isolated. `channel(cap)` carries
-   buffered primitive values with blocking `send`/`recv`; a blocked call parks
+2. **Enums with a base are `V_ENUM`**, not raw integers; `as` casts lower to
+   `OP_CAST`, but the C layout is still missing.
+3. **Partial concurrency and a narrow native ABI**; `spawn`/`await`/`yield`
+   implement preemptive tasks with per-task stacks, a deterministic instruction
+   quantum (`BLOW_QUANTUM`, default 1000) and FIFO round-robin. `yield()` gives
+   up the remaining timeslice. `thread f(args)` runs on a POSIX thread with its
+   own VM and Gills heap; it accepts primitives, strings, channels, `Shared`
+   and `atom` handles and returns primitives or strings, while globals remain
+   isolated. `channel(cap)` carries
+   buffered primitive and string values with blocking `send`/`recv`; a blocked
+   call parks
    the OS thread, so cooperative tasks on the same VM should not share a
    channel. `Shared(v)` is a mutex-protected cell with `get`/`set`/`add`; it
    deep-copies primitives, strings, lists and maps/classes into host memory so
@@ -150,7 +160,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    one lexical level are rejected. `Shared.lock(f)` runs `f(current)` under the
    mutex and stores a primitive result of the same kind; `yield`/`await` while
    holding a lock are rejected, and exceptions release locks during unwinding.
-   No `Shared` over classes or `ref`. `extern func` resolves to a
+   `Shared` deep-copies classes and containers but has no `ref`/pointer
+   members. `extern func` resolves to a
    `blow_register` host function by name at run time; an unlinked symbol is a
    runtime error. `native c { ... }` blocks are extracted verbatim to
    `<out>.native.c`; `blow build --link` generates a bridge from primitive,
@@ -159,8 +170,9 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    `blow-runner` load next to the `.neb`. The bridge includes the native source
    in one translation unit and links with `--no-undefined`, so conflicting
    signatures fail as `E0903` and missing symbols as `E0902`. Only primitive,
-   `string` and slice/pointer parameter types are bridged; slice results are
-   rejected. `blow_mcu.h` runs memory bytecode against an output sink; the
+   `string` and slice/pointer parameter types are bridged; `slice u8`/`ptr u8`
+   results are copied during the call (sidecar ABI v2), while wider element
+   views are rejected. `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,
    channels, `Shared`, atomics and native code. The target is Linux, not a real
@@ -177,7 +189,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    heaps, and channels live outside them so send/recv can cross threads.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v14** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v15** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or

@@ -79,8 +79,12 @@ typedef enum {
     OP_CALL_VALUE,
     OP_LOCK_BEGIN,
     OP_LOCK_END,
+    OP_CAST,
     OP_HALT
 } OpCode;
+
+typedef enum { CAST_I8, CAST_I16, CAST_I32, CAST_I64, CAST_U8, CAST_U16,
+               CAST_U32, CAST_U64, CAST_USIZE, CAST_F32, CAST_F64 } CastKind;
 
 typedef enum {
     M_PUSH,
@@ -130,7 +134,6 @@ typedef struct {
     int arity;
     int local_count;
 } Chunk;
-
 typedef struct {
     const char *s;
     uint32_t    len;
@@ -142,7 +145,6 @@ typedef struct {
     uint32_t chunk;
     int      arity;
 } MethodDesc;
-
 typedef struct {
     uint32_t class_name;
     uint32_t field_name;
@@ -189,7 +191,6 @@ uint32_t program_new_chunk(Program *p);
 Chunk   *program_chunk(Program *p, uint32_t index);
 
 int  bytecode_instr_len(OpCode op);
-
 void chunk_emit(Chunk *c, uint8_t byte);
 void chunk_emit_u32(Chunk *c, uint32_t value);
 void chunk_patch_u32(Chunk *c, uint32_t offset, uint32_t value);

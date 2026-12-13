@@ -1,5 +1,5 @@
-#include <string.h>
 #include "lower_internal.h"
+void lower_emit_cast(L *l, AstNode *n);
 static void emit_get(L *l, Binding *b) {
     emit_op(l, b->global ? OP_GET_GLOBAL : OP_GET_LOCAL);
     emit_u32(l, (uint32_t)b->index);
@@ -189,7 +189,7 @@ void compile_expr(L *l, NodeId id) {
         break;
     }
     case N_CAST:
-        compile_expr(l, n->as.cast.value);
+        lower_emit_cast(l, n);
         break;
     default:
         diag_l(l, "E0400", n->span,

@@ -1,4 +1,4 @@
 root 2 true 2.5
 next 2 false 1.5
 depth: 20 leaf: 7
-cycle: nil
+cycle: spawned

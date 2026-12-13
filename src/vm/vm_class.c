@@ -8,11 +8,6 @@ static Value name_value(Program *p, uint32_t id) {
     return value_str(s, len);
 }
 
-static bool is_marker(Value k) {
-    return k.kind == V_STR && k.as.str.len == 7 &&
-           memcmp(k.as.str.s, "__class", 7) == 0;
-}
-
 static bool instance_class(Value v, uint32_t *out) {
     if (v.kind != V_MAP) {
         return false;
@@ -20,18 +15,15 @@ static bool instance_class(Value v, uint32_t *out) {
     Map *m = v.as.map;
     for (uint32_t i = 0; i < m->count; i++) {
         MapEntry *e = &m->entries[i];
-        if (e->hidden && e->val.kind == V_INT && is_marker(e->key) &&
+        if (e->hidden && e->val.kind == V_INT &&
+            e->key.kind == V_STR && e->key.as.str.len == 7 &&
+            memcmp(e->key.as.str.s, "__class", 7) == 0 &&
             e->val.as.i >= 0 && e->val.as.i <= (int64_t)UINT32_MAX) {
             *out = (uint32_t)e->val.as.i;
             return true;
         }
     }
     return false;
-}
-
-static bool is_instance(Value v) {
-    uint32_t id;
-    return instance_class(v, &id);
 }
 
 /* Field lookup ignores hidden VM bookkeeping entries. */
@@ -50,44 +42,53 @@ bool vm_op_new(VM *vm, uint32_t class_id, uint32_t argc, const char **err) {
     Program *p = vm->prog;
     uint32_t start = vm->sp - 2 * argc;
     Map *m = (Map *)vm_alloc(vm, sizeof(Map));
-
+    uint32_t fc = 0, cap = 8, hcap = 8;
+    for (uint32_t k = 0; k < p->field_count; k++)
+        if (p->fields[k].class_name == class_id) fc++;
+    while (cap < fc + 1) cap *= 2;
+    while (hcap < 2 * fc + 2) hcap *= 2;
+    MapEntry *e = (MapEntry *)vm_alloc(vm, cap * sizeof(MapEntry));
+    /* Hash field names once; the argument pass is then O(F + A). */
+    struct Slot { uint32_t name, idx; } *tab = vm_alloc(vm, hcap * sizeof *tab);
     /* Hidden tag: the class id, used for dispatch. Declared fields with the
-     * same name are ignored by vm_map_set so the tag cannot be overwritten. */
-    vm_map_set(vm, m, value_str("__class", 7), value_int(class_id));
-    m->entries[0].hidden = true;
-
-    for (uint32_t i = 0; i < argc; i++) {
-        Value nid = vm->stack[start + 2 * i];
-        bool found = false;
-        if (nid.kind == V_INT) {
-            for (uint32_t k = 0; k < p->field_count; k++) {
-                if (p->fields[k].class_name == class_id &&
-                    p->fields[k].field_name == (uint32_t)nid.as.i) {
-                    found = true;
-                    break;
-                }
-            }
-        }
-        if (!found) {
-            *err = "constructor: unknown field";
-            return false;
-        }
-    }
+     * same name are skipped so the tag cannot be overwritten. */
+    e[0] = (MapEntry){ .key = value_str("__class", 7),
+                       .val = value_int(class_id), .hidden = true };
+    m->entries = e; m->cap = cap; m->count = 1;
 
     for (uint32_t k = 0; k < p->field_count; k++) {
         FieldDesc *f = &p->fields[k];
-        if (f->class_name != class_id) {
-            continue;
+        if (f->class_name != class_id) continue;
+        uint32_t h = (f->field_name * 2654435761u) & (hcap - 1);
+        while (tab[h].idx && tab[h].name != f->field_name)
+            h = (h + 1) & (hcap - 1);
+        if (tab[h].idx) continue;  /* duplicate declaration */
+        Value key = name_value(p, f->field_name);
+        tab[h] = (struct Slot){ f->field_name, 1 };  /* hidden tag */
+        if (key.as.str.len != 7 || memcmp(key.as.str.s, "__class", 7)) {
+            tab[h].idx = m->count + 1;
+            e[m->count].key = key;
+            e[m->count].val = value_nil();
+            e[m->count].hidden = false;
+            m->count++;
         }
-        Value val = value_nil();
-        for (uint32_t i = 0; i < argc; i++) {
-            Value nid = vm->stack[start + 2 * i];
-            if ((uint32_t)nid.as.i == f->field_name) {
-                val = vm->stack[start + 2 * i + 1];
-                break;
-            }
+    }
+
+    /* Reverse order keeps the first named argument when names repeat. */
+    for (uint32_t i = argc; i > 0; i--) {
+        Value nid = vm->stack[start + 2 * (i - 1)];
+        uint32_t h = 0;
+        if (nid.kind == V_INT) {
+            h = ((uint32_t)nid.as.i * 2654435761u) & (hcap - 1);
+            while (tab[h].idx && tab[h].name != (uint32_t)nid.as.i)
+                h = (h + 1) & (hcap - 1);
         }
-        vm_map_set(vm, m, name_value(p, f->field_name), val);
+        if (nid.kind != V_INT || !tab[h].idx) {
+            *err = "constructor: unknown field";
+            return false;
+        }
+        if (tab[h].idx > 1)
+            e[tab[h].idx - 1].val = vm->stack[start + 2 * (i - 1) + 1];
     }
 
     vm->sp = start;
@@ -105,7 +106,8 @@ bool vm_field_get(VM *vm, uint32_t name_id, const char **err) {
     if (!field_get(obj.as.map, name_value(vm->prog, name_id), &out)) {
         /* Dot access on a plain map is indexing: a missing key reads nil.
          * Class instances keep the stricter field error. */
-        if (is_instance(obj)) {
+        uint32_t cls;
+        if (instance_class(obj, &cls)) {
             *err = "no such field";
             return false;
         }
@@ -128,26 +130,25 @@ bool vm_field_set(VM *vm, uint32_t name_id, const char **err) {
     return true;
 }
 
+/* Perfect-hash method lookup; ids are MethodId values. */
 static int method_id_from_name(Program *p, uint32_t name_id) {
     uint32_t n = 0;
     const char *s = program_name(p, name_id, &n);
-    static const char *const names[] = {
-        "push",        "pop",     "len",      "has",
-        "delete",      "keys",    "values",   "clear",
-        "trim",        "upper",     "lower",    "contains",
-        "starts_with", "ends_with", "split",    "index_of",
-        "join",        "reverse",   "first",    "last",
-        "read",        "write",     "offset",    "as_slice",
-        "ptr",         "await",     "send",     "recv",
-        "get",         "set",       "add",      "load",
-        "store"};
-    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
-        size_t m = strlen(names[i]);
-        if (n == (uint32_t)m && memcmp(s, names[i], m) == 0) {
-            return (int)i;
-        }
-    }
-    return -1;
+    static const struct { const char *name; int8_t id; } tab[64] = {
+        [0]={"contains",11},[1]={"await",25},[2]={"send",26},[6]={"store",32},
+        [7]={"first",18},[11]={"keys",5},[12]={"starts_with",12},
+        [14]={"write",21},[16]={"join",16},[17]={"len",2},[18]={"last",19},
+        [23]={"upper",9},[25]={"trim",8},[27]={"index_of",15},[29]={"delete",4},
+        [30]={"get",28},[33]={"split",14},[35]={"values",6},[37]={"pop",1},
+        [38]={"lower",10},[39]={"add",30},[42]={"set",29},[43]={"offset",22},
+        [44]={"clear",7},[46]={"read",20},[48]={"ptr",24},[49]={"ends_with",13},
+        [50]={"load",31},[51]={"reverse",17},[52]={"recv",27},[56]={"has",3},
+        [57]={"as_slice",23},[58]={"push",0},
+    };
+    if (n < 3) return -1;
+    uint32_t h = (s[0] + s[1] + 4 * s[n - 1] + 18 * n + 31 * s[2]) & 63;
+    return tab[h].name && strlen(tab[h].name) == n &&
+           memcmp(tab[h].name, s, n) == 0 ? tab[h].id : -1;
 }
 
 static bool call_method(VM *vm, uint32_t class_id, uint32_t name_id,

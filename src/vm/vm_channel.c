@@ -1,5 +1,6 @@
 #include <pthread.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "vm_internal.h"
 
@@ -7,7 +8,19 @@
 
 static bool portable(Value v) {
     return v.kind == V_NIL || v.kind == V_BOOL || v.kind == V_INT ||
-           v.kind == V_FLOAT;
+           v.kind == V_FLOAT || v.kind == V_STR;
+}
+
+/* Channel strings live outside both VM heaps: the sender's value is copied
+ * into a malloc block owned by the channel, then recv copies it into the
+ * receiver's heap before releasing the channel copy. */
+static bool dup_str(const char *s, uint32_t len, char **out) {
+    char *p = (char *)malloc((size_t)len + 1);
+    if (!p) return false;
+    if (len) memcpy(p, s, len);
+    p[len] = '\0';
+    *out = p;
+    return true;
 }
 
 bool vm_op_channel(VM *vm, const char **err) {
@@ -64,9 +77,16 @@ bool vm_op_channel(VM *vm, const char **err) {
 
 bool vm_channel_send(Channel *ch, Value v, const char **err) {
     if (!portable(v)) {
-        /* Strings would need an owned copy in the receiver's heap. */
-        *err = "channel values must be primitive (strings are not copied yet)";
+        *err = "channel values must be primitive or string";
         return false;
+    }
+    if (v.kind == V_STR) {
+        char *copy = NULL;
+        if (!dup_str(v.as.str.s, v.as.str.len, &copy)) {
+            *err = "out of memory";
+            return false;
+        }
+        v = value_str(copy, v.as.str.len);
     }
     pthread_mutex_lock(&ch->lock);
     while (ch->count == ch->cap) {
@@ -80,23 +100,38 @@ bool vm_channel_send(Channel *ch, Value v, const char **err) {
     return true;
 }
 
-bool vm_channel_recv(Channel *ch, Value *out, const char **err) {
+bool vm_channel_recv(VM *vm, Channel *ch, Value *out, const char **err) {
     (void)err;
     pthread_mutex_lock(&ch->lock);
     while (ch->count == 0) {
         pthread_cond_wait(&ch->not_empty, &ch->lock);
     }
-    *out = ch->buf[ch->head];
+    Value v = ch->buf[ch->head];
+    ch->buf[ch->head] = value_nil();
     ch->head = (ch->head + 1) % ch->cap;
     ch->count--;
     pthread_cond_signal(&ch->not_full);
     pthread_mutex_unlock(&ch->lock);
+
+    if (v.kind == V_STR) {
+        char *p = (char *)vm_alloc(vm, (size_t)v.as.str.len + 1);
+        if (v.as.str.len) memcpy(p, v.as.str.s, v.as.str.len);
+        p[v.as.str.len] = '\0';
+        free((void *)v.as.str.s);
+        *out = value_str(p, v.as.str.len);
+    } else {
+        *out = v;
+    }
     return true;
 }
 
 void vm_channels_free_all(VM *vm) {
     for (uint32_t i = 0; i < vm->ccount; i++) {
         Channel *ch = vm->channels[i];
+        for (uint32_t j = 0; j < ch->count; j++) {
+            Value v = ch->buf[(ch->head + j) % ch->cap];
+            if (v.kind == V_STR) free((void *)v.as.str.s);
+        }
         pthread_mutex_destroy(&ch->lock);
         pthread_cond_destroy(&ch->not_empty);
         pthread_cond_destroy(&ch->not_full);

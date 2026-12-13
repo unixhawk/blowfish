@@ -72,7 +72,8 @@ the local machine.
 | 59 | portable MCU core profile (`blow_mcu.h`) |
 | 60 | freestanding static MCU image (no libc) |
 
-**Total: 106 green checks, clean build with `-Werror`.**
+**Total: 160 golden checks + 42 standalone negative-script assertions, clean
+build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -83,17 +84,25 @@ intrinsics, native ABI types, value semantics and a real MCU port.
 
 | Suite | Checks |
 |---|---|
-| lexer | 4 |
-| parser + parser errors | 9 |
-| verify + verify errors | 22 |
-| `tests/lang` programs | 37 |
+| lexer | 7 |
+| parser + parser errors | 20 |
+| verify + verify errors | 40 |
+| `tests/lang` programs | 55 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 5 |
-| MCU core profile | 2 |
+| native C extraction + link | 8 |
+| MCU core profile | 3 |
 | gills memory trace | 1 |
 | C embedding | 1 |
+| **Total** | **160** |
+
+The suite is split into `tests/suites/*.sh`, sourced by `tests/run.sh`. Eight
+standalone negative scripts run under the same driver with the same `BIN`,
+`RUNNER`, `MCU` and `ASAN` settings: malformed `.neb` fixtures (16 files,
+checked in both the VM and the runner), native cwd/quoted-path/nil/libc/slice
+cases, and the MCU oversized-input/runtime-error cases. They add 42 assertions
+and their failures, timeouts and stderr are kept.
 
 ## `src/` structure
 
@@ -115,13 +124,13 @@ intrinsics, native ABI types, value semantics and a real MCU port.
 | `src/mcu/` | portable core profile: memory bytecode + output sink |
 | `src/main.c` | dispatch |
 
-Rule: no file over 200 lines. The largest has 200.
+Rule: new or edited source files stay at or below 200 lines.
 
 Full review: [`REVIEW.md`](./REVIEW.md) — pipeline, invariants, conscious
 deviations from SPEC, risks and major remaining steps.
 
-The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
-`task`, `reactor`, `gc`) are reserved in the README.
+The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`)
+exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 
 ## What the parser parses now
 
@@ -134,7 +143,7 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - `match` with wildcard, literal, identifier patterns and variant with
   sub-patterns;
 - `if` / `else if` / `else`, `while`, `for … in`, `repeat … until`,
-  `wait until`;
+  `wait until` (parses; the verifier rejects it with `E0400`);
 - `try` / `catch`, `throw` (as an expression), `return`, `break`, `continue`;
 - `extern func` with parameters and return type; calls lower to host calls and
   resolve against `blow_register` at run time; `native c { }` blocks are
@@ -145,7 +154,6 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 
 ## What it does not parse yet
 
-- lambda `func(x) = …` in an expression;
 - `spawn` / `thread` as declarations (they work as unary operators).
 
 ## What `blow check` verifies
@@ -165,6 +173,11 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - fixed-width ranges (`i8`…`i64`, `u8`…`u64`, `usize`) checked at
   initialization, assignment, parameters and returns; violations throw a
   catchable `E0304`-style error;
+- `as` conversions between numeric types (`i8`…`i64`, `u8`…`u64`, `usize`,
+  `f32`, `f64`), lowered to `OP_CAST`: int↔int is range-checked, int→float
+  rounds for `f32`, and float→int truncates toward zero while rejecting
+  NaN, infinities and out-of-range values; unsupported casts are rejected by
+  the verifier with `E0203`;
 - C embedding API: `blow_vm_new`, `blow_run_source`, `blow_last_error`, each VM
   with its own Gills heap and optional byte limit; host functions registered by
   name with `blow_register`, exchanging nil/bool/int/float/string/slice
@@ -190,10 +203,11 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   scheduler is FIFO round-robin; `yield()` gives up the remaining timeslice;
   nested awaits work;
 - `thread f(args)` starts a POSIX thread with its own VM and Gills heap;
-  `join()` returns a primitive result; thread globals are isolated;
-- `channel(cap)` creates a buffered channel of primitives; `ch.send(v)` blocks
-  when full and `ch.recv()` blocks when empty; channels may be passed to
-  threads, are owned by the creating VM, and are freed after threads join;
+  `join()` returns a primitive or string result; thread globals are isolated;
+- `channel(cap)` creates a buffered channel of primitives and strings;
+  `ch.send(v)` blocks when full and `ch.recv()` blocks when empty; channels
+  may be passed to threads, are owned by the creating VM, and are freed after
+  threads join;
 - `Shared(v)` is a mutex-protected cell with `get`, `set` and `add`; it
   deep-copies primitives, strings, lists and maps/classes into host memory, so
   threads never share heap pointers; map keys must be strings and cycles are
@@ -235,7 +249,8 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - enums: variants without payload `State.Idle`, variants with payload
   `Event.Tick(1)`, explicit discriminants in the base form;
 - `match` on enums: wildcard patterns `_`, literals, variants with
-  sub-patterns (`Tick(n)`) and name binding;
+  nested sub-patterns (`Wrap(Num(n))`) and name binding; `match` on an
+  `any`/unknown-typed value accepts only `_` or literals;
 - mark-and-sweep GC: roots = globals + stack, run only at safe points
   between instructions, initial threshold 1024 allocations; `BLOW_GC_TRACE=1`
   shows the cycles on stderr;
@@ -298,11 +313,13 @@ print("total:", total)
 
 ## What does not run yet
 
-- nested patterns in `match` (`Variant(Other(x))`);
-- slice results from native calls;
+- channel `close` and `select`;
+- an aggregate Gills budget across threads (limits are per-VM today);
+- `wait until` (rejected by the verifier with `E0400`);
 - `Shared` of `ref`/pointer values;
 - a real MCU port (linker script, startup, UART, board hooks);
 - cryptographic signatures and embedded profiles for `.neb`.
+
 
 ## What is not verified yet
 
@@ -317,11 +334,12 @@ print("total:", total)
 
 1. Mutations through methods on container fields.
 2. Inlining on receivers with known type (`p.m()`).
-3. Gills: revocation inside a run, layout intrinsics, then per-thread heaps.
+3. Gills: revocation inside a run, layout intrinsics, and an aggregate
+   thread budget.
 
 v0 note: enums with a base are still represented as `V_ENUM`, not as raw
-integers; the `as u8` conversion and the C layout will come with the
-representation layer.
+integers. Numeric `as` conversions exist, but the C layout of base enums is
+still future work in the representation layer.
 
 ## How to run
 

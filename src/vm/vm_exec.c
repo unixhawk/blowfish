@@ -1,5 +1,6 @@
 #include "vm_internal.h"
 #include <stdio.h>
+bool vm_op_immediate(VM *, OpCode, Chunk *, uint32_t *, bool *, const char **);
 bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
     for (;;) {
         vm_maybe_gc(vm);
@@ -104,13 +105,11 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             }
             break;
         }
-        case OP_RANGE: {
-            uint32_t lo = vm_read_u32(c, &f->ip);
-            uint32_t hi = vm_read_u32(c, &f->ip);
-            uint32_t name = vm_read_u32(c, &f->ip);
+        case OP_RANGE:
+        case OP_CAST: {
             bool thrown = false;
             const char *err = NULL;
-            if (!vm_op_range(vm, c, lo, hi, name, &thrown, &err)) {
+            if (!vm_op_immediate(vm, op, c, &f->ip, &thrown, &err)) {
                 return vm_runtime_error(vm, err);
             }
             if (thrown) {

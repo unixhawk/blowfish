@@ -1,0 +1,5 @@
+slice: 4
+bytes: 10 20 30 40
+copied: 10 4
+ptr: 3 20 40
+empty: 0

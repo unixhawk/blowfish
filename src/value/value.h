@@ -101,6 +101,7 @@ struct Thread {
     Value    *args;
     bool      started;
     bool      joined;
+    bool      failed; /* vm_exec failed: join reports an error, not nil */
     Value     result;
 };
 

@@ -9,14 +9,19 @@ typedef struct {
     uint32_t  cap;
 } Pending;
 
-static void emit_get(L *l, Binding *b) {
-    emit_op(l, b->global ? OP_GET_GLOBAL : OP_GET_LOCAL);
-    emit_u32(l, (uint32_t)b->index);
-}
-
 static void emit_set(L *l, Binding *b) {
     emit_op(l, b->global ? OP_SET_GLOBAL : OP_SET_LOCAL);
     emit_u32(l, (uint32_t)b->index);
+}
+
+static void emit_get_at(L *l, bool global, int index) {
+    emit_op(l, global ? OP_GET_GLOBAL : OP_GET_LOCAL);
+    emit_u32(l, (uint32_t)index);
+}
+
+static void emit_set_at(L *l, bool global, int index) {
+    emit_op(l, global ? OP_SET_GLOBAL : OP_SET_LOCAL);
+    emit_u32(l, (uint32_t)index);
 }
 
 static void add_pending(L *l, Pending *p) {
@@ -50,7 +55,48 @@ static void bind_ident(L *l, StrId name) {
     emit_set(l, b);
 }
 
-static void test_pattern(L *l, NodeId pid, Binding *tmp, Pending *next) {
+static void test_pattern(L *l, NodeId pid, bool global, int index,
+                         Pending *next);
+
+static void test_arg(L *l, NodeId sid, uint32_t arg, bool global, int index,
+                     Pending *next) {
+    AstNode *sp = &l->ast->nodes[sid];
+    if (sp->kind == N_PAT_WILD) {
+        return;
+    }
+    if (sp->kind == N_PAT_VARIANT) {
+        int sub = l->locals++;
+        emit_get_at(l, global, index);
+        emit_op(l, OP_ENUM_ARG);
+        emit_u32(l, arg);
+        emit_set_at(l, false, sub);
+        test_pattern(l, sid, false, sub, next);
+        return;
+    }
+    emit_get_at(l, global, index);
+    emit_op(l, OP_ENUM_ARG);
+    emit_u32(l, arg);
+    if (sp->kind == N_PAT_IDENT) {
+        StrId name = sp->as.pat_ident.name;
+        if (lower_variant_exists(l, name)) {
+            emit_op(l, OP_ENUM_IS);
+            emit_u32(l, lower_name_id(l, name));
+            expect_false(l, next);
+        } else {
+            bind_ident(l, name);
+        }
+    } else if (sp->kind == N_PAT_LITERAL) {
+        compile_expr(l, sp->as.pat_literal.literal);
+        emit_op(l, OP_EQ);
+        expect_false(l, next);
+    } else {
+        diag_l(l, "E0400", sp->span,
+               "pattern not supported by bytecode v0");
+    }
+}
+
+static void test_pattern(L *l, NodeId pid, bool global, int index,
+                         Pending *next) {
     AstNode *p = &l->ast->nodes[pid];
     switch (p->kind) {
     case N_PAT_WILD:
@@ -58,46 +104,30 @@ static void test_pattern(L *l, NodeId pid, Binding *tmp, Pending *next) {
     case N_PAT_IDENT: {
         StrId name = p->as.pat_ident.name;
         if (lower_variant_exists(l, name)) {
-            emit_get(l, tmp);
+            emit_get_at(l, global, index);
             emit_op(l, OP_ENUM_IS);
             emit_u32(l, lower_name_id(l, name));
             expect_false(l, next);
         } else {
-            emit_get(l, tmp);
+            emit_get_at(l, global, index);
             bind_ident(l, name);
         }
         break;
     }
     case N_PAT_LITERAL:
         compile_expr(l, p->as.pat_literal.literal);
-        emit_get(l, tmp);
+        emit_get_at(l, global, index);
         emit_op(l, OP_EQ);
         expect_false(l, next);
         break;
     case N_PAT_VARIANT: {
-        emit_get(l, tmp);
+        emit_get_at(l, global, index);
         emit_op(l, OP_ENUM_IS);
         emit_u32(l, lower_name_id(l, p->as.pat_variant.name));
         expect_false(l, next);
         for (uint32_t i = 0; i < p->as.pat_variant.args.count; i++) {
             NodeId sid = l->ast->extra[p->as.pat_variant.args.start + i];
-            AstNode *sp = &l->ast->nodes[sid];
-            if (sp->kind == N_PAT_WILD) {
-                continue;
-            }
-            emit_get(l, tmp);
-            emit_op(l, OP_ENUM_ARG);
-            emit_u32(l, i);
-            if (sp->kind == N_PAT_IDENT) {
-                bind_ident(l, sp->as.pat_ident.name);
-            } else if (sp->kind == N_PAT_LITERAL) {
-                compile_expr(l, sp->as.pat_literal.literal);
-                emit_op(l, OP_EQ);
-                expect_false(l, next);
-            } else {
-                diag_l(l, "E0400", sp->span,
-                       "nested pattern not supported by bytecode v0");
-            }
+            test_arg(l, sid, i, global, index, next);
         }
         break;
     }
@@ -128,7 +158,8 @@ void compile_match(L *l, AstNode *n) {
 
         Pending next;
         memset(&next, 0, sizeof(next));
-        test_pattern(l, arm->as.match_arm.pattern, tmp, &next);
+        test_pattern(l, arm->as.match_arm.pattern, tmp->global, tmp->index,
+                     &next);
         compile_block(l, arm->as.match_arm.body);
 
         emit_op(l, OP_JUMP);

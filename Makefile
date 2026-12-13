@@ -54,6 +54,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_out.c \
         src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
+        src/vm/vm_thread_util.c \
         src/vm/vm_channel.c src/vm/vm_shared.c \
         src/vm/vm_sharedval.c src/vm/vm_sharedval_to.c \
         src/vm/vm_atom.c src/vm/vm_closure.c src/vm/vm_lock.c \
@@ -99,6 +100,7 @@ RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_out.c \
         src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
+        src/vm/vm_thread_util.c \
         src/vm/vm_channel.c src/vm/vm_shared.c \
         src/vm/vm_sharedval.c src/vm/vm_sharedval_to.c \
         src/vm/vm_atom.c src/vm/vm_closure.c src/vm/vm_lock.c \
@@ -127,17 +129,28 @@ $(MCU_BIN): $(MCU_SRCS) src/mcu/start.S include/blow_mcu.h \
 	    -o $(MCU_BIN) $(MCU_SRCS) src/mcu/start.S -lgcc
 
 test: $(BIN) $(RUNNER) $(EMBED_BIN) $(MCU_BIN)
-	sh tests/run.sh
+	BIN=./$(BIN) RUNNER=./$(RUNNER) EMBED=./$(EMBED_BIN) \
+	    MCU=./$(MCU_BIN) sh tests/run.sh
 
-test-asan: $(MCU_BIN)
+# All four test binaries: sanitizer builds of blow, runner and embed, plus the
+# normal freestanding MCU image (it has no libc, so it cannot link the
+# sanitizers).
+$(BIN)-asan: $(SRCS) $(HDRS) Makefile
 	$(CC) $(CFLAGS) -fsanitize=address,undefined \
-	    -fno-omit-frame-pointer $(CPPFLAGS) -o $(BIN)-asan $(SRCS) -ldl -lm
+	    -fno-omit-frame-pointer $(CPPFLAGS) -o $@ $(SRCS) -ldl -lm
+
+$(RUNNER)-asan: $(RUNNER_SRCS) $(HDRS) Makefile
 	$(CC) $(CFLAGS) -fsanitize=address,undefined \
 	    -fno-omit-frame-pointer -DBLOW_PROFILE_RUNNER $(CPPFLAGS) \
-	    -o $(RUNNER)-asan $(RUNNER_SRCS) -ldl -lm
+	    -o $@ $(RUNNER_SRCS) -ldl -lm
+
+$(EMBED_BIN)-asan: $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c \
+	    $(HDRS) Makefile
 	$(CC) $(CFLAGS) -fsanitize=address,undefined \
-	    -fno-omit-frame-pointer $(CPPFLAGS) -o $(EMBED_BIN)-asan \
+	    -fno-omit-frame-pointer $(CPPFLAGS) -o $@ \
 	    $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c -ldl -lm
+
+test-asan: $(BIN)-asan $(RUNNER)-asan $(EMBED_BIN)-asan $(MCU_BIN)
 	ASAN=1 BIN=./$(BIN)-asan RUNNER=./$(RUNNER)-asan \
 	    EMBED=./$(EMBED_BIN)-asan MCU=./$(MCU_BIN) sh tests/run.sh
 

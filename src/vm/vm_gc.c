@@ -5,17 +5,11 @@
 
 /* Marks a tracked allocation; returns true only the first time. */
 static bool mark_ptr(VM *vm, const void *p) {
-    if (!p) {
-        return false;
-    }
+    if (!p) return false;
     Gills *g = &vm->gills;
     for (uint32_t i = 0; i < g->count; i++) {
-        if (g->blocks[i].ptr != p) {
-            continue;
-        }
-        if (g->blocks[i].marked) {
-            return false;
-        }
+        if (g->blocks[i].ptr != p) continue;
+        if (g->blocks[i].marked) return false;
         g->blocks[i].marked = true;
         return true;
     }
@@ -24,8 +18,16 @@ static bool mark_ptr(VM *vm, const void *p) {
 
 static void mark_frames(VM *vm, Frame *frames, uint32_t fp);
 
+static void mark_grant_base(VM *vm, uint32_t id, uint32_t gen) {
+    Gills *g = &vm->gills;
+    if (id < g->gcount && g->grants[id].alive && g->grants[id].gen == gen)
+        mark_ptr(vm, g->grants[id].base);
+}
+
 static void mark_value(VM *vm, Value v) {
     switch (v.kind) {
+    case V_PTR: mark_grant_base(vm, v.as.ptr.grant, v.as.ptr.gen); break;
+    case V_SLICE: mark_grant_base(vm, v.as.slice.grant, v.as.slice.gen); break;
     case V_STR:
         mark_ptr(vm, v.as.str.s);
         break;

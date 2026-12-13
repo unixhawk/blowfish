@@ -2,6 +2,8 @@
 
 #include "vm_internal.h"
 
+bool vm_op_cast(VM *vm, int kind, bool *thrown, const char **err);
+
 bool vm_add_stack(VM *vm, const char **err) {
     Value b = vm_pop(vm);
     Value a = vm_pop(vm);
@@ -41,6 +43,50 @@ bool vm_unary_stack(VM *vm, OpCode op, const char **err) {
     }
     vm_push(vm, r);
     return true;
+}
+
+bool vm_op_unary(OpCode op, Value a, Value *out, const char **err) {
+    if (op == OP_NEG) {
+        if (a.kind == V_INT) {
+            if (a.as.i == INT64_MIN) {
+                *err = "integer overflow in negation";
+                return false;
+            }
+            *out = value_int(-a.as.i);
+            return true;
+        }
+        if (a.kind == V_FLOAT) {
+            *out = value_float(-a.as.f);
+            return true;
+        }
+        *err = "unary minus requires a number";
+        return false;
+    }
+    if (op == OP_NOT) {
+        if (a.kind == V_BOOL) {
+            *out = value_bool(!a.as.b);
+            return true;
+        }
+        *err = "`!` requires a bool";
+        return false;
+    }
+    if (op == OP_BNOT) {
+        return vm_op_bit_not(a, out, err);
+    }
+    *err = "unknown unary operator";
+    return false;
+}
+
+bool vm_op_immediate(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
+                     bool *thrown, const char **err) {
+    if (op == OP_CAST) {
+        int kind = (int)c->code[(*ip)++];
+        return vm_op_cast(vm, kind, thrown, err);
+    }
+    uint32_t lo = vm_read_u32(c, ip);
+    uint32_t hi = vm_read_u32(c, ip);
+    uint32_t name = vm_read_u32(c, ip);
+    return vm_op_range(vm, c, lo, hi, name, thrown, err);
 }
 
 bool vm_binary_pop(VM *vm, OpCode op, const char **err) {

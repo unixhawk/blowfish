@@ -1,8 +1,9 @@
 # Blowfish — Benchmarks and measurement methodology
 
-Status: methodology specified. The compiler/runtime exist, but no benchmark
-harness or committed results exist yet; the numbers below are targets, not
-measurements.
+Status: methodology specified and a first harness exists under `bench/`
+(`control_loop`, `map_build`, `string_build`, `gc_churn`, `enum_dispatch`).
+No committed results exist yet and nothing here has been measured on the
+target. The numbers below are targets, not measurements.
 
 Purpose of the document: to define **what "efficient" means** for Blowfish
 before we write the first optimization. Without this, any discussion about
@@ -49,8 +50,10 @@ same bytecode. If it is not, we have a source of nondeterminism and it is a bug.
 
 ## 3. Workloads
 
-Ten planned small programs, each isolated on a single axis. Each is intended to
-have a hand-written C equivalent, compiled with `-O2`, as a reference.
+Ten planned small programs, each isolated on a single axis. Five are implemented
+in `bench/` today (`control_loop`, `enum_dispatch`, `map_build`,
+`string_build`, `gc_churn`); the rest are planned. Each is intended to have a
+hand-written C equivalent, compiled with `-O2`, as a reference.
 
 | # | Name | What it does | What it tests | Primary metric |
 |---|---|---|---|---|
@@ -72,10 +75,10 @@ access to hardware is slow, the whole "embedded" argument falls apart.
 
 - Large programs (over 2 000 lines) — no large benchmark exists yet.
 - Thread scaling — `thread` exists, but there is no reproducible scaling
-  harness yet.
+  harness yet; `bench/run.sh` does not measure threads.
 - Module loading — cubes/modules do not exist in v0.1.
 
-They are added when the harness exists, not before.
+They are added as the harness grows, not before.
 
 ### 3.2 How parallelism is measured
 
@@ -113,8 +116,9 @@ On Cortex-M, cycles are measured with `DWT->CYCCNT`. On Linux, with a monotonic
 2. Five runs per workload; report the **median** and the **maximum**.
 3. Every run starts with the arena reset and a fresh VM.
 4. Record: commit, target, flags, bytecode version.
-5. Results go into `bench/results/<date>-<target>.csv`, they are not edited
-   manually in the document.
+5. Results go into `bench/results/<date>-<target>.csv` on the test host; the
+   directory is gitignored and the results are not edited manually in this
+   document.
 
 CSV format:
 

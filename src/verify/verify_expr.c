@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "token.h"
 #include "verify_internal.h"
 
@@ -138,10 +139,31 @@ void check_expr(V *v, NodeId id) {
         }
         break;
     }
-    case N_CAST:
+    case N_CAST: {
         check_expr(v, n->as.cast.value);
         check_type(v, n->as.cast.type);
+        Ty from = infer_expr(v, n->as.cast.value);
+        AstNode *t = n->as.cast.type == BLOW_NONE ? NULL
+                         : &v->ast->nodes[n->as.cast.type];
+        StrId tn = t && t->kind == N_TYPE_BASE ? t->as.type.name : BLOW_NONE;
+        bool numeric = tn != BLOW_NONE &&
+                       (is_int_name(v->ast, tn) ||
+                        str_is_c(v->ast, tn, "f32") ||
+                        str_is_c(v->ast, tn, "f64"));
+        bool bad_from = from.kind != TY_UNKNOWN && from.kind != TY_INT &&
+                        from.kind != TY_FLOAT;
+        if (!numeric || bad_from) {
+            char fb[64], tb[64];
+            ty_display(v, from, fb, sizeof(fb));
+            if (tn != BLOW_NONE) {
+                name_at(v->ast, tn, tb, sizeof(tb));
+            } else {
+                snprintf(tb, sizeof(tb), "non-numeric type");
+            }
+            diag(v, "E0203", n->span, "cannot cast `%s` to `%s`", fb, tb);
+        }
         break;
+    }
     case N_RANGE:
         check_expr(v, n->as.range.lo);
         check_expr(v, n->as.range.hi);

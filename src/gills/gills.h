@@ -24,6 +24,7 @@ typedef struct {
     uint32_t    perms;
     uint32_t    gen;
     bool        alive;
+    bool        reserved; /* VM-owned (e.g. native slice results) */
 } GillsGrant;
 
 typedef struct {

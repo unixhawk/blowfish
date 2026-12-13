@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "cli.h"
 #include "cli_common.h"
@@ -6,8 +7,14 @@
 #include "neb.h"
 #include "vm.h"
 
+static bool has_neb_ext(const char *path) {
+    size_t n = strlen(path);
+    return n > 4 && strcmp(path + n - 4, ".neb") == 0;
+}
+
 int cli_run(const char *path) {
-    if (neb_is_file(path)) {
+    /* A corrupt .neb must reach the loader, not the source compiler. */
+    if (has_neb_ext(path) || neb_is_file(path)) {
         return cli_run_neb(path);
     }
 

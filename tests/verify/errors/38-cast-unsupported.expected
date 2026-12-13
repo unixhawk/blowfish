@@ -1,0 +1,3 @@
+tests/verify/errors/38-cast-unsupported.x:1:14: error[E0203]: cannot cast `string` to `i64`
+tests/verify/errors/38-cast-unsupported.x:2:16: error[E0203]: cannot cast `list` to `i64`
+tests/verify/errors/38-cast-unsupported.x:3:11: error[E0203]: cannot cast `int` to `string`

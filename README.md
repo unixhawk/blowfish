@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **106 automated checks** · `.neb` v14<br>
+> **Status:** v0.1 MVP · **202 checks** (160 golden + 42 scripts) · `.neb` v15<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -75,8 +75,8 @@ step in that direction; it is not yet a board port.
    programs produce the same output and the same `.neb` bytes.
 3. **No hidden magic.** Explicit conversions, explicit memory access, explicit
    sharing between threads.
-4. **Small, reviewable units.** Every source file is at most 200 lines, every
-   component has one job, and every delivered slice has a golden test.
+4. **Small, reviewable units.** Source files stay at or below 200 lines;
+   every component has one job, and every delivered slice has a golden test.
 5. **Honest documentation.** Unimplemented features are listed as
    unimplemented, not implied.
 
@@ -98,10 +98,10 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **106** |
+| Automated checks | **160** golden + **42** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
-| Bytecode | `.neb` **v14**, deterministic, FNV-1a checksum |
+| Bytecode | `.neb` **v15**, deterministic, FNV-1a checksum |
 | Host platform | Linux/POSIX (pthreads, `dlopen` for native sidecars) |
 | Core profile | freestanding static x86-64, no libc, no pthread |
 | Largest source file | **200 lines** |
@@ -114,10 +114,10 @@ atomics, closures, host functions, `extern func`, `native c` extraction and
 linking, the C embedding API, the freestanding core profile.
 
 **Not implemented yet:** value semantics for classes, layout intrinsics
-(`size_of`, `align_of`, `offset_of`), real `as` conversions, slice/pointer
-returns from native calls, `Shared` of `ref`/pointer values, channel `close`,
-nested `match` patterns, `wait until` execution, a real MCU board port, cubes,
-`.neb` signing, and embedding execution limits/JSON errors.
+(`size_of`, `align_of`, `offset_of`), channel `close`/`select`, `Shared` of
+`ref`/pointer values, native returns other than `u8` views, `wait until`
+execution (the verifier rejects it), a real MCU board port, cubes, `.neb`
+signing, and embedding execution limits/JSON errors.
 
 ---
 
@@ -159,13 +159,13 @@ limits · **❌** not implemented.
 | Named-field constructors | ✅ | `Point(x: 1, y: 2)` |
 | Interfaces and `from` | ✅ | nominal declaration, structural checking |
 | Payload enums | ✅ | integer-backed enums too |
-| Exhaustive `match` | ✅ | nested patterns are not implemented |
+| Exhaustive `match` | ✅ | nested sub-patterns supported |
 | `try` / `catch` / `throw` | ✅ | unwinds across frames |
-| `while`, `for … in`, `repeat … until` | ✅ | `wait until` parses but is not executed |
+| `while`, `for … in`, `repeat … until` | ✅ | `wait until` parses; the verifier rejects it |
 | Strings, lists, maps | ✅ | insertion-ordered maps |
 | String and list methods | ✅ | `trim`, `split`, `join`, `contains`, … |
 | Closures and function values | ✅ | by-value captures, one lexical level |
-| `as` conversions | 🟡 | parsed; conversion is not applied yet |
+| `as` conversions | ✅ | checked numeric casts, `OP_CAST` |
 | Layout intrinsics | ❌ | `size_of`/`align_of`/`offset_of` not lowered |
 
 ### Memory and runtime
@@ -179,7 +179,7 @@ limits · **❌** not implemented.
 | Slices | ✅ | byte views over a grant |
 | `raw { }` access gate | ✅ | `read`/`write`/`ptr` outside `raw` → `E0210` |
 | Per-thread Gills heaps | ✅ | `thread` gets its own VM+heap |
-| `Shared` of classes/containers | 🟡 | deep copies, string keys, depth 32 |
+| `Shared` of classes/containers | 🟡 | deep copies; no `ref`/pointer members |
 
 ### Concurrency
 
@@ -189,8 +189,8 @@ limits · **❌** not implemented.
 | `yield()` | ✅ | gives up the remaining timeslice |
 | Preemption | ✅ | deterministic instruction quantum, FIFO |
 | `thread` / `join` | ✅ | POSIX, isolated VM/Gills |
-| Channels | 🟡 | buffered primitives, blocking, no `close` |
-| `Shared` | 🟡 | mutex + deep copies, `lock(f)` |
+| Channels | 🟡 | primitives and strings, blocking; no `close`/`select` |
+| `Shared` | 🟡 | mutex + deep copies, `lock(f)`; no `ref` values |
 | `atom` | 🟡 | bool/int/float `load`/`store`, explicit orderings |
 | Channels/Shared across threads | ✅ | handles are shareable; values are copied |
 
@@ -203,7 +203,7 @@ limits · **❌** not implemented.
 | `--link` bridge | ✅ | compiles `<out>.native.so`, loaded by run/runner |
 | Signature checks | 🟡 | compiler-based, mapped to `E0902`/`E0903` |
 | Primitive/string/slice parameters | ✅ | slice/pointer parameters are byte views |
-| Slice/pointer returns | ❌ | rejected by the bridge |
+| Slice/pointer returns | ✅ | `slice u8`/`ptr u8`, copied, ABI v2 |
 | Arbitrary C containers/types | ❌ | not part of the ABI |
 
 ### Toolchain and quality
@@ -218,7 +218,7 @@ limits · **❌** not implemented.
 | `blow` and `blow-runner` | ✅ | runner refuses `.x` |
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
-| Test suite + sanitizers | ✅ | 106 checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 160 golden + 42 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -238,7 +238,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the embed/MCU test binaries and runs 106 checks
+make test               # builds the test binaries, runs 202 checks (160 golden + 42 scripts)
 make test-asan          # the same suite with ASan + UBSan
 ```
 
@@ -559,9 +559,10 @@ print(counter.get())    // 2000
 ```
 
 - Each `thread` gets an isolated VM and Gills heap.
-- Arguments may be primitives, channels, `Shared` and `atom` handles.
-- `join()` returns a primitive result; globals are isolated.
-- Channels carry primitives with blocking `send`/`recv`.
+- Arguments may be primitives, strings, channels, `Shared` and `atom`
+  handles.
+- `join()` returns a primitive or string result; globals are isolated.
+- Channels carry primitives and strings with blocking `send`/`recv`.
 - `Shared` deep-copies primitives, strings, lists and maps/classes, so no heap
   pointer crosses a thread boundary. `s.lock(f)` holds the mutex while
   `f(current)` runs; the callback result is stored, or the mutated argument
@@ -638,7 +639,9 @@ native source in the same translation unit, and builds the shared object with
 | `slice T` / `ptr T` | `BlowSlice` (`data`, `len`, `perms`) |
 
 Strings and slices are borrowed for the duration of the call. Returned strings
-are copied into the VM heap. Slice/pointer results are not supported yet.
+are copied into the VM heap. `slice u8` and `ptr u8` results are copied into
+VM-owned storage during the call; wider element types are rejected. The
+sidecar ABI version is 2, so older sidecars are rebuilt.
 
 ---
 
@@ -674,7 +677,7 @@ allocator. Gills tracks the script heap, not the interpreter itself.
 magic "BLOW" · version u16 · flags u16 · hash u32 · body
 ```
 
-- Version: **14**.
+- Version: **15**.
 - Hash: FNV-1a over the body.
 - The same source and compiler produce the same bytes.
 - `blow-runner` loads and executes without a lexer or parser.
@@ -755,7 +758,9 @@ file loader. It is designed for hosts that own the bytecode buffer.
 
 - Globals do not persist between `blow_run_source` calls.
 - Only primitives, strings and slices cross the host boundary.
-- Slice/pointer results are rejected.
+- Slice results are copied into VM-owned storage; a null pointer with a
+  non-zero length, a length over 16 MiB, or a non-readable permission set
+  fails the host call.
 - Host function arity is checked; the VM accepts up to 16 arguments per call.
 - The API is v0; structures may change between releases.
 
@@ -805,31 +810,39 @@ The suite is split by concern:
 
 | Suite | Checks |
 |---|---|
-| lexer | 4 |
-| parser + parser errors | 9 |
-| verifier + verifier errors | 22 |
-| `tests/lang` programs | 37 |
+| lexer | 7 |
+| parser + parser errors | 20 |
+| verifier + verifier errors | 40 |
+| `tests/lang` programs | 55 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 5 |
-| MCU core profile | 2 |
+| native C extraction + link | 8 |
+| MCU core profile | 3 |
 | Gills memory trace | 1 |
 | C embedding | 1 |
-| **Total** | **106** |
+| **Total golden** | **160** |
+
+Eight standalone negative scripts run as part of the same target and add 42
+assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
+native cwd/quoted-path/nil/libc/slice cases, and MCU oversized-input/runtime-error
+cases. They receive the same `BIN`, `RUNNER`, `MCU` and `ASAN` settings, keep
+their stderr and exit status, and count a failure on timeout or a non-zero
+exit. The harness prints the golden and script totals separately.
 
 Quality gates for every change:
 
 - clean build with `-Wall -Wextra -Werror`;
-- no source file over 200 lines;
+- new or edited source files stay at or below 200 lines;
 - English comments and diagnostics;
 - ASan + UBSan + LeakSanitizer clean;
 - deterministic `.neb` (source and built bytecode produce the same output);
 - new behavior has a test, or the README says it is not there.
 
 The suite also verifies that native extraction/linking succeeds and fails for
-the right reasons, the runner rejects source files, and the freestanding MCU
-image rejects excluded opcodes cleanly.
+the right reasons, the runner rejects source files, the freestanding MCU image
+rejects excluded opcodes cleanly, and the negative scripts fail for the
+documented reason instead of being accepted or timing out.
 
 ---
 
@@ -838,9 +851,10 @@ image rejects excluded opcodes cleanly.
 The project is intentionally small and strict. A change is ready when:
 
 - it builds with `-Wall -Wextra -Werror`;
-- every source file stays at or below 200 lines;
+- new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (106 checks) and `make test-asan` is clean;
+- `make test` passes (202 checks: 160 golden + 42 scripts) and
+  `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
 
@@ -867,6 +881,7 @@ src/embed/        public C API, grants, host functions
 src/cli/          lex, parse, check, run, build, native linking
 src/mcu/          freestanding runtime, allocator, formatter, startup
 tests/            lexer, parser, verify, lang, opt, inline, neb, native, mcu
+tests/suites/     the harness split by suite, sourced by tests/run.sh
 examples/         small runnable programs
 scripts/          host-sync and repository helpers
 ```
@@ -881,10 +896,8 @@ These are current limits, not hidden surprises.
 
 - Classes have reference semantics, not value semantics.
 - No inheritance.
-- `as` conversions are parsed but not applied.
 - `size_of`, `align_of` and `offset_of` are declared but not lowered.
-- Nested `match` patterns are not executed.
-- `wait until` parses but is not executed.
+- `wait until` parses but the verifier rejects it as unsupported.
 - No generics or traits.
 - No preprocessor, macros or `goto`.
 
@@ -895,7 +908,8 @@ These are current limits, not hidden surprises.
 - Host globals do not persist between `blow_run_source` calls.
 - `Shared` performs deep copies; it is not a zero-copy shared-memory model.
 - `Shared` map keys must be strings; cycles are rejected at depth 32.
-- Channels are buffered primitives with no `close`, `select` or timeout.
+- Channels are buffered primitives and strings with no `close`, `select` or
+  timeout.
 - `yield`/`await` inside a lock callback are rejected.
 - The GC is stop-the-world; the core profile keeps it over a static arena.
 - Closures cannot cross thread boundaries.
@@ -903,8 +917,10 @@ These are current limits, not hidden surprises.
 ### Native boundary
 
 - Inline C is not executed directly; it is extracted and linked as a sidecar.
-- Only primitive, string and slice/pointer parameters are bridged.
-- Slice/pointer results are rejected.
+- Only primitive, string and slice/pointer parameters are bridged, plus
+  `slice u8`/`ptr u8` returns (sidecar ABI v2).
+- Slice/pointer returns are limited to `slice u8` and `ptr u8`; wider element
+  views are rejected.
 - C signature checks rely on the C compiler; they are mapped to `E0902`/
   `E0903` but are not a semantic type checker.
 
@@ -919,7 +935,7 @@ These are current limits, not hidden surprises.
 
 ### Stability
 
-- `.neb` v14 is not a stable ABI.
+- `.neb` v15 is not a stable ABI.
 - The embedding API is v0 and may change.
 - No compatibility promise before v1.0.
 
@@ -927,12 +943,13 @@ These are current limits, not hidden surprises.
 
 ## Roadmap
 
-1. **Value semantics for classes**, then layout intrinsics and real `as`
-   conversions.
+1. **Value semantics for classes**, then layout intrinsics, pointer/enum
+   casts and a representation layer for base enums.
 2. **Real MCU port**: linker script, startup, UART, board hooks for the memory
    and output interfaces.
 3. **Cubes**: manifest, dependencies, capabilities, `cube build/audit/size`.
-4. **Native ABI**: slice/pointer results, richer types, semantic signature
+4. **Native ABI**: return types beyond `u8` views, richer types, semantic
+   signature
    manifests.
 5. **Embedding hardening**: execution limits, JSON errors, stable error
    surface.
@@ -946,7 +963,7 @@ These are current limits, not hidden surprises.
 - [`SPEC.md`](./SPEC.md) — language specification, source of truth
 - [`STATUS.md`](./STATUS.md) — delivered slices and current gaps
 - [`REVIEW.md`](./REVIEW.md) — architecture, invariants, deviations, risks
-- `TESTING.md` — the local test log (kept on the test host, not committed)
+- `TESTING.md` — local test log (uncommitted; ignored via `.gitignore`)
 - [`BENCHMARKS.md`](./BENCHMARKS.md) — what is measured
 - [`COMPARISON.md`](./COMPARISON.md) — design comparison
 - [`PRACTICES.md`](./PRACTICES.md) — implementation practices
