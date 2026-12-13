@@ -14,6 +14,9 @@ void     vm_push_frame(VM *vm, uint32_t chunk, uint32_t base);
 void     vm_handler_push(VM *vm, uint32_t catch_ip);
 bool     vm_throw(VM *vm, Value ex, const char **err);
 Value    vm_value_str(VM *vm, Value v);
+bool     vm_op_bit_binary(OpCode op, Value a, Value b, Value *out,
+                          const char **err);
+bool     vm_op_bit_not(Value a, Value *out, const char **err);
 bool vm_string_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                       Value arg, Value *result, bool *handled,
                       const char **err);

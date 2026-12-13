@@ -80,6 +80,13 @@ bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
         *err = "modulo requires two integers";
         return false;
 
+    case OP_BAND:
+    case OP_BOR:
+    case OP_BXOR:
+    case OP_SHL:
+    case OP_SHR:
+        return vm_op_bit_binary(op, a, b, out, err);
+
     case OP_LT:
     case OP_LE:
     case OP_GT:
@@ -175,6 +182,9 @@ bool vm_op_unary(OpCode op, Value a, Value *out, const char **err) {
         }
         *err = "`!` requires a bool";
         return false;
+    }
+    if (op == OP_BNOT) {
+        return vm_op_bit_not(a, out, err);
     }
     *err = "unknown unary operator";
     return false;

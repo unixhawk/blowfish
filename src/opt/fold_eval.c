@@ -15,6 +15,11 @@ bool opt_is_bin(uint8_t op) {
     case OP_GE:
     case OP_EQ:
     case OP_NE:
+    case OP_BAND:
+    case OP_BOR:
+    case OP_BXOR:
+    case OP_SHL:
+    case OP_SHR:
         return true;
     default:
         return false;
@@ -35,6 +40,10 @@ bool opt_fold_unary(OpCode op, Value a, Value *out) {
     }
     if (op == OP_NOT && a.kind == V_BOOL) {
         *out = value_bool(!a.as.b);
+        return true;
+    }
+    if (op == OP_BNOT && a.kind == V_INT) {
+        *out = value_int(~a.as.i);
         return true;
     }
     return false;
@@ -75,6 +84,17 @@ bool opt_fold_binary(Program *p, OpCode op, Value a, Value b, Value *out) {
         case OP_LE: *out = value_bool(x <= y); return true;
         case OP_GT: *out = value_bool(x > y); return true;
         case OP_GE: *out = value_bool(x >= y); return true;
+        case OP_BAND: *out = value_int(x & y); return true;
+        case OP_BOR: *out = value_int(x | y); return true;
+        case OP_BXOR: *out = value_int(x ^ y); return true;
+        case OP_SHL:
+            if (y < 0 || y >= 64) return false;
+            *out = value_int((int64_t)((uint64_t)x << y));
+            return true;
+        case OP_SHR:
+            if (y < 0 || y >= 64) return false;
+            *out = value_int(x < 0 ? ~(~x >> y) : x >> y);
+            return true;
         default: return false;
         }
     }

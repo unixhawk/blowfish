@@ -20,6 +20,11 @@ static OpCode bin_op(TokenKind k) {
     case TK_GE: return OP_GE;
     case TK_EQ_EQ: return OP_EQ;
     case TK_BANG_EQ: return OP_NE;
+    case TK_AMP: return OP_BAND;
+    case TK_PIPE: return OP_BOR;
+    case TK_CARET: return OP_BXOR;
+    case TK_SHL: return OP_SHL;
+    case TK_SHR: return OP_SHR;
     default: return OP_HALT;
     }
 }
@@ -77,6 +82,8 @@ void compile_expr(L *l, NodeId id) {
             emit_op(l, OP_NEG);
         } else if (op == TK_BANG) {
             emit_op(l, OP_NOT);
+        } else if (op == TK_TILDE) {
+            emit_op(l, OP_BNOT);
         } else {
             diag_l(l, "E0400", n->span,
                    "operator not supported by bytecode v0");

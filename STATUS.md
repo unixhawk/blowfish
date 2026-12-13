@@ -43,15 +43,22 @@ the local machine.
 | 30 | `str(...)` for all value kinds |
 | 31 | string methods |
 | 32 | list methods |
+| 33 | bitwise operators |
 
-**Total: 80 green checks, clean build with `-Werror`.**
+**Total: 82 green checks, clean build with `-Werror`.**
+
+**Direction:** low-level core first. The language is meant to offer C-level
+control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
+managed layers. Implemented so far: integers, bitwise ops, small VM, managed
+layer. Still missing: Gills, pointers/`raw`, layout, `native c`, value
+semantics, MCU profile.
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
-| verify + verify errors | 21 |
-| `tests/lang` programs | 21 |
+| verify + verify errors | 22 |
+| `tests/lang` programs | 22 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -116,6 +123,7 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - values `nil`, `bool`, integers, `float`, `string`, lists, maps;
 - global and local variables, simple and compound assignments;
 - integer and float arithmetic, comparisons, `!`, `-`;
+- bitwise `&`, `|`, `^`, `<<`, `>>`, `~`, including compound assignments;
 - `&&` / `||` with short-circuit evaluation;
 - `try` / `catch` / `throw`, including unwinding across frames and cleanup
   on `return`, `break` and `continue`;

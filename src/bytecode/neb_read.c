@@ -5,7 +5,7 @@
 
 #include "neb_internal.h"
 
-#define NEB_VERSION 3u
+#define NEB_VERSION 4u
 #define NEB_MAX_ITEMS (1u << 24)
 
 static void set_err(char *err, size_t cap, const char *msg) {

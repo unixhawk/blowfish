@@ -57,6 +57,11 @@ bool vm_run(VM *vm, FILE *out) {
         case OP_MUL:
         case OP_DIV:
         case OP_MOD:
+        case OP_BAND:
+        case OP_BOR:
+        case OP_BXOR:
+        case OP_SHL:
+        case OP_SHR:
         case OP_LT:
         case OP_LE:
         case OP_GT:
@@ -97,7 +102,8 @@ bool vm_run(VM *vm, FILE *out) {
             break;
         }
         case OP_NEG:
-        case OP_NOT: {
+        case OP_NOT:
+        case OP_BNOT: {
             const char *err = NULL;
             if (!vm_unary_stack(vm, op, &err)) {
                 return vm_runtime_error(err);

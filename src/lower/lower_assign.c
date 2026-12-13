@@ -17,6 +17,11 @@ static OpCode assign_op(TokenKind k) {
     case TK_STAR_EQ: return OP_MUL;
     case TK_SLASH_EQ: return OP_DIV;
     case TK_PERCENT_EQ: return OP_MOD;
+    case TK_AMP_EQ: return OP_BAND;
+    case TK_PIPE_EQ: return OP_BOR;
+    case TK_CARET_EQ: return OP_BXOR;
+    case TK_SHL_EQ: return OP_SHL;
+    case TK_SHR_EQ: return OP_SHR;
     default: return OP_HALT;
     }
 }

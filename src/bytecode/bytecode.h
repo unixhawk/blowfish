@@ -59,6 +59,12 @@ typedef enum {
     OP_END_TRY,
     OP_THROW,
     OP_STR,
+    OP_BAND,
+    OP_BOR,
+    OP_BXOR,
+    OP_SHL,
+    OP_SHR,
+    OP_BNOT,
     OP_HALT
 } OpCode;
 

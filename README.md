@@ -1,6 +1,6 @@
 # Blowfish 🐡
 
-**An embedded scripting language that fits on an MCU and refuses to behave like a scripting language.**
+**A low-level systems language with high-level reach, built for embedded.**
 
 `C11` · host-compiled · tiny device VM · deterministic · zero dependencies
 
@@ -11,9 +11,15 @@
 
 ## What it is, in 30 seconds
 
-Blowfish is a scripting language for host applications and microcontrollers.
+Blowfish is a low-level language for host applications and microcontrollers:
+fixed-width integers, explicit layout, pointers and raw memory are the core.
+On top of that, optional managed layers add GC, dynamic collections, classes
+and exceptions for application code.
+
 Source code is compiled on the host into `.neb` bytecode; the device runs only
-a small VM — no lexer, no parser, no surprises.
+a small VM — no lexer, no parser, no surprises. Profiles decide what is
+allowed: an MCU build can drop GC, floats and dynamic allocation; a host build
+can keep everything.
 
 The syntax sits at the intersection of systems control and scripting
 ergonomics: fixed-width integers and explicit layout, immutability by default,
@@ -21,9 +27,24 @@ explicit conversions, exhaustive `match`, clean surfaces, and
 insertion-ordered maps. The result is a language that looks like an adult,
 compiles like a compiler, and runs like firmware.
 
+## Everything, in layers
+
+“Everything” does not mean one giant runtime. It means one language with
+layers that can be enabled or disabled by profile:
+
+| Layer | What it gives you | Status |
+|---|---|---|
+| **Low-level core** | fixed-width integers, bitwise ops, layout, pointers, `raw`, native C | partial: integers + bitwise done; pointers/layout/native next |
+| **Managed layer** | GC, lists/maps, strings, classes, enums, exceptions | done on host |
+| **Toolchain** | verifier, optimizer, `.neb`, separate runner | done |
+
+The low-level core is the active milestone. The managed layer is already real
+and tested; it is not a substitute for C-level control, and the README does not
+pretend otherwise.
+
 ## What already works
 
-This is not a mockup. It is a working MVP with **80 automated checks**.
+This is not a mockup. It is a working MVP with **82 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -36,6 +57,7 @@ This is not a mockup. It is a working MVP with **80 automated checks**.
 | `str(...)` for every value kind | ✅ |
 | string methods (`trim`, `split`, …) | ✅ |
 | list methods (`contains`, `join`, …) | ✅ |
+| bitwise `& | ^ << >> ~` + compound forms | ✅ |
 | lists, maps, collection methods | ✅ |
 | mark-and-sweep GC on host | ✅ |
 | Convolutions: folding, propagation, DCE, jump threading | ✅ |
@@ -114,7 +136,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 80 checks
+make test               # 82 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -194,7 +216,7 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
 - **v0 / MVP**: functional, tested, still before the first MCU profile.
 - Classes currently have reference semantics; value semantics are on the list.
 - No threads, pointers, `raw`, `native c`, or Gills yet.
-- `.neb` v3 uses FNV-1a; cryptographic signing arrives with the embedded profile.
+- `.neb` v4 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 [`STATUS.md`](./STATUS.md).
