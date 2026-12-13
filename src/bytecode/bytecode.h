@@ -65,6 +65,7 @@ typedef enum {
     OP_SHL,
     OP_SHR,
     OP_BNOT,
+    OP_RANGE,
     OP_HALT
 } OpCode;
 

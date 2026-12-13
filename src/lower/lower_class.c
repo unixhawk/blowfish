@@ -78,8 +78,12 @@ void compile_class_method(L *l, NodeId id, uint32_t chunk) {
     l_declare(l, self_id);
     for (uint32_t i = 0; i < n->as.func.params.count; i++) {
         NodeId pid = l->ast->extra[n->as.func.params.start + i];
-        l_declare(l, l->ast->nodes[pid].as.param.name);
+        AstNode *p = &l->ast->nodes[pid];
+        Binding *b = l_declare(l, p->as.param.name);
+        b->type = p->as.param.type;
+        lower_emit_binding_check(l, b);
     }
+    l->cur_ret = n->as.func.has_ret ? n->as.func.ret : BLOW_NONE;
 
     if (n->as.func.expr_body) {
         compile_expr(l, n->as.func.body_expr);

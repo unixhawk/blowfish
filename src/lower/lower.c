@@ -53,6 +53,7 @@ Binding *l_declare(L *l, StrId name) {
     }
     Binding *b = &s->binds[s->n++];
     b->name = name;
+    b->type = BLOW_NONE;
     if (l->top_level && s == l->root) {
         b->global = true;
         b->index = (int)l->prog->global_count++;

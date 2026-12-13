@@ -17,6 +17,8 @@ Value    vm_value_str(VM *vm, Value v);
 bool     vm_op_bit_binary(OpCode op, Value a, Value b, Value *out,
                           const char **err);
 bool     vm_op_bit_not(Value a, Value *out, const char **err);
+bool     vm_op_range(VM *vm, Chunk *c, uint32_t min_k, uint32_t max_k,
+                     uint32_t name_id, bool *thrown, const char **err);
 bool vm_string_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                       Value arg, Value *result, bool *handled,
                       const char **err);

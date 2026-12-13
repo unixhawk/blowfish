@@ -13,9 +13,10 @@
 #include "token.h"
 
 typedef struct {
-    StrId name;
-    int   index;
-    bool  global;
+    StrId  name;
+    int    index;
+    bool   global;
+    TypeId type;
 } Binding;
 
 typedef struct Scope {
@@ -106,6 +107,7 @@ typedef struct {
     size_t    inline_active;
     size_t    inline_try_base;
     size_t    try_depth;
+    TypeId    cur_ret;
 
     LoopCtx *loops;
     size_t   loop_count;
@@ -157,6 +159,9 @@ void compile_while(L *l, AstNode *n);
 void compile_repeat(L *l, AstNode *n);
 void compile_try(L *l, AstNode *n);
 void try_pop_to(L *l, size_t depth);
+void lower_emit_range_check(L *l, TypeId type);
+void lower_emit_binding_check(L *l, Binding *b);
+void lower_emit_param_checks(L *l, AstNode *fn);
 
 void loop_push(L *l);
 void loop_set_continue(L *l, uint32_t off);

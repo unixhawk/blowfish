@@ -32,6 +32,10 @@ void compile_var(L *l, AstNode *n) {
     if (!b) {
         b = l_declare(l, n->as.var.name);
     }
+    if (n->as.var.has_type) {
+        b->type = n->as.var.type;
+        lower_emit_range_check(l, b->type);
+    }
     emit_set(l, b);
 }
 
@@ -86,5 +90,6 @@ void compile_assign(L *l, AstNode *n) {
     } else {
         compile_expr(l, n->as.assign.value);
     }
+    lower_emit_range_check(l, b->type);
     emit_set(l, b);
 }

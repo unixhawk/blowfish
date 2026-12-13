@@ -104,8 +104,11 @@ void compile_function(L *l, NodeId id) {
     for (uint32_t i = 0; i < n->as.func.params.count; i++) {
         NodeId pid = l->ast->extra[n->as.func.params.start + i];
         AstNode *p = &l->ast->nodes[pid];
-        l_declare(l, p->as.param.name);
+        Binding *b = l_declare(l, p->as.param.name);
+        b->type = p->as.param.type;
+        lower_emit_binding_check(l, b);
     }
+    l->cur_ret = n->as.func.has_ret ? n->as.func.ret : BLOW_NONE;
 
     if (n->as.func.expr_body) {
         compile_expr(l, n->as.func.body_expr);

@@ -45,22 +45,23 @@ the local machine.
 | 32 | list methods |
 | 33 | bitwise operators |
 | 34 | Gills v0: size-tracked heap, peak, limit |
+| 35 | fixed-width integer range checks |
 
-**Total: 83 green checks, clean build with `-Werror`.**
+**Total: 84 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
-managed layers. Implemented so far: integers, bitwise ops, Gills v0 heap
-accounting, small VM, managed layer. Still missing: Gills regions/grants,
-pointers/`raw`, layout, `native c`, value semantics, MCU profile, tasks and
-threads.
+managed layers. Implemented so far: integers, bitwise ops, fixed-width range
+checks, Gills v0 heap accounting, small VM, managed layer. Still missing:
+Gills regions/grants, pointers/`raw`, layout, `native c`, value semantics,
+MCU profile, tasks and threads.
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 22 |
+| `tests/lang` programs | 23 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -126,6 +127,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - global and local variables, simple and compound assignments;
 - integer and float arithmetic, comparisons, `!`, `-`;
 - bitwise `&`, `|`, `^`, `<<`, `>>`, `~`, including compound assignments;
+- fixed-width ranges (`i8`…`i64`, `u8`…`u64`, `usize`) checked at
+  initialization, assignment, parameters and returns; violations throw a
+  catchable `E0304`-style error;
 - `&&` / `||` with short-circuit evaluation;
 - `try` / `catch` / `throw`, including unwinding across frames and cleanup
   on `return`, `break` and `continue`;

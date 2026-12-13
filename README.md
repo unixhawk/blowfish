@@ -34,7 +34,7 @@ layers that can be enabled or disabled by profile:
 
 | Layer | What it gives you | Status |
 |---|---|---|
-| **Low-level core** | fixed-width integers, bitwise ops, layout, pointers, `raw`, native C | partial: integers, bitwise and **Gills v0 accounting** done; pointers/layout/native next |
+| **Low-level core** | fixed-width integers, bitwise ops, layout, pointers, `raw`, native C | partial: integers, bitwise, **Gills v0 accounting** and **fixed-width range checks** done; pointers/layout/native next |
 | **Managed layer** | GC, lists/maps, strings, classes, enums, exceptions | done on host |
 | **Toolchain** | verifier, optimizer, `.neb`, separate runner | done |
 
@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **83 automated checks**.
+This is not a mockup. It is a working MVP with **84 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -136,7 +136,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 83 checks
+make test               # 84 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -218,7 +218,7 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
 - No threads, pointers, `raw`, or `native c` yet. Gills v0 tracks every heap
   block with its size, peak and an optional limit; grants and pointer regions
   are next.
-- `.neb` v4 uses FNV-1a; cryptographic signing arrives with the embedded profile.
+- `.neb` v5 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 [`STATUS.md`](./STATUS.md).

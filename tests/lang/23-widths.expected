@@ -1,0 +1,5 @@
+30
+255
+range: integer out of range for u8: 256
+sum: integer out of range for u8: 300
+arg: integer out of range for u8: 300

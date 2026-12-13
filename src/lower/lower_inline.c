@@ -79,13 +79,18 @@ bool lower_inline_ast(L *l, AstNode *fn, AstNode *n, uint32_t key) {
 
     for (uint32_t i = 0; i < argc; i++) {
         NodeId pid = l->ast->extra[fn->as.func.params.start + i];
-        Binding *p = l_declare(l, l->ast->nodes[pid].as.param.name);
+        AstNode *pn = &l->ast->nodes[pid];
+        Binding *p = l_declare(l, pn->as.param.name);
         emit_local_get(l, slots[i]);
         emit_local_set(l, p->index);
+        p->type = pn->as.param.type;
+        lower_emit_binding_check(l, p);
     }
 
     size_t saved_try_base = l->inline_try_base;
+    TypeId saved_ret = l->cur_ret;
     l->inline_try_base = l->try_depth;
+    l->cur_ret = fn->as.func.has_ret ? fn->as.func.ret : BLOW_NONE;
     if (block) {
         size_t base = l->ret_count;
         l->inline_active++;
@@ -98,8 +103,10 @@ bool lower_inline_ast(L *l, AstNode *fn, AstNode *n, uint32_t key) {
         l->inline_active--;
     } else {
         compile_expr(l, fn->as.func.body_expr);
+        lower_emit_range_check(l, l->cur_ret);
     }
     l->inline_try_base = saved_try_base;
+    l->cur_ret = saved_ret;
 
     l_scope_pop(l, &scope);
     free(slots);
@@ -128,6 +135,7 @@ void compile_return(L *l, AstNode *n) {
     } else {
         emit_op(l, OP_NIL);
     }
+    lower_emit_range_check(l, l->cur_ret);
     try_pop_to(l, l->inline_active ? l->inline_try_base : 0);
     if (l->inline_active > 0) {
         emit_op(l, OP_JUMP);

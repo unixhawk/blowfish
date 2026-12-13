@@ -145,6 +145,7 @@ int bytecode_instr_len(OpCode op) {
         return 9;
     case OP_INVOKE_STATIC:
     case OP_NEW_ENUM:
+    case OP_RANGE:
         return 13;
     default:
         return 1;
