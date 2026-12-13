@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 78 golden checks
+make test            # 79 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -108,7 +108,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 78 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 79 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed

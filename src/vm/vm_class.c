@@ -99,12 +99,15 @@ bool vm_field_set(VM *vm, uint32_t name_id, const char **err) {
 static int method_id_from_name(Program *p, uint32_t name_id) {
     uint32_t n = 0;
     const char *s = program_name(p, name_id, &n);
-    static const char *const names[] = {"push", "pop",  "len",  "has",
-                                        "delete", "keys", "values", "clear"};
-    for (int i = 0; i < 8; i++) {
+    static const char *const names[] = {
+        "push",        "pop",     "len",      "has",
+        "delete",      "keys",    "values",   "clear",
+        "trim",        "upper",   "lower",    "contains",
+        "starts_with", "ends_with", "split"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
         size_t m = strlen(names[i]);
         if (n == (uint32_t)m && memcmp(s, names[i], m) == 0) {
-            return i;
+            return (int)i;
         }
     }
     return -1;

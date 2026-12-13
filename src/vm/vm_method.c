@@ -32,6 +32,19 @@ static bool method_call(VM *vm, MethodId m, uint32_t argc, const char **err) {
     Value arg = argc == 1 ? vm->stack[base + 1] : value_nil();
     Value result = value_nil();
 
+    if (obj.kind == V_STR) {
+        bool handled = false;
+        if (!vm_string_method(vm, m, obj, argc, arg, &result, &handled,
+                              err)) {
+            return false;
+        }
+        if (handled) {
+            vm->sp = base;
+            vm_push(vm, result);
+            return true;
+        }
+    }
+
     switch (m) {
     case M_PUSH:
         if (argc != 1) {
@@ -139,6 +152,10 @@ static bool method_call(VM *vm, MethodId m, uint32_t argc, const char **err) {
         }
         obj.as.map->count = 0;
         break;
+
+    default:
+        *err = "method is not supported for this value";
+        return false;
     }
 
     vm->sp = base;

@@ -70,7 +70,14 @@ typedef enum {
     M_DELETE,
     M_KEYS,
     M_VALUES,
-    M_CLEAR
+    M_CLEAR,
+    M_TRIM,
+    M_UPPER,
+    M_LOWER,
+    M_CONTAINS,
+    M_STARTS_WITH,
+    M_ENDS_WITH,
+    M_SPLIT
 } MethodId;
 
 typedef struct {

@@ -41,15 +41,16 @@ the local machine.
 | 28 | short-circuit `&&` / `||` |
 | 29 | `try` / `catch` / `throw` at runtime |
 | 30 | `str(...)` for all value kinds |
+| 31 | string methods |
 
-**Total: 78 green checks, clean build with `-Werror`.**
+**Total: 79 green checks, clean build with `-Werror`.**
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 21 |
-| `tests/lang` programs | 19 |
+| `tests/lang` programs | 20 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -124,6 +125,8 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - `len(...)` for lists, strings and maps;
 - methods: `push`, `pop`, `len`, `has`, `delete`, `keys`, `values`, `clear`;
 - `str(...)` for primitives, strings, lists, maps and enums;
+- string methods: `trim`, `upper`, `lower`, `contains`, `starts_with`,
+  `ends_with`, `split`, plus the existing `len`;
 - classes: constructors with named arguments `Point(x: 1, y: 2)`, fields
   read/written with `p.x`, methods with `self`, associated methods
   `Ring.empty()`;
