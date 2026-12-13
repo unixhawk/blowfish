@@ -19,10 +19,22 @@ typedef enum {
     V_SLICE,
     V_TASK,
     V_THREAD,
-    V_CHANNEL
+    V_CHANNEL,
+    V_SHARED,
+    V_ATOM
 } ValueKind;
 
+typedef enum {
+    ORDER_RELAXED,
+    ORDER_ACQUIRE,
+    ORDER_RELEASE,
+    ORDER_ACQREL,
+    ORDER_SEQCST
+} MemoryOrder;
+
 typedef struct Channel Channel;
+typedef struct Shared Shared;
+typedef struct Atom Atom;
 
 typedef struct Task Task;
 typedef struct Thread Thread;
@@ -63,6 +75,8 @@ typedef struct Value {
         Task    *task;
         Thread  *thread;
         Channel *channel;
+        Shared  *shared;
+        Atom    *atom;
     } as;
 } Value;
 
@@ -84,6 +98,16 @@ struct Channel {
     uint32_t        cap;
     uint32_t        count;
     uint32_t        head;
+};
+
+struct Shared {
+    pthread_mutex_t lock;
+    Value           val;
+};
+
+struct Atom {
+    ValueKind kind;
+    void     *cell;
 };
 
 struct Task {
@@ -140,6 +164,8 @@ Value value_slice(uint32_t grant, uint32_t offset, uint32_t len,
 Value value_task(Task *task);
 Value value_thread(Thread *thread);
 Value value_channel(Channel *ch);
+Value value_shared(Shared *shared);
+Value value_atom(Atom *atom);
 
 void value_print(FILE *out, Value v);
 bool value_equal(Value a, Value b);

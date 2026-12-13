@@ -72,6 +72,8 @@ typedef enum {
     OP_YIELD,
     OP_THREAD,
     OP_CHANNEL,
+    OP_SHARED,
+    OP_ATOM,
     OP_HALT
 } OpCode;
 
@@ -103,7 +105,12 @@ typedef enum {
     M_PTR,
     M_AWAIT,
     M_SEND,
-    M_RECV
+    M_RECV,
+    M_GET,
+    M_SET,
+    M_ADD,
+    M_LOAD,
+    M_STORE
 } MethodId;
 
 typedef struct {

@@ -15,7 +15,8 @@ static bool primitive(Value v) {
 }
 
 static bool thread_arg(Value v) {
-    return primitive(v) || v.kind == V_CHANNEL;
+    return primitive(v) || v.kind == V_CHANNEL || v.kind == V_SHARED ||
+           v.kind == V_ATOM;
 }
 
 static void *thread_main(void *p) {

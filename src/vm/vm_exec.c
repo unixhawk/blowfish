@@ -145,12 +145,11 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         }
         case OP_SPAWN:
         case OP_THREAD:
-        case OP_CHANNEL: {
-            const char *err = NULL;
-            bool ok = vm_op_dynamic(vm, op, c, &f->ip, &err);
-            if (!ok) return vm_runtime_error(err);
+        case OP_CHANNEL:
+        case OP_SHARED:
+        case OP_ATOM:
+            if (!vm_op_dynamic(vm, op, c, &f->ip)) return false;
             break;
-        }
         case OP_YIELD:
             if (!vm_task_yield(vm)) return false;
             if (vm->yielded) return true;

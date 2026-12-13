@@ -132,7 +132,8 @@ NodeId parse_primary(P *p) {
         return ast_add(p->ast, N_NIL, span);
     case TK_IDENT:
     case TK_KW_SELF:
-    case TK_KW_CHANNEL: {
+    case TK_KW_CHANNEL:
+    case TK_KW_ATOM: {
         StrId name =
             ast_str_add(p->ast, p->cur.start, (uint32_t)p->cur.len);
         advance(p);

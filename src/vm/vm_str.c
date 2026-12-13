@@ -108,6 +108,12 @@ static void add_value(StrBuf *b, Value v) {
     case V_CHANNEL:
         addf(b, "channel<%u>", v.as.channel->cap);
         break;
+    case V_SHARED:
+        add(b, "shared", 6);
+        break;
+    case V_ATOM:
+        add(b, "atom", 4);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         add(b, e->enum_text, e->enum_len);

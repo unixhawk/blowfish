@@ -32,7 +32,6 @@ void compile_expr(L *l, NodeId id) {
         return;
     }
     AstNode *n = &l->ast->nodes[id];
-
     switch (n->kind) {
     case N_INT: {
         uint32_t len = 0;
@@ -62,6 +61,7 @@ void compile_expr(L *l, NodeId id) {
         emit_op(l, OP_NIL);
         break;
     case N_IDENT: {
+        if (lower_emit_order(l, n)) break;
         Binding *b = l_lookup(l, n->as.ident.name);
         if (!b) {
             char nb[64];

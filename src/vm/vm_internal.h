@@ -32,9 +32,18 @@ bool     vm_op_thread(VM *vm, uint32_t chunk, uint32_t argc,
                       const char **err);
 bool     vm_thread_join(VM *vm, Thread *t, Value *result, const char **err);
 void     vm_threads_join_all(VM *vm);
-bool     vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
-                       const char **err);
+bool     vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip);
 bool     vm_op_channel(VM *vm, const char **err);
+bool     vm_op_shared(VM *vm, const char **err);
+bool     vm_op_atom(VM *vm, const char **err);
+bool     vm_shared_method(VM *vm, MethodId m, Value obj, uint32_t argc,
+                          Value arg, Value *result, bool *handled,
+                          const char **err);
+bool     vm_atom_method(VM *vm, MethodId m, Value obj, uint32_t argc,
+                        Value arg, Value arg2, Value *result, bool *handled,
+                        const char **err);
+void     vm_shared_free_all(VM *vm);
+void     vm_atom_free_all(VM *vm);
 bool     vm_channel_send(Channel *ch, Value v, const char **err);
 bool     vm_channel_recv(Channel *ch, Value *out, const char **err);
 void     vm_channels_free_all(VM *vm);

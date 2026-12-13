@@ -65,6 +65,14 @@ typedef struct {
     uint32_t  ccount;
     uint32_t  ccap;
 
+    Shared **shares;
+    uint32_t shcount;
+    uint32_t shcap;
+
+    Atom **atoms;
+    uint32_t atcount;
+    uint32_t atcap;
+
     Gills gills;
 
     uint32_t gc_threshold;

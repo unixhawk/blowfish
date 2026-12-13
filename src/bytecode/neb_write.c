@@ -6,7 +6,7 @@
 #include "neb_internal.h"
 
 static const char NEB_MAGIC[4] = {'B', 'L', 'O', 'W'};
-#define NEB_VERSION 11u
+#define NEB_VERSION 12u
 
 static void set_err(char *err, size_t cap, const char *msg) {
     if (cap) {

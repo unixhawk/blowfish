@@ -100,6 +100,20 @@ Value value_channel(Channel *ch) {
     return v;
 }
 
+Value value_shared(Shared *shared) {
+    Value v = value_nil();
+    v.kind = V_SHARED;
+    v.as.shared = shared;
+    return v;
+}
+
+Value value_atom(Atom *atom) {
+    Value v = value_nil();
+    v.kind = V_ATOM;
+    v.as.atom = atom;
+    return v;
+}
+
 const char *value_kind_name(ValueKind k) {
     switch (k) {
     case V_NIL: return "nil";
@@ -115,6 +129,8 @@ const char *value_kind_name(ValueKind k) {
     case V_TASK: return "task";
     case V_THREAD: return "thread";
     case V_CHANNEL: return "channel";
+    case V_SHARED: return "Shared";
+    case V_ATOM: return "atom";
     }
     return "?";
 }
@@ -150,6 +166,10 @@ bool value_equal(Value a, Value b) {
         return a.as.thread == b.as.thread;
     case V_CHANNEL:
         return a.as.channel == b.as.channel;
+    case V_SHARED:
+        return a.as.shared == b.as.shared;
+    case V_ATOM:
+        return a.as.atom == b.as.atom;
     case V_ENUM: {
         EnumVal *x = a.as.enumv;
         EnumVal *y = b.as.enumv;

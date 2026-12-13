@@ -28,6 +28,12 @@ bool vm_special_method(VM *vm, MethodId m, Value obj, uint32_t argc,
         }
         *handled = false;
         return true;
+    case V_SHARED:
+        return vm_shared_method(vm, m, obj, argc, arg, result, handled,
+                                err);
+    case V_ATOM:
+        return vm_atom_method(vm, m, obj, argc, arg, arg2, result, handled,
+                              err);
     case V_CHANNEL:
         if (m == M_SEND && argc == 1) {
             *handled = true;

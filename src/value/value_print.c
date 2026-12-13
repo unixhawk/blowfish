@@ -62,6 +62,12 @@ void value_print(FILE *out, Value v) {
     case V_CHANNEL:
         fprintf(out, "channel<%u>", v.as.channel->cap);
         break;
+    case V_SHARED:
+        fputs("shared", out);
+        break;
+    case V_ATOM:
+        fputs("atom", out);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         fwrite(e->enum_text, 1, e->enum_len, out);

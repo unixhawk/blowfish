@@ -184,6 +184,8 @@ double  lower_float_literal(const char *s, uint32_t n);
 
 void     lower_name_buf(L *l, StrId id, char *buf, size_t cap);
 bool     lower_name_is(L *l, StrId id, const char *s);
+bool     lower_object_builtin(L *l, StrId name, OpCode *op);
+bool     lower_emit_order(L *l, AstNode *n);
 uint32_t lower_name_id(L *l, StrId id);
 void     compile_call(L *l, AstNode *n);
 int  lower_method_id(L *l, StrId name);

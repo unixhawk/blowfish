@@ -182,6 +182,11 @@ void declare_builtins(V *v) {
     declare_builtin(v, "grant", SYM_FUNC, 1);
     declare_builtin(v, "yield", SYM_FUNC, 0);
     declare_builtin(v, "channel", SYM_FUNC, -1);
+    declare_builtin(v, "relaxed", SYM_VAR, -1);
+    declare_builtin(v, "acquire", SYM_VAR, -1);
+    declare_builtin(v, "release", SYM_VAR, -1);
+    declare_builtin(v, "acqrel", SYM_VAR, -1);
+    declare_builtin(v, "seqcst", SYM_VAR, -1);
     declare_builtin(v, "Shared", SYM_FUNC, -1);
     declare_builtin(v, "atom", SYM_FUNC, -1);
     declare_builtin(v, "size_of", SYM_FUNC, -1);
