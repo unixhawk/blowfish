@@ -28,6 +28,14 @@ void vm_init(VM *vm, Program *prog) {
         vm->globals[i] = value_nil();
     }
     vm->gc_threshold = 1024;
+    vm->quantum = 1000;
+    const char *q = getenv("BLOW_QUANTUM");
+    if (q && *q) {
+        unsigned long v = strtoul(q, NULL, 10);
+        if (v >= 16 && v <= 1000000) {
+            vm->quantum = (uint32_t)v;
+        }
+    }
 }
 
 void vm_free(VM *vm) {

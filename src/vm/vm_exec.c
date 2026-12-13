@@ -4,6 +4,7 @@
 bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
     for (;;) {
         vm_maybe_gc(vm);
+        if (vm_task_tick(vm)) return true;
         Frame *f = &vm->frames[vm->fp - 1];
         Chunk *c = &vm->prog->chunks[f->chunk];
         if (f->ip >= c->count) {

@@ -59,22 +59,23 @@ the local machine.
 | 46 | `Shared` cell + `atom` load/store |
 | 47 | closures + higher-order calls |
 | 48 | `Shared.lock(func)` + named function values |
+| 49 | instruction-quantum preemption |
 
-**Total: 95 green checks, clean build with `-Werror`.**
+**Total: 96 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, `native c`, value semantics, MCU profile and preemption.
+intrinsics, `native c`, value semantics and MCU profile.
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 33 |
+| `tests/lang` programs | 34 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -152,8 +153,10 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   name with `blow_register`, exchanging nil/bool/int/float arguments and
   results;
 - `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
-  the result; each task owns its own stack and frames, and `yield()` suspends
-  and resumes tasks FIFO; nested awaits work;
+  the result; each task owns its own stack and frames; tasks are preempted after
+  a deterministic instruction quantum (`BLOW_QUANTUM`, default 1000) and the
+  scheduler is FIFO round-robin; `yield()` gives up the remaining timeslice;
+  nested awaits work;
 - `thread f(args)` starts a POSIX thread with its own VM and Gills heap;
   `join()` returns a primitive result; thread globals are isolated;
 - `channel(cap)` creates a buffered channel of primitives; `ch.send(v)` blocks
@@ -260,7 +263,7 @@ print("total:", total)
 
 - nested patterns in `match` (`Variant(Other(x))`);
 - `native c` / `extern`;
-- preemption, `Shared` of classes and references;
+- `Shared` of classes and references;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

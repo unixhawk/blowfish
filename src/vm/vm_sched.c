@@ -77,6 +77,7 @@ static bool task_step(VM *vm, Task *t, const char **err) {
     }
     vm->current_task = t;
     vm->yielded = false;
+    vm->steps = vm->quantum;
 
     Value r;
     if (!vm_exec(vm, 0, &r)) {
@@ -88,6 +89,7 @@ static bool task_step(VM *vm, Task *t, const char **err) {
     if (vm->yielded) {
         task_save(vm, t);
         vm->current_task = NULL;
+        vm_task_enqueue(vm, t);
         return true;
     }
     t->done = true;
@@ -137,12 +139,21 @@ bool vm_sched_await(VM *vm, Task *target, bool has_target, Value *out,
 }
 
 bool vm_sched_yield_main(VM *vm) {
-    const char *err = NULL;
-    Value r;
-    if (!vm_sched_await(vm, NULL, false, &r, &err)) {
-        vm_runtime_error(err);
-        return false;
+    Ctx caller;
+    ctx_save(vm, &caller);
+    Task *caller_task = vm->current_task;
+    Task *t = vm_task_next(vm);
+    if (t) {
+        const char *err = NULL;
+        if (!task_step(vm, t, &err)) {
+            ctx_load(vm, &caller);
+            vm->current_task = caller_task;
+            return vm_runtime_error(err);
+        }
     }
+    ctx_load(vm, &caller);
+    vm->current_task = caller_task;
+    vm->yielded = false;
     return true;
 }
 

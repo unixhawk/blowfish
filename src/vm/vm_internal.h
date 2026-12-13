@@ -28,6 +28,7 @@ bool     vm_task_await(VM *vm, Task *t, Value *result, const char **err);
 void     vm_task_enqueue(VM *vm, Task *t);
 Task    *vm_task_next(VM *vm);
 bool     vm_task_yield(VM *vm);
+bool     vm_task_tick(VM *vm);
 bool     vm_op_thread(VM *vm, uint32_t chunk, uint32_t argc,
                       const char **err);
 bool     vm_thread_join(VM *vm, Thread *t, Value *result, const char **err);

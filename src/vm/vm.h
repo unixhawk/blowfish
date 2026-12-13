@@ -69,6 +69,8 @@ typedef struct {
 
     Task *current_task;
     bool  yielded;
+    uint32_t quantum;
+    uint32_t steps;
 
     Thread **threads;
     uint32_t tcount;

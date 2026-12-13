@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 95 golden checks
+make test            # 96 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -116,7 +116,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 95 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 96 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -130,7 +130,9 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 2. **Enums with a base are `V_ENUM`**, not raw integers; `as u8` and the C
    layout are missing.
 3. **Partial concurrency, no native**; `spawn`/`await`/`yield` implement
-   cooperative tasks with per-task stacks and FIFO interleaving. `thread
+   preemptive tasks with per-task stacks, a deterministic instruction quantum
+   (`BLOW_QUANTUM`, default 1000) and FIFO round-robin. `yield()` gives up the
+   remaining timeslice. `thread
    f(args)` runs on a POSIX thread with its own VM and Gills heap, but accepts
    and returns primitives only and globals are isolated. `channel(cap)` carries
    buffered primitive values with blocking `send`/`recv`; a blocked call parks
@@ -143,7 +145,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    one lexical level are rejected. `Shared.lock(f)` runs `f(current)` under the
    mutex and stores a primitive result of the same kind; `yield`/`await` while
    holding a lock are rejected, and exceptions release locks during unwinding.
-   No preemption or `ref`. Host-grant
+   No `Shared` over classes or `ref`. Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those
    names also require a `raw` block in v0. Host functions exchange primitives
@@ -179,8 +181,9 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 1. **Gills**: host grants, pointer arithmetic, slices and `raw` blocks exist;
    next are revocation inside a run, layout intrinsics, and per-thread heaps.
-2. **Tasks and threads**: cooperative tasks, isolated threads, channels,
-   `Shared`/atomics, closures and `Shared.lock` work; next is preemption.
+2. **Tasks and threads**: preemptive tasks, isolated threads, channels,
+   `Shared`/atomics, closures and `Shared.lock` work; next are `Shared` of
+   classes and `ref`.
 3. **Object model with value semantics** for classes.
 4. **`native c` + `extern`** and the runner profile without libc.
 5. **Cubes**: manifest, dependencies, capabilities, `cube build/audit/size`.

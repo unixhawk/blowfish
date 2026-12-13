@@ -36,8 +36,9 @@ Goals, in order:
 
 - Inheritance between types, implicit vtables.
 - Garbage collector.
-- Preemption. `spawn` tasks are cooperative; `thread` is opt-in and
-  uses exclusively `Shared`, `atom`, and channels (§4.8).
+- Asynchronous OS-level preemption. Task scheduling uses a deterministic
+  instruction quantum; `thread` is opt-in and uses exclusively `Shared`,
+  `atom`, and channels (§4.8).
 - Shared memory between tasks by default: none.
 - Preprocessor, macros, `goto`.
 - Access to memory outside regions explicitly granted by the host.
@@ -58,7 +59,7 @@ separation of responsibilities.
 |---|---|---|---|
 | Execution model | **C** | explicit, no magic, fixed evaluation order | manual pointers, UB, preprocessor, platform-dependent `int` |
 | Backend | **own** | compact bytecode, small VM, host-side compilation | native codegen, JIT, self-modifying code |
-| Concurrency | **Go** | cooperative tasks started with `spawn` | preemption, real threads, shared memory |
+| Concurrency | **Go** | `spawn` tasks with a deterministic quantum | shared memory by default, implicit locking |
 | Memory | **C** | allocation through an injectable allocator, values on stack/arena | `malloc` visible from the script |
 | Discipline | **Rust** | immutable by default, explicit conversions, exhaustive `match`, checked overflow | borrow checker, lifetimes, traits, generics (v0.1) |
 | Syntactic surface | **Go** | few constructs, a single canonical form, mandatory formatter | zero values, `error` as a secondary return, `nil` interface |
@@ -285,10 +286,11 @@ reserved and documented now; execution is implemented in v0.2.
 - `await` suspends the current task until the target task finishes and
   returns its value. If the task failed, the exception propagates to the
   caller.
-- **A single thread of execution.** Switching happens only at explicit points:
-  `await`, `yield()`, `send`, `recv`. No preemption.
-- Scheduler: FIFO queue, round-robin. The execution order is deterministic,
-  so the number of executed instructions is deterministic too.
+- **A single thread of execution.** A task runs for an instruction quantum
+  (default 1000, `BLOW_QUANTUM`) and is then preempted; explicit switching
+  points are `await`, `yield()`, `send`, `recv`.
+- Scheduler: FIFO queue, round-robin. Both the quantum and the execution order
+  are deterministic, so the number of executed instructions is deterministic.
 
 #### Example
 
@@ -1322,7 +1324,7 @@ The difference from `while`:
 | | `while not cond { }` | `wait until cond` |
 |---|---|---|
 | CPU consumption | yes, active loop | no, task suspended |
-| blocks other tasks | no, if it does `yield()` | no |
+| blocks other tasks | no, the quantum preempts it | no |
 | used outside tasks | yes | no |
 
 ### 7.11 Builtins
@@ -1334,7 +1336,7 @@ Builtins are reserved: they cannot be redefined and cannot be shadowed.
 | `print(...)` | function | output with newline, through the host sink (§7.9) |
 | `write(...)` | function | output without newline |
 | `str(x)` | function | textual representation, same formatter as `print` |
-| `yield()` | function | yields control to the cooperative scheduler |
+| `yield()` | function | gives up the remaining timeslice to the scheduler |
 | `channel(cap: n)` | constructor | FIFO channel with fixed capacity (§4.8) |
 | `Shared(v)` | constructor | shared state cell (§4.8) |
 | `atom(v)` | constructor | atomic value with explicit ordering (§4.8) |

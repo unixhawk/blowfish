@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **95 automated checks**.
+This is not a mockup. It is a working MVP with **96 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -62,7 +62,7 @@ This is not a mockup. It is a working MVP with **95 automated checks**.
 | C embedding API (`blow.h`) | ✅ minimal |
 | host functions (`blow_register`) | ✅ primitives only |
 | `spawn` / `await` tasks | ✅ deferred, cached result |
-| cooperative task suspension (`yield`) | ✅ interleaving, FIFO |
+| task preemption + `yield()` timeslice | ✅ quantum, FIFO |
 | `thread` + `join` | ✅ isolated VM/Gills, primitives |
 | `channel(cap)` + `send`/`recv` | ✅ buffered, blocking |
 | `Shared` cell (`get`/`set`/`add`/`lock`) | ✅ mutex, primitives |
@@ -79,8 +79,8 @@ This is not a mockup. It is a working MVP with **95 automated checks**.
 | standalone runner, no lexer/parser | ✅ |
 | ASan + UBSan + LeakSanitizer | ✅ clean |
 
-What it still dreams about: preemption, `Shared` of classes, `native c`, and a
-real MCU profile. Those are on the roadmap,
+What it still dreams about: `Shared` of classes, `native c`, and a real MCU
+profile. Those are on the roadmap,
 not smuggled into the README as if they already existed.
 
 ## A taste of the language
@@ -149,7 +149,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 95 checks
+make test               # 96 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -283,9 +283,10 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
 - **v0 / MVP**: functional, tested, still before the first MCU profile.
 - Classes currently have reference semantics; value semantics are on the list.
 - `spawn` defers a named function until `await`; repeated `await` returns the
-  cached result. Each task has its own VM stack and frames, so `yield()`
-  suspends and resumes tasks with deterministic FIFO interleaving. There is no
-  preemption. `thread f(args)` runs on a real POSIX thread with its own VM and
+  cached result. Each task has its own VM stack and frames. A deterministic
+  instruction quantum (1000 by default, `BLOW_QUANTUM`) preempts running tasks,
+  and `yield()` gives up the rest of the timeslice; the scheduler is FIFO
+  round-robin. `thread f(args)` runs on a real POSIX thread with its own VM and
   Gills heap; arguments and results are primitives and globals are isolated.
   `channel(cap)` gives threads a buffered channel of primitives with blocking
   `send`/`recv`. `Shared(v)` is a mutex-protected cell (`get`/`set`/`add`) and
@@ -318,7 +319,7 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
    revocation inside a run, layout intrinsics, and per-thread heaps.
-2. Preemption, then `native c` and a libc-free runner.
+2. `native c`, a libc-free runner, then a real MCU profile.
 3. Value-semantics object model for classes.
 4. `native c` + `extern func` + a libc-free runner.
 5. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
