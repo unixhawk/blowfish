@@ -23,7 +23,7 @@ compiles like a compiler, and runs like firmware.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **71 automated checks**.
+This is not a mockup. It is a working MVP with **73 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -110,7 +110,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 71 checks
+make test               # 73 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x

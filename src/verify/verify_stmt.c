@@ -100,7 +100,9 @@ void check_stmt(V *v, NodeId id) {
     case N_WHILE:
         check_expr(v, n->as.while_.cond);
         check_condition(v, n->as.while_.cond, "while");
+        v->loop_depth++;
         check_block(v, n->as.while_.body);
+        v->loop_depth--;
         break;
     case N_FOR: {
         check_expr(v, n->as.for_.iterable);
@@ -110,13 +112,27 @@ void check_stmt(V *v, NodeId id) {
         if (n->as.for_.has_second) {
             declare(v, n->as.for_.name2, SYM_VAR, -1, n->span);
         }
+        v->loop_depth++;
         check_block(v, n->as.for_.body);
+        v->loop_depth--;
         scope_pop(v, &scope);
         break;
     }
     case N_REPEAT:
+        v->loop_depth++;
         check_block(v, n->as.repeat.body);
+        v->loop_depth--;
         check_expr(v, n->as.repeat.cond);
+        break;
+    case N_BREAK:
+        if (v->loop_depth == 0) {
+            diag(v, "E0220", n->span, "`break` outside a loop");
+        }
+        break;
+    case N_CONTINUE:
+        if (v->loop_depth == 0) {
+            diag(v, "E0220", n->span, "`continue` outside a loop");
+        }
         break;
     case N_WAIT:
         check_expr(v, n->as.wait.cond);

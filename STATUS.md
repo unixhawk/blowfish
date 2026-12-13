@@ -37,15 +37,16 @@ the local machine.
 | 24 | field mutability on `val` receivers |
 | 25 | inlining for methods through `self` |
 | 26 | hardening: ASan/UBSan + review docs |
+| 27 | `repeat … until`, `break`, `continue` |
 
-**Total: 71 green checks, clean build with `-Werror`.**
+**Total: 73 green checks, clean build with `-Werror`.**
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
-| verify + verify errors | 18 |
-| `tests/lang` programs | 15 |
+| verify + verify errors | 19 |
+| `tests/lang` programs | 16 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -111,8 +112,8 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - global and local variables, simple and compound assignments;
 - integer and float arithmetic, comparisons, `!`, `-`;
 - string concatenation;
-- `if` / `else`, `while`, `for x in a..b`, `a..=b`, `for x in list` and
-  `for k, v in map`;
+- `if` / `else`, `while`, `repeat … until`, `for x in a..b`, `a..=b`,
+  `for x in list`, `for k, v in map`, `break` and `continue`;
 - indexing and writing `xs[i]`, `m[k] = v`;
 - `len(...)` for lists, strings and maps;
 - methods: `push`, `pop`, `len`, `has`, `delete`, `keys`, `values`, `clear`;

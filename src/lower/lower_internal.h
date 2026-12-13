@@ -56,6 +56,17 @@ typedef struct {
 } EnumEntry;
 
 typedef struct {
+    uint32_t  continue_to;
+    bool      has_continue;
+    uint32_t *breaks;
+    size_t    bcount;
+    size_t    bcap;
+    uint32_t *conts;
+    size_t    ccount;
+    size_t    ccap;
+} LoopCtx;
+
+typedef struct {
     Ast      *ast;
     DiagList *diags;
     Program  *prog;
@@ -92,6 +103,10 @@ typedef struct {
     size_t    ret_count;
     size_t    ret_cap;
     size_t    inline_active;
+
+    LoopCtx *loops;
+    size_t   loop_count;
+    size_t   loop_cap;
 } L;
 
 void l_scope_push(L *l, Scope *s);
@@ -134,6 +149,14 @@ void compile_function(L *l, NodeId id);
 void compile_for(L *l, AstNode *n);
 void compile_if(L *l, AstNode *n);
 void compile_while(L *l, AstNode *n);
+void compile_repeat(L *l, AstNode *n);
+
+void loop_push(L *l);
+void loop_set_continue(L *l, uint32_t off);
+void loop_continue(L *l, BlowfishSpan span);
+void loop_break(L *l, BlowfishSpan span);
+void loop_finish(L *l);
+bool loop_inside(L *l);
 
 int64_t lower_int_literal(const char *s, uint32_t n);
 double  lower_float_literal(const char *s, uint32_t n);

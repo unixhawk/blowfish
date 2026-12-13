@@ -191,6 +191,7 @@ bool lower_program(Lowerer *lowerer, NodeId program) {
     free(l.enums);
     free(l.inl_names);
     free(l.ret_jumps);
+    free(l.loops);
     free(l.funcs);
     return l.errors == 0;
 }

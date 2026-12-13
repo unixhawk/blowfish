@@ -35,7 +35,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/lower/lower_names.c src/lower/lower_class.c \
         src/lower/lower_call.c src/lower/lower_enum.c \
         src/lower/lower_match.c src/lower/lower_inline.c \
-        src/lower/lower_inline_method.c \
+        src/lower/lower_inline_method.c src/lower/lower_loop.c \
         src/opt/opt.c src/opt/fold.c src/opt/fold_eval.c \
         src/opt/scan.c src/opt/rebuild.c src/opt/dce.c src/opt/thread.c \
         src/opt/propagate.c \

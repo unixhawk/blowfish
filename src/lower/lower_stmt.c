@@ -146,6 +146,15 @@ void compile_stmt(L *l, NodeId id) {
     case N_FOR:
         compile_for(l, n);
         break;
+    case N_REPEAT:
+        compile_repeat(l, n);
+        break;
+    case N_BREAK:
+        loop_break(l, n->span);
+        break;
+    case N_CONTINUE:
+        loop_continue(l, n->span);
+        break;
     case N_MATCH:
         compile_match(l, n);
         break;

@@ -21,7 +21,9 @@ void compile_if(L *l, AstNode *n) {
 }
 
 void compile_while(L *l, AstNode *n) {
+    loop_push(l);
     uint32_t loop = l->chunk->count;
+    loop_set_continue(l, loop);
     compile_expr(l, n->as.while_.cond);
     emit_op(l, OP_JUMP_IF_FALSE);
     uint32_t exit = l->chunk->count;
@@ -32,4 +34,16 @@ void compile_while(L *l, AstNode *n) {
     emit_op(l, OP_JUMP);
     emit_u32(l, loop);
     patch_u32(l, exit, l->chunk->count);
+    loop_finish(l);
+}
+
+void compile_repeat(L *l, AstNode *n) {
+    loop_push(l);
+    uint32_t start = l->chunk->count;
+    compile_block(l, n->as.repeat.body);
+    loop_set_continue(l, l->chunk->count);
+    compile_expr(l, n->as.repeat.cond);
+    emit_op(l, OP_JUMP_IF_FALSE);
+    emit_u32(l, start);
+    loop_finish(l);
 }

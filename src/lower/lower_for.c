@@ -13,6 +13,7 @@ static void emit_set(L *l, Binding *b) {
 static void compile_range_for(L *l, AstNode *n, AstNode *iter) {
     Scope scope;
     l_scope_push(l, &scope);
+    loop_push(l);
 
     compile_expr(l, iter->as.range.lo);
     Binding *var = l_declare(l, n->as.for_.name);
@@ -33,6 +34,7 @@ static void compile_range_for(L *l, AstNode *n, AstNode *iter) {
 
     compile_block(l, n->as.for_.body);
 
+    loop_set_continue(l, l->chunk->count);
     emit_get(l, var);
     emit_op(l, OP_CONST);
     emit_u32(l, add_const(l, value_int(1)));
@@ -42,6 +44,7 @@ static void compile_range_for(L *l, AstNode *n, AstNode *iter) {
     emit_op(l, OP_JUMP);
     emit_u32(l, loop);
     patch_u32(l, exit, l->chunk->count);
+    loop_finish(l);
 
     l_scope_pop(l, &scope);
 }
@@ -49,6 +52,7 @@ static void compile_range_for(L *l, AstNode *n, AstNode *iter) {
 static void compile_list_for(L *l, AstNode *n) {
     Scope scope;
     l_scope_push(l, &scope);
+    loop_push(l);
 
     StrId list_name = ast_str_add(l->ast, "$list", 5);
     StrId idx_name = ast_str_add(l->ast, "$i", 2);
@@ -80,6 +84,7 @@ static void compile_list_for(L *l, AstNode *n) {
 
     compile_block(l, n->as.for_.body);
 
+    loop_set_continue(l, l->chunk->count);
     emit_get(l, idx);
     emit_op(l, OP_CONST);
     emit_u32(l, add_const(l, value_int(1)));
@@ -89,6 +94,7 @@ static void compile_list_for(L *l, AstNode *n) {
     emit_op(l, OP_JUMP);
     emit_u32(l, loop);
     patch_u32(l, exit, l->chunk->count);
+    loop_finish(l);
 
     l_scope_pop(l, &scope);
 }
@@ -96,6 +102,7 @@ static void compile_list_for(L *l, AstNode *n) {
 static void compile_map_for(L *l, AstNode *n) {
     Scope scope;
     l_scope_push(l, &scope);
+    loop_push(l);
 
     StrId map_name = ast_str_add(l->ast, "$map", 4);
     StrId idx_name = ast_str_add(l->ast, "$i", 2);
@@ -133,6 +140,7 @@ static void compile_map_for(L *l, AstNode *n) {
 
     compile_block(l, n->as.for_.body);
 
+    loop_set_continue(l, l->chunk->count);
     emit_get(l, idx);
     emit_op(l, OP_CONST);
     emit_u32(l, add_const(l, value_int(1)));
@@ -142,6 +150,7 @@ static void compile_map_for(L *l, AstNode *n) {
     emit_op(l, OP_JUMP);
     emit_u32(l, loop);
     patch_u32(l, exit, l->chunk->count);
+    loop_finish(l);
 
     l_scope_pop(l, &scope);
 }

@@ -1441,6 +1441,7 @@ for it explicitly through a wrapper.
 | `E0216` | value that cannot be called |
 | `E0217` | unknown type or name that is not a type |
 | `E0218` | non-existent method on type |
+| `E0220` | `break` / `continue` outside a loop |
 | `E0301` | index out of bounds |
 | `E0302` | division by zero |
 | `E0303` | `nil` dereference |

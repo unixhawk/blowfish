@@ -1,0 +1,1 @@
+tests/verify/errors/18-break-outside.x:2:5: error[E0220]: `break` outside a loop
