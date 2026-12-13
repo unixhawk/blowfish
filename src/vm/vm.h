@@ -18,6 +18,12 @@ typedef struct {
 } VmAlloc;
 
 typedef struct {
+    uint32_t frame;
+    uint32_t sp;
+    uint32_t catch_ip;
+} Handler;
+
+typedef struct {
     Program *prog;
     Value   *globals;
     uint32_t gcount;
@@ -29,6 +35,10 @@ typedef struct {
     Frame   *frames;
     uint32_t fp;
     uint32_t fcap;
+
+    Handler *handlers;
+    uint32_t hcount;
+    uint32_t hcap;
 
     VmAlloc *allocs;
     uint32_t acount;

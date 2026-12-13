@@ -72,6 +72,9 @@ void check_stmt(V *v, NodeId id) {
     case N_ASSIGN:
         check_assign(v, n);
         break;
+    case N_THROW:
+        check_expr(v, n->as.throw_.value);
+        break;
     case N_RETURN:
         if (n->as.ret.has_value) {
             check_expr(v, n->as.ret.value);

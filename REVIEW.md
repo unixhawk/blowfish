@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 75 golden checks
+make test            # 77 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -77,6 +77,8 @@ locally.
 - Opcodes for arithmetic, control, collections, calls, classes, enums.
 - `OP_INVOKE` dispatches by method name on the instance; no vtable.
 - `OP_NEW` builds the instance from a map with fields in declaration order.
+- `OP_TRY` / `OP_END_TRY` / `OP_THROW` use a VM handler stack; throwing
+  unwinds frames to the nearest handler, restoring the saved stack pointer.
 
 ## Verification
 
@@ -87,6 +89,7 @@ locally.
 - `val`/`const` mutability, fields and mutating methods on `val` receivers;
 - `break` / `continue` only inside loops (`E0220`);
 - `&&` / `||` operands must be `bool`, with short-circuit lowering;
+- `try` / `catch` / `throw` bodies and the catch binding;
 - `self` typed in method bodies.
 
 Codes used: `E0201`–`E0218`, `E0400`, plus the lexer/parser ones.
@@ -105,7 +108,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 75 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 77 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -123,7 +126,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 4. **No Gills**: a single heap per VM, without grants or regions.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v1** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v2** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or

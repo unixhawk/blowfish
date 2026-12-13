@@ -1,0 +1,6 @@
+ok: 6
+caught: negative
+nested: 7
+loop caught 1
+loop caught 3
+i: 3

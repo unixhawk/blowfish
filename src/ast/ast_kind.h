@@ -30,6 +30,7 @@ typedef enum {
     N_EXPR_STMT,
     N_ASSIGN,
     N_RETURN,
+    N_THROW,
     N_IF,
     N_WHILE,
     N_BREAK,

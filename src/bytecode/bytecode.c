@@ -137,6 +137,7 @@ int bytecode_instr_len(OpCode op) {
     case OP_FIELD_SET:
     case OP_ENUM_IS:
     case OP_ENUM_ARG:
+    case OP_TRY:
         return 5;
     case OP_CALL:
     case OP_INVOKE:

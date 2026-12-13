@@ -28,7 +28,8 @@ bool opt_scan_chunk(Chunk *c, OptScan *s) {
         in->off = ip;
         in->op = c->code[ip];
         in->len = (uint32_t)len;
-        if ((in->op == OP_JUMP || in->op == OP_JUMP_IF_FALSE) &&
+        if ((in->op == OP_JUMP || in->op == OP_JUMP_IF_FALSE ||
+             in->op == OP_TRY) &&
             len == 5) {
             uint32_t t = opt_rd32(c->code + ip + 1);
             if (t > n) {

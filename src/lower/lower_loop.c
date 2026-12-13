@@ -20,6 +20,7 @@ void loop_push(L *l) {
     }
     LoopCtx *c = &l->loops[l->loop_count++];
     c->continue_to = 0;
+    c->try_base = l->try_depth;
     c->has_continue = false;
     c->breaks = NULL;
     c->bcount = c->bcap = 0;
@@ -52,6 +53,7 @@ void loop_continue(L *l, BlowfishSpan span) {
         return;
     }
     LoopCtx *c = &l->loops[l->loop_count - 1];
+    try_pop_to(l, c->try_base);
     emit_op(l, OP_JUMP);
     if (c->has_continue) {
         emit_u32(l, c->continue_to);
@@ -72,6 +74,7 @@ void loop_break(L *l, BlowfishSpan span) {
         return;
     }
     LoopCtx *c = &l->loops[l->loop_count - 1];
+    try_pop_to(l, c->try_base);
     if (c->bcount == c->bcap) {
         size_t cap = c->bcap ? c->bcap * 2 : 4;
         c->breaks = (uint32_t *)xrealloc(c->breaks, cap * sizeof(uint32_t));

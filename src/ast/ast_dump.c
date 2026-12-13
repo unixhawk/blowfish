@@ -84,6 +84,7 @@ void dump_node(const Ast *ast, NodeId id, int depth, FILE *out) {
     case N_EXPR_STMT:
     case N_ASSIGN:
     case N_RETURN:
+    case N_THROW:
     case N_IF:
     case N_WHILE:
     case N_BREAK:

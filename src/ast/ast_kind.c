@@ -24,6 +24,7 @@ const char *ast_kind_name(NodeKind kind) {
     case N_EXPR_STMT: return "EXPR_STMT";
     case N_ASSIGN: return "ASSIGN";
     case N_RETURN: return "RETURN";
+    case N_THROW: return "THROW";
     case N_IF: return "IF";
     case N_WHILE: return "WHILE";
     case N_BREAK: return "BREAK";

@@ -57,6 +57,7 @@ typedef struct {
 
 typedef struct {
     uint32_t  continue_to;
+    size_t    try_base;
     bool      has_continue;
     uint32_t *breaks;
     size_t    bcount;
@@ -103,6 +104,8 @@ typedef struct {
     size_t    ret_count;
     size_t    ret_cap;
     size_t    inline_active;
+    size_t    inline_try_base;
+    size_t    try_depth;
 
     LoopCtx *loops;
     size_t   loop_count;
@@ -144,12 +147,16 @@ void compile_match(L *l, AstNode *n);
 
 void compile_expr(L *l, NodeId id);
 void compile_block(L *l, NodeId id);
+void compile_var(L *l, AstNode *n);
+void compile_assign(L *l, AstNode *n);
 void compile_stmt(L *l, NodeId id);
 void compile_function(L *l, NodeId id);
 void compile_for(L *l, AstNode *n);
 void compile_if(L *l, AstNode *n);
 void compile_while(L *l, AstNode *n);
 void compile_repeat(L *l, AstNode *n);
+void compile_try(L *l, AstNode *n);
+void try_pop_to(L *l, size_t depth);
 
 void loop_push(L *l);
 void loop_set_continue(L *l, uint32_t off);

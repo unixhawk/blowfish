@@ -84,6 +84,8 @@ bool lower_inline_ast(L *l, AstNode *fn, AstNode *n, uint32_t key) {
         emit_local_set(l, p->index);
     }
 
+    size_t saved_try_base = l->inline_try_base;
+    l->inline_try_base = l->try_depth;
     if (block) {
         size_t base = l->ret_count;
         l->inline_active++;
@@ -97,6 +99,7 @@ bool lower_inline_ast(L *l, AstNode *fn, AstNode *n, uint32_t key) {
     } else {
         compile_expr(l, fn->as.func.body_expr);
     }
+    l->inline_try_base = saved_try_base;
 
     l_scope_pop(l, &scope);
     free(slots);
@@ -125,6 +128,7 @@ void compile_return(L *l, AstNode *n) {
     } else {
         emit_op(l, OP_NIL);
     }
+    try_pop_to(l, l->inline_active ? l->inline_try_base : 0);
     if (l->inline_active > 0) {
         emit_op(l, OP_JUMP);
         if (l->ret_count == l->ret_cap) {

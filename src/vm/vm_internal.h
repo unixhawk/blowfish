@@ -11,6 +11,8 @@ void     vm_push(VM *vm, Value v);
 void    *vm_alloc(VM *vm, size_t size);
 Value    vm_pop(VM *vm);
 void     vm_push_frame(VM *vm, uint32_t chunk, uint32_t base);
+void     vm_handler_push(VM *vm, uint32_t catch_ip);
+bool     vm_throw(VM *vm, Value ex, const char **err);
 uint32_t vm_read_u32(Chunk *c, uint32_t *ip);
 bool     vm_do_return(VM *vm, Value result);
 bool     vm_runtime_error(const char *msg);
@@ -35,6 +37,8 @@ void vm_access(VM *vm, Frame *f, OpCode op, uint32_t slot);
 
 bool vm_collection_op(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
                       const char **err);
+bool vm_object_op(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
+                  const char **err);
 bool vm_index_stack(VM *vm, const char **err);
 bool vm_len_stack(VM *vm, const char **err);
 void vm_call_stack(VM *vm, uint32_t chunk, uint32_t argc);

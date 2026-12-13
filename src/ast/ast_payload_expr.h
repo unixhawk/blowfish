@@ -23,6 +23,10 @@ typedef struct {
 } AstReturn;
 
 typedef struct {
+    NodeId value;
+} AstThrow;
+
+typedef struct {
     NodeId cond;
     NodeId then_block;
     NodeId else_stmt;

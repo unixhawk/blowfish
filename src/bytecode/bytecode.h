@@ -55,6 +55,9 @@ typedef enum {
     OP_NEW_ENUM,
     OP_ENUM_IS,
     OP_ENUM_ARG,
+    OP_TRY,
+    OP_END_TRY,
+    OP_THROW,
     OP_HALT
 } OpCode;
 

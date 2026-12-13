@@ -33,6 +33,7 @@ void vm_free(VM *vm) {
     free(vm->globals);
     free(vm->stack);
     free(vm->frames);
+    free(vm->handlers);
     memset(vm, 0, sizeof(*vm));
 }
 
@@ -82,6 +83,19 @@ void vm_push_frame(VM *vm, uint32_t chunk, uint32_t base) {
     f->base = base;
 }
 
+void vm_handler_push(VM *vm, uint32_t catch_ip) {
+    if (vm->hcount == vm->hcap) {
+        uint32_t cap = vm->hcap ? vm->hcap * 2 : 16;
+        vm->handlers =
+            (Handler *)xrealloc(vm->handlers, cap * sizeof(Handler));
+        vm->hcap = cap;
+    }
+    Handler *h = &vm->handlers[vm->hcount++];
+    h->frame = vm->fp - 1;
+    h->sp = vm->sp;
+    h->catch_ip = catch_ip;
+}
+
 uint32_t vm_read_u32(Chunk *c, uint32_t *ip) {
     uint32_t v = (uint32_t)c->code[*ip] |
                  ((uint32_t)c->code[*ip + 1] << 8) |
@@ -94,6 +108,10 @@ uint32_t vm_read_u32(Chunk *c, uint32_t *ip) {
 /* Returns true if the program has finished. */
 bool vm_do_return(VM *vm, Value result) {
     Frame fr = vm->frames[--vm->fp];
+    while (vm->hcount > 0 &&
+           vm->handlers[vm->hcount - 1].frame >= vm->fp) {
+        vm->hcount--;
+    }
     vm->sp = fr.base;
     if (vm->fp == 0) {
         return true;

@@ -128,6 +128,14 @@ NodeId parse_stmt(P *p) {
         return parse_try(p);
     case TK_KW_RETURN:
         return parse_return(p);
+    case TK_KW_THROW: {
+        BlowfishSpan span = p->cur.span;
+        advance(p);
+        NodeId value = parse_expr(p);
+        NodeId id = ast_add(p->ast, N_THROW, span);
+        ast_node(p->ast, id)->as.throw_.value = value;
+        return id;
+    }
     case TK_KW_BREAK: {
         BlowfishSpan span = p->cur.span;
         advance(p);

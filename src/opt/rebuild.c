@@ -53,7 +53,8 @@ bool opt_rebuild(Chunk *c, OptScan *s, const uint8_t *remove,
         uint32_t target = UINT32_MAX;
         if (newjump && newjump[i] != UINT32_MAX) {
             target = newjump[i];
-        } else if (in->op == OP_JUMP || in->op == OP_JUMP_IF_FALSE) {
+        } else if (in->op == OP_JUMP || in->op == OP_JUMP_IF_FALSE ||
+                   in->op == OP_TRY) {
             target = opt_rd32(old + in->off + 1);
         }
         if (target == UINT32_MAX) {

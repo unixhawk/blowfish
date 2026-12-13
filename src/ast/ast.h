@@ -49,6 +49,7 @@ typedef struct {
         AstExprStmt   expr_stmt;
         AstAssign     assign;
         AstReturn     ret;
+        AstThrow      throw_;
         AstIf         if_;
         AstWhile      while_;
         AstUnary      unary;
