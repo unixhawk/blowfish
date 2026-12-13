@@ -15,11 +15,11 @@ typedef struct {
     void          *user;
 } BlowHostEntry;
 
-typedef struct {
+struct Frame {
     uint32_t chunk;
     uint32_t ip;
     uint32_t base;
-} Frame;
+};
 
 typedef struct {
     uint32_t frame;
@@ -53,6 +53,9 @@ typedef struct {
     uint32_t qhead;
     uint32_t qcount;
     uint32_t qcap;
+
+    Task *current_task;
+    bool  yielded;
 
     Gills gills;
 

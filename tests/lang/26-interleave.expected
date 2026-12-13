@@ -1,0 +1,3 @@
+start
+after: ABABAB
+results: 3 3 ABABAB

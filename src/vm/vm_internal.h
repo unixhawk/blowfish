@@ -28,6 +28,9 @@ bool     vm_task_await(VM *vm, Task *t, Value *result, const char **err);
 void     vm_task_enqueue(VM *vm, Task *t);
 Task    *vm_task_next(VM *vm);
 bool     vm_task_yield(VM *vm);
+bool     vm_sched_yield_main(VM *vm);
+bool     vm_sched_await(VM *vm, Task *target, bool has_target, Value *out,
+                        const char **err);
 bool     vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                        Value arg, Value *result, bool *handled,
                        const char **err);

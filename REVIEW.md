@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 87 golden checks
+make test            # 88 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -116,7 +116,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 87 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 88 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -130,9 +130,9 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 2. **Enums with a base are `V_ENUM`**, not raw integers; `as u8` and the C
    layout are missing.
 3. **Partial tasks, no threads/native**; `spawn f(args)` creates a deferred
-   task and `await` runs it synchronously with a cached result. `yield()` runs
-   the next queued task to completion; tasks do not suspend or interleave yet,
-   and `thread`/`ref` have no execution. Host-grant
+   task and `await` runs it with a cached result. Each task owns its stack and
+   frames; `yield()` suspends it and the scheduler resumes tasks FIFO. There is
+   no preemption and `thread`/`ref` have no execution. Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those
    names also require a `raw` block in v0. Host functions exchange primitives
@@ -167,8 +167,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 1. **Gills**: host grants, pointer arithmetic, slices and `raw` blocks exist;
    next are revocation inside a run, layout intrinsics, and per-thread heaps.
-2. **Tasks and threads**: add suspension/interleaving to the existing
-   `spawn`/`await`/`yield`, then `thread`, channels, `Shared`/`atom`.
+2. **Tasks and threads**: cooperative suspension works; next are `thread`,
+   channels, `Shared`/`atom`.
 3. **Object model with value semantics** for classes.
 4. **`native c` + `extern`** and the runner profile without libc.
 5. **Cubes**: manifest, dependencies, capabilities, `cube build/audit/size`.

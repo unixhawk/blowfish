@@ -47,13 +47,14 @@ void vm_task_enqueue(VM *vm, Task *t) {
 }
 
 bool vm_task_yield(VM *vm) {
-    Task *t = vm_task_next(vm);
-    if (t) {
-        Value r;
-        const char *err = NULL;
-        if (!vm_task_await(vm, t, &r, &err)) {
-            return false;
-        }
+    if (vm->current_task) {
+        vm_task_enqueue(vm, vm->current_task);
+        vm_push(vm, value_nil());
+        vm->yielded = true;
+        return true;
+    }
+    if (!vm_sched_yield_main(vm)) {
+        return false;
     }
     vm_push(vm, value_nil());
     return true;
@@ -69,26 +70,4 @@ Task *vm_task_next(VM *vm) {
     }
     vm->qhead = 0;
     return NULL;
-}
-
-bool vm_task_await(VM *vm, Task *t, Value *result, const char **err) {
-    if (t->done) {
-        *result = t->result;
-        return true;
-    }
-    uint32_t stop_fp = vm->fp;
-    for (uint32_t i = 0; i < t->argc; i++) {
-        vm_push(vm, t->args[i]);
-    }
-    vm_call_stack(vm, t->chunk, t->argc);
-
-    Value r;
-    if (!vm_exec(vm, stop_fp, &r)) {
-        *err = "task failed";
-        return false;
-    }
-    t->done = true;
-    t->result = r;
-    *result = r;
-    return true;
 }

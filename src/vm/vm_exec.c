@@ -153,9 +153,8 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             break;
         }
         case OP_YIELD:
-            if (!vm_task_yield(vm)) {
-                return false;
-            }
+            if (!vm_task_yield(vm)) return false;
+            if (vm->yielded) return true;
             break;
         case OP_RETURN: {
             Value r = vm_pop(vm);

@@ -88,7 +88,16 @@ static void mark_roots(VM *vm) {
         mark_value(vm, vm->stack[i]);
     }
     for (uint32_t i = 0; i < vm->qcount; i++) {
-        mark_value(vm, value_task(vm->runq[vm->qhead + i]));
+        Task *t = vm->runq[vm->qhead + i];
+        mark_value(vm, value_task(t));
+        if (t->started && t->stack) {
+            for (uint32_t j = 0; j < t->sp; j++) {
+                mark_value(vm, t->stack[j]);
+            }
+        }
+    }
+    if (vm->current_task) {
+        mark_value(vm, value_task(vm->current_task));
     }
 }
 

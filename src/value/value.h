@@ -20,6 +20,7 @@ typedef enum {
 } ValueKind;
 
 typedef struct Task Task;
+typedef struct Frame Frame;
 
 typedef struct List {
     struct Value *items;
@@ -63,6 +64,14 @@ struct Task {
     Value   *args;
     bool     done;
     Value    result;
+
+    bool     started;
+    Value   *stack;
+    uint32_t sp;
+    uint32_t scap;
+    Frame   *frames;
+    uint32_t fp;
+    uint32_t fcap;
 };
 
 struct EnumVal {
