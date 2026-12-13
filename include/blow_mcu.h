@@ -6,7 +6,8 @@
 
 /* Portable core profile: bytecode comes from memory and output goes to a
  * host callback. Tasks, threads, channels, Shared, atomics and native code are
- * not part of this profile. */
+ * not part of this profile. The reference image is freestanding on x86-64
+ * Linux: static allocator, tiny formatter and syscall I/O for read/write. */
 typedef struct {
     void (*write)(void *user, const char *data, size_t len);
     void *user;

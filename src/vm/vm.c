@@ -7,7 +7,9 @@
 static void *xrealloc(void *p, size_t n) {
     void *q = realloc(p, n);
     if (!q) {
+#ifndef BLOW_PROFILE_MCU
         fputs("blow: out of memory\n", stderr);
+#endif
         abort();
     }
     return q;

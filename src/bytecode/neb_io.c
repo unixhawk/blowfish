@@ -72,6 +72,7 @@ uint32_t neb_hash(const uint8_t *p, size_t n) {
     return h;
 }
 
+#ifndef BLOW_PROFILE_MCU
 bool neb_save(const char *path, NebBuf *b) {
     if (!b->ok) {
         return false;
@@ -116,6 +117,7 @@ bool neb_load(const char *path, NebBuf *b) {
     }
     return true;
 }
+#endif
 
 static const uint8_t *take(NebRd *r, size_t n) {
     if (!r->ok || n > r->len - r->pos) {

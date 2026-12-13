@@ -70,15 +70,16 @@ the local machine.
 | 57 | `Shared` deep copies for strings, lists and classes |
 | 58 | lock callbacks are non-preemptible critical sections |
 | 59 | portable MCU core profile (`blow_mcu.h`) |
+| 60 | freestanding static MCU image (no libc) |
 
-**Total: 105 green checks, clean build with `-Werror`.**
+**Total: 106 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, native ABI types, value semantics and MCU profile.
+intrinsics, native ABI types, value semantics and a real MCU port.
 
 | Suite | Checks |
 |---|---|
@@ -90,7 +91,7 @@ intrinsics, native ABI types, value semantics and MCU profile.
 | optimizations | 12 |
 | `.neb` + runner | 4 |
 | native C extraction + link | 5 |
-| MCU core profile | 1 |
+| MCU core profile | 2 |
 | gills memory trace | 1 |
 | C embedding | 1 |
 
@@ -170,8 +171,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   slices are bounded views of granted memory with permission bits, and returned
   strings are copied into the VM heap;
 - `blow_mcu_run` loads `.neb` from memory and writes through a callback; the
-  MCU profile excludes pthread, tasks, threads, channels, `Shared`, atomics and
-  native code, while the test host still provides libc and file loading;
+  reference image is freestanding and static on x86-64 Linux with a first-fit
+  allocator, a tiny formatter, raw syscalls and no libc; it excludes pthread,
+  tasks, threads, channels, `Shared`, atomics and native code;
 - `extern func f(...)` calls a host function by name at run time; an unlinked
   symbol fails with a runtime error; `native c { ... }` blocks are extracted
   verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
@@ -298,7 +300,7 @@ print("total:", total)
 - nested patterns in `match` (`Variant(Other(x))`);
 - slice results from native calls;
 - `Shared` of `ref`/pointer values;
-- a static allocator and syscall I/O for a truly libc-free MCU image;
+- a real MCU port (linker script, startup, UART, board hooks);
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

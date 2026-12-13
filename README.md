@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **105 automated checks**.
+This is not a mockup. It is a working MVP with **106 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -60,7 +60,7 @@ This is not a mockup. It is a working MVP with **105 automated checks**.
 | bitwise `& | ^ << >> ~` + compound forms | ✅ |
 | fixed-width integer ranges (`u8`…`i64`) | ✅ |
 | C embedding API (`blow.h`) | ✅ minimal |
-| MCU core profile (`blow_mcu.h`) | ✅ memory bytecode + sink |
+| MCU core profile (`blow_mcu.h`) | ✅ static, no libc (x86-64) |
 | host functions (`blow_register`) | ✅ primitives, string, slice |
 | `spawn` / `await` tasks | ✅ deferred, cached result |
 | task preemption + `yield()` timeslice | ✅ quantum, FIFO |
@@ -152,7 +152,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 105 checks
+make test               # 106 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -221,10 +221,11 @@ print(add(20, 22))   // 42
 ```
 
 For small targets, `blow_mcu.h` runs bytecode from a memory buffer and writes
-through a callback. The MCU core profile compiles without pthread, threads,
-channels, `Shared`, atomics, native code, the file loader or the CLI; the test
-host still loads the `.neb` and links libc for allocation and formatting. A
-static allocator and syscall I/O for a truly libc-free image are next.
+through a callback. The included reference image is **freestanding and static
+on x86-64 Linux**: no libc, no pthread, no CLI, no file loader inside the VM;
+it carries a first-fit static allocator, a tiny formatter and raw `read`/`write`
+syscalls. Bytecode is still loaded from a file by the tiny startup code, and
+the target is Linux rather than a real MCU.
 
 v0 host functions exchange `nil`, `bool`, `int`, `float`, `string` and slices.
 String arguments are NUL-terminated copies borrowed for the call; slices are
@@ -346,8 +347,8 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
    revocation inside a run, layout intrinsics, and per-thread heaps.
-2. A static allocator and syscall I/O for a truly libc-free image, then a real
-   MCU profile.
+2. A real MCU profile: linker script, startup, UART and a board port of the
+   memory/logging hooks.
 3. Value-semantics object model for classes.
 4. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
 5. Execution limits and JSON errors on top of the minimal embedding API.

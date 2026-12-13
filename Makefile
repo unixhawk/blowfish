@@ -92,7 +92,9 @@ MCU_SRCS := src/value/value.c src/gills/gills.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_out.c src/vm/vm_closure.c \
-        src/mcu/blow_mcu.c src/mcu/mcu_stubs.c
+        src/mcu/blow_mcu.c src/mcu/mcu_stubs.c \
+        src/mcu/mcu_runtime.c src/mcu/mcu_printf.c src/mcu/mcu_float.c \
+        src/mcu/mcu_main.c
 
 RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
         src/bytecode/bytecode.c \
@@ -127,10 +129,13 @@ $(EMBED_BIN): $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c \
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $(EMBED_BIN) \
 	    $(filter-out src/main.c,$(SRCS)) tests/embed/01-host.c -ldl -lm
 
-$(MCU_BIN): $(MCU_SRCS) tests/mcu/01-core.c include/blow_mcu.h \
+$(MCU_BIN): $(MCU_SRCS) src/mcu/start.S include/blow_mcu.h \
 	    $(HDRS) Makefile
 	$(CC) -std=c11 -O2 -g -Wall -Wextra -Werror -DBLOW_PROFILE_MCU \
-	    $(CPPFLAGS) -o $(MCU_BIN) $(MCU_SRCS) tests/mcu/01-core.c
+	    -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 \
+	    -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie \
+	    $(CPPFLAGS) -nostdlib -static -no-pie -Wl,-e,_start \
+	    -o $(MCU_BIN) $(MCU_SRCS) src/mcu/start.S -lgcc
 
 test: $(BIN) $(RUNNER) $(EMBED_BIN) $(MCU_BIN)
 	sh tests/run.sh

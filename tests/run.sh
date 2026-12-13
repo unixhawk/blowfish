@@ -391,7 +391,7 @@ if [ -x ./blow-mcu-test ]; then
     f=tests/mcu/01-core.x
     d=$(mktemp -d)
     if "$BIN" build "$f" "$d/a.neb" >/dev/null 2>&1; then
-        ./blow-mcu-test "$d/a.neb" >"$d/out" 2>/dev/null || true
+        timeout 20 ./blow-mcu-test "$d/a.neb" >"$d/out" 2>/dev/null || true
         if diff -u tests/mcu/01-core.expected "$d/out" >/dev/null 2>&1; then
             echo "ok      $f (mcu profile)"
         else
@@ -405,6 +405,26 @@ if [ -x ./blow-mcu-test ]; then
     fi
     rm -f "$d/a.neb" "$d/out"
     rmdir "$d"
+fi
+
+if [ -x ./blow-mcu-test ] && [ -d tests/mcu/fail ]; then
+    for f in tests/mcu/fail/*.x; do
+        [ -e "$f" ] || continue
+        d=$(mktemp -d)
+        if "$BIN" build "$f" "$d/a.neb" >/dev/null 2>&1; then
+            if timeout 20 ./blow-mcu-test "$d/a.neb" >/dev/null 2>"$d/err"; then
+                echo "FAIL    $f (mcu accepted)"
+                fail=1
+            else
+                echo "ok      $f (mcu rejected)"
+            fi
+        else
+            echo "FAIL    $f (mcu build)"
+            fail=1
+        fi
+        rm -f "$d/a.neb" "$d/err"
+        rmdir "$d"
+    done
 fi
 
 if [ -x ./blow-embed-test ]; then

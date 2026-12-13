@@ -70,6 +70,7 @@ static bool parse(Program *p, NebBuf *file, char *err, size_t errcap) {
     return ok;
 }
 
+#ifndef BLOW_PROFILE_MCU
 bool neb_read(Program *p, const char *path, char *err, size_t errcap) {
     NebBuf file;
     if (!neb_load(path, &file)) {
@@ -80,6 +81,7 @@ bool neb_read(Program *p, const char *path, char *err, size_t errcap) {
     neb_buf_free(&file);
     return ok;
 }
+#endif
 
 bool neb_read_mem(Program *p, const uint8_t *data, size_t len, char *err,
                   size_t errcap) {
@@ -96,6 +98,7 @@ bool neb_read_mem(Program *p, const uint8_t *data, size_t len, char *err,
     return ok;
 }
 
+#ifndef BLOW_PROFILE_MCU
 bool neb_is_file(const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) {
@@ -106,3 +109,4 @@ bool neb_is_file(const char *path) {
     fclose(f);
     return ok;
 }
+#endif
