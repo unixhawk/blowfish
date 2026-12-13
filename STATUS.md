@@ -38,15 +38,16 @@ the local machine.
 | 25 | inlining for methods through `self` |
 | 26 | hardening: ASan/UBSan + review docs |
 | 27 | `repeat … until`, `break`, `continue` |
+| 28 | short-circuit `&&` / `||` |
 
-**Total: 73 green checks, clean build with `-Werror`.**
+**Total: 75 green checks, clean build with `-Werror`.**
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
-| verify + verify errors | 19 |
-| `tests/lang` programs | 16 |
+| verify + verify errors | 20 |
+| `tests/lang` programs | 17 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -111,6 +112,7 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - values `nil`, `bool`, integers, `float`, `string`, lists, maps;
 - global and local variables, simple and compound assignments;
 - integer and float arithmetic, comparisons, `!`, `-`;
+- `&&` / `||` with short-circuit evaluation;
 - string concatenation;
 - `if` / `else`, `while`, `repeat … until`, `for x in a..b`, `a..=b`,
   `for x in list`, `for k, v in map`, `break` and `continue`;

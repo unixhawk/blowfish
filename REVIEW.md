@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 73 golden checks
+make test            # 75 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -86,6 +86,7 @@ locally.
 - exhaustive `match` on enums;
 - `val`/`const` mutability, fields and mutating methods on `val` receivers;
 - `break` / `continue` only inside loops (`E0220`);
+- `&&` / `||` operands must be `bool`, with short-circuit lowering;
 - `self` typed in method bodies.
 
 Codes used: `E0201`–`E0218`, `E0400`, plus the lexer/parser ones.
@@ -104,7 +105,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 73 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 75 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed

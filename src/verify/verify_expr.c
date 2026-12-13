@@ -1,3 +1,4 @@
+#include "token.h"
 #include "verify_internal.h"
 
 static void check_args(V *v, IdRange args) {
@@ -146,10 +147,19 @@ void check_expr(V *v, NodeId id) {
     case N_UNARY:
         check_expr(v, n->as.unary.operand);
         break;
-    case N_BINARY:
+    case N_BINARY: {
+        TokenKind op = (TokenKind)n->as.binary.op;
         check_expr(v, n->as.binary.lhs);
         check_expr(v, n->as.binary.rhs);
+        if (op == TK_AND_AND) {
+            check_condition(v, n->as.binary.lhs, "&&");
+            check_condition(v, n->as.binary.rhs, "&&");
+        } else if (op == TK_OR_OR) {
+            check_condition(v, n->as.binary.lhs, "||");
+            check_condition(v, n->as.binary.rhs, "||");
+        }
         break;
+    }
     case N_CAST:
         check_expr(v, n->as.cast.value);
         check_type(v, n->as.cast.type);

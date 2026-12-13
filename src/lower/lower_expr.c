@@ -85,6 +85,34 @@ void compile_expr(L *l, NodeId id) {
     }
     case N_BINARY: {
         TokenKind op = (TokenKind)n->as.binary.op;
+        if (op == TK_AND_AND) {
+            compile_expr(l, n->as.binary.lhs);
+            emit_op(l, OP_JUMP_IF_FALSE);
+            uint32_t lf = l->chunk->count;
+            emit_u32(l, 0);
+            compile_expr(l, n->as.binary.rhs);
+            emit_op(l, OP_JUMP);
+            uint32_t le = l->chunk->count;
+            emit_u32(l, 0);
+            patch_u32(l, lf, l->chunk->count);
+            emit_op(l, OP_FALSE);
+            patch_u32(l, le, l->chunk->count);
+            break;
+        }
+        if (op == TK_OR_OR) {
+            compile_expr(l, n->as.binary.lhs);
+            emit_op(l, OP_JUMP_IF_FALSE);
+            uint32_t lr = l->chunk->count;
+            emit_u32(l, 0);
+            emit_op(l, OP_TRUE);
+            emit_op(l, OP_JUMP);
+            uint32_t le = l->chunk->count;
+            emit_u32(l, 0);
+            patch_u32(l, lr, l->chunk->count);
+            compile_expr(l, n->as.binary.rhs);
+            patch_u32(l, le, l->chunk->count);
+            break;
+        }
         compile_expr(l, n->as.binary.lhs);
         compile_expr(l, n->as.binary.rhs);
         OpCode code = bin_op(op);

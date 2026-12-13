@@ -1,0 +1,1 @@
+tests/verify/errors/19-logic-type.x:2:8: error[E0203]: `&&` condition must be bool, got `int`
