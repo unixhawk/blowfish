@@ -1,0 +1,6 @@
+closure: 15
+apply: 17
+direct: 42
+bump: 3 7
+list capture: 20
+survives GC: 101

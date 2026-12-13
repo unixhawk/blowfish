@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **92 automated checks**.
+This is not a mockup. It is a working MVP with **93 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -67,6 +67,7 @@ This is not a mockup. It is a working MVP with **92 automated checks**.
 | `channel(cap)` + `send`/`recv` | ✅ buffered, blocking |
 | `Shared` cell (`get`/`set`/`add`) | ✅ mutex, primitives |
 | `atom` load/store + orderings | ✅ C11 atomics |
+| `func(...)` closures + captures | ✅ by value, higher-order |
 | host grants + byte pointer `read`/`write`/`offset` | ✅ v0 |
 | pointer arithmetic + slices (`p + n`, `p.as_slice(n)`) | ✅ v0 |
 | `raw { }` access control for pointer dereference | ✅ v0 |
@@ -148,7 +149,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 92 checks
+make test               # 93 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -289,12 +290,15 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   `channel(cap)` gives threads a buffered channel of primitives with blocking
   `send`/`recv`. `Shared(v)` is a mutex-protected cell (`get`/`set`/`add`) and
   `atom(v)` is a C11 atomic (`load`/`store` with explicit `relaxed`, `acquire`,
-  `release`, `seqcst`). Both hold primitives only; `Shared` closures and
-  `native c` are still missing. Gills tracks every heap block with its size,
+  `release`, `seqcst`). Both hold primitives only. `func(x) { ... }` creates a
+  first-class closure; captures are copied by value, calls go through
+  `OP_CALL_VALUE`, and nested captures more than one level deep are rejected.
+  `Shared` closures and `native c` are still missing. Gills tracks every heap
+  block with its size,
   peak and optional limit; host grants expose bounds-checked byte pointers,
   arithmetic and slices, and pointer dereference requires an explicit
   `raw { }` block (`E0210` otherwise).
-- `.neb` v12 uses FNV-1a; cryptographic signing arrives with the embedded profile.
+- `.neb` v13 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 [`STATUS.md`](./STATUS.md).
@@ -312,7 +316,7 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
    revocation inside a run, layout intrinsics, and per-thread heaps.
-2. Preemption and `Shared` closures, then `native c`.
+2. Preemption and `Shared.lock(func)` closures, then `native c`.
 3. Value-semantics object model for classes.
 4. `native c` + `extern func` + a libc-free runner.
 5. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.

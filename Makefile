@@ -40,6 +40,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/lower/lower_try.c src/lower/lower_assign.c \
         src/lower/lower_width.c src/lower/lower_raw.c \
         src/lower/lower_spawn.c src/lower/lower_shared.c \
+        src/lower/lower_closure.c \
         src/opt/opt.c src/opt/fold.c src/opt/fold_eval.c \
         src/opt/scan.c src/opt/rebuild.c src/opt/dce.c src/opt/thread.c \
         src/opt/propagate.c \
@@ -53,7 +54,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
         src/vm/vm_channel.c src/vm/vm_shared.c \
-        src/vm/vm_atom.c \
+        src/vm/vm_atom.c src/vm/vm_closure.c \
         src/embed/blow_vm.c src/embed/blow_grant.c src/embed/blow_host.c \
         src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
         src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
@@ -88,7 +89,7 @@ RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
         src/vm/vm_channel.c src/vm/vm_shared.c \
-        src/vm/vm_atom.c \
+        src/vm/vm_atom.c src/vm/vm_closure.c \
         src/cli/run_neb.c src/main.c
 
 all: $(BIN) $(RUNNER)

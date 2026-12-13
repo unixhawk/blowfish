@@ -161,11 +161,33 @@ NodeId parse_primary(P *p) {
     case TK_LBRACE:
         return parse_map(p);
     case TK_KW_FUNC:
-    case TK_KW_FN:
-        diag_here(p, "E0102", span,
-                  "lambda expressions are not implemented yet");
+    case TK_KW_FN: {
         advance(p);
-        return ast_add(p->ast, N_ERROR, span);
+        IdRange params = parse_params(p);
+        TypeId ret = BLOW_NONE;
+        bool has_ret = false;
+        if (match(p, TK_COLON)) {
+            ret = parse_type(p);
+            has_ret = true;
+        }
+        if (!at(p, TK_LBRACE)) {
+            diag_here(p, "E0102", p->cur.span,
+                      "expected lambda body, found %s",
+                      token_kind_name(p->cur.kind));
+            return ast_add(p->ast, N_ERROR, span);
+        }
+        NodeId body = parse_block(p);
+        NodeId id = ast_add(p->ast, N_FUNC, span);
+        AstNode *n = ast_node(p->ast, id);
+        n->as.func.name = ast_str_add(p->ast, "lambda", 6);
+        n->as.func.params = params;
+        n->as.func.ret = ret;
+        n->as.func.has_ret = has_ret;
+        n->as.func.body = body;
+        n->as.func.body_expr = BLOW_NONE;
+        n->as.func.expr_body = false;
+        return id;
+    }
     default:
         diag_here(p, "E0102", span, "expected expression, found %s",
                   token_kind_name(p->cur.kind));

@@ -121,6 +121,6 @@ void compile_function(L *l, NodeId id) {
     }
     emit_op(l, OP_RETURN);
 
-    c->local_count = l->locals;
+    program_chunk(l->prog, l->funcs[fi].chunk)->local_count = l->locals;
     l_scope_pop(l, &scope);
 }

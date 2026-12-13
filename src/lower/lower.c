@@ -43,7 +43,6 @@ Binding *l_lookup(L *l, StrId name) {
     }
     return NULL;
 }
-
 Binding *l_declare(L *l, StrId name) {
     Scope *s = l->scope;
     if (s->n == s->cap) {
@@ -54,6 +53,7 @@ Binding *l_declare(L *l, StrId name) {
     Binding *b = &s->binds[s->n++];
     b->name = name;
     b->type = BLOW_NONE;
+    b->depth = l->depth;
     if (l->top_level && s == l->root) {
         b->global = true;
         b->index = (int)l->prog->global_count++;

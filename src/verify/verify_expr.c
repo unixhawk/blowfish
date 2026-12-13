@@ -43,13 +43,9 @@ static void check_call_arg_types(V *v, AstNode *call, Sym *sym) {
 }
 
 static void check_class_args(V *v, AstNode *call, Sym *sym) {
-    if (sym->node == BLOW_NONE || sym->node >= v->ast->node_count) {
-        return;
-    }
+    if (sym->node == BLOW_NONE || sym->node >= v->ast->node_count) return;
     AstNode *cls = &v->ast->nodes[sym->node];
-    if (cls->kind != N_CLASS) {
-        return;
-    }
+    if (cls->kind != N_CLASS) return;
     uint32_t given = call->as.call.args.count;
     if (given > cls->as.class_.fields.count) {
         diag(v, "E0204", call->span,
@@ -97,6 +93,9 @@ void check_expr(V *v, NodeId id) {
     AstNode *n = &v->ast->nodes[id];
 
     switch (n->kind) {
+    case N_FUNC:
+        check_func_body(v, n);
+        break;
     case N_IDENT: {
         if (!scope_find(v->scope, n->as.ident.name)) {
             char nb[64];
@@ -124,7 +123,7 @@ void check_expr(V *v, NodeId id) {
                 check_call_arg_types(v, n, sym);
             } else if (sym->kind == SYM_CLASS) {
                 check_class_args(v, n, sym);
-            } else {
+            } else if (sym->kind != SYM_VAR) {
                 diag(v, "E0216", c->span, "`%s` is not callable", nb);
             }
         } else if (c->kind == N_MEMBER) {

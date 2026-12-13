@@ -21,7 +21,8 @@ typedef enum {
     V_THREAD,
     V_CHANNEL,
     V_SHARED,
-    V_ATOM
+    V_ATOM,
+    V_FUNC
 } ValueKind;
 
 typedef enum {
@@ -35,6 +36,7 @@ typedef enum {
 typedef struct Channel Channel;
 typedef struct Shared Shared;
 typedef struct Atom Atom;
+typedef struct Closure Closure;
 
 typedef struct Task Task;
 typedef struct Thread Thread;
@@ -77,8 +79,15 @@ typedef struct Value {
         Channel *channel;
         Shared  *shared;
         Atom    *atom;
+        Closure *closure;
     } as;
 } Value;
+
+struct Closure {
+    uint32_t chunk;
+    uint32_t count;
+    Value   *captures;
+};
 
 struct Thread {
     pthread_t tid;
@@ -166,6 +175,7 @@ Value value_thread(Thread *thread);
 Value value_channel(Channel *ch);
 Value value_shared(Shared *shared);
 Value value_atom(Atom *atom);
+Value value_closure(Closure *closure);
 
 void value_print(FILE *out, Value v);
 bool value_equal(Value a, Value b);

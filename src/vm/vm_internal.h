@@ -32,7 +32,9 @@ bool     vm_op_thread(VM *vm, uint32_t chunk, uint32_t argc,
                       const char **err);
 bool     vm_thread_join(VM *vm, Thread *t, Value *result, const char **err);
 void     vm_threads_join_all(VM *vm);
-bool     vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip);
+bool     vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f);
+bool     vm_closure_op(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f,
+                       const char **err);
 bool     vm_op_channel(VM *vm, const char **err);
 bool     vm_op_shared(VM *vm, const char **err);
 bool     vm_op_atom(VM *vm, const char **err);

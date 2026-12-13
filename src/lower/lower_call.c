@@ -117,8 +117,7 @@ void compile_call(L *l, AstNode *n) {
     }
 
     if (callee->kind != N_IDENT) {
-        diag_l(l, "E0400", n->span,
-               "only named calls are supported by bytecode v0");
+        lower_value_call(l, n, n->as.call.callee, argc);
         return;
     }
 
@@ -147,15 +146,7 @@ void compile_call(L *l, AstNode *n) {
         emit_op(l, OP_YIELD);
         return;
     }
-    OpCode obj_op;
-    if (lower_object_builtin(l, callee->as.ident.name, &obj_op)) {
-        if (argc != 1) {
-            diag_l(l, "E0204", n->span,
-                   "constructor expects one argument");
-            return;
-        }
-        compile_args(l, n);
-        emit_op(l, obj_op);
+    if (lower_object_ctor(l, n, callee->as.ident.name, argc)) {
         return;
     }
     if (lower_name_is(l, callee->as.ident.name, "grant")) {
@@ -181,6 +172,10 @@ void compile_call(L *l, AstNode *n) {
         emit_op(l, OP_CALL_HOST);
         emit_u32(l, lower_name_id(l, callee->as.ident.name));
         emit_u32(l, argc);
+        return;
+    }
+    if (l_lookup(l, callee->as.ident.name)) {
+        lower_value_call(l, n, n->as.call.callee, argc);
         return;
     }
     int fi = func_find(l, callee->as.ident.name);

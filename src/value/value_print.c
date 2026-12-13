@@ -68,6 +68,9 @@ void value_print(FILE *out, Value v) {
     case V_ATOM:
         fputs("atom", out);
         break;
+    case V_FUNC:
+        fprintf(out, "func<%u>", v.as.closure->chunk);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         fwrite(e->enum_text, 1, e->enum_len, out);

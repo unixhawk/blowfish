@@ -114,6 +114,9 @@ static void add_value(StrBuf *b, Value v) {
     case V_ATOM:
         add(b, "atom", 4);
         break;
+    case V_FUNC:
+        addf(b, "func<%u>", v.as.closure->chunk);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         add(b, e->enum_text, e->enum_len);

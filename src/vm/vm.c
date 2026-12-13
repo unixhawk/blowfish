@@ -78,6 +78,9 @@ void vm_push_frame(VM *vm, uint32_t chunk, uint32_t base) {
     f->chunk = chunk;
     f->ip = 0;
     f->base = base;
+    f->captures = NULL;
+    f->cap_count = 0;
+    f->closure = false;
 }
 
 void vm_handler_push(VM *vm, uint32_t catch_ip) {
@@ -109,7 +112,7 @@ bool vm_do_return(VM *vm, Value result, uint32_t stop_fp, Value *out) {
            vm->handlers[vm->hcount - 1].frame >= vm->fp) {
         vm->hcount--;
     }
-    vm->sp = fr.base;
+    vm->sp = fr.closure ? fr.base - 1 : fr.base;
     if (vm->fp == stop_fp) {
         if (out) {
             *out = result;

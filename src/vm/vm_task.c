@@ -60,7 +60,7 @@ bool vm_task_yield(VM *vm) {
     return true;
 }
 
-bool vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip) {
+bool vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f) {
     const char *err = NULL;
     bool ok;
     if (op == OP_CHANNEL) {
@@ -69,6 +69,9 @@ bool vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip) {
         ok = vm_op_shared(vm, &err);
     } else if (op == OP_ATOM) {
         ok = vm_op_atom(vm, &err);
+    } else if (op == OP_GET_CAPTURE || op == OP_CLOSURE ||
+               op == OP_CALL_VALUE) {
+        ok = vm_closure_op(vm, op, c, ip, f, &err);
     } else {
         uint32_t chunk = vm_read_u32(c, ip);
         uint32_t argc = vm_read_u32(c, ip);

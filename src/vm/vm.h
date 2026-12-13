@@ -19,6 +19,9 @@ struct Frame {
     uint32_t chunk;
     uint32_t ip;
     uint32_t base;
+    Value   *captures;
+    uint32_t cap_count;
+    bool     closure;
 };
 
 typedef struct {

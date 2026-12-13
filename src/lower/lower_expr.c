@@ -26,7 +26,6 @@ static OpCode bin_op(TokenKind k) {
     default: return OP_HALT;
     }
 }
-
 void compile_expr(L *l, NodeId id) {
     if (id == BLOW_NONE || id >= l->ast->node_count) {
         return;
@@ -70,9 +69,10 @@ void compile_expr(L *l, NodeId id) {
             emit_op(l, OP_NIL);
             break;
         }
-        emit_get(l, b);
+        if (!lower_emit_ident(l, b, n)) emit_get(l, b);
         break;
     }
+    case N_FUNC: compile_lambda(l, n); break;
     case N_UNARY: {
         TokenKind op = (TokenKind)n->as.unary.op;
         if (op == TK_KW_SPAWN || op == TK_KW_THREAD) {

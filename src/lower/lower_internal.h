@@ -1,11 +1,9 @@
 #ifndef BLOW_LOWER_INTERNAL_H
 #define BLOW_LOWER_INTERNAL_H
-
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-
 #include "ast.h"
 #include "bytecode.h"
 #include "diag.h"
@@ -13,11 +11,15 @@
 #include "token.h"
 
 typedef struct {
-    StrId  name;
-    int    index;
-    bool   global;
-    TypeId type;
+    StrId    name;
+    int      index;
+    bool     global;
+    TypeId   type;
+    uint32_t depth;
 } Binding;
+typedef struct {
+    uint32_t *slots, count, cap;
+} Caps;
 
 typedef struct Scope {
     struct Scope *parent;
@@ -80,6 +82,8 @@ typedef struct {
     Scope *root;
     int    locals;
     bool   top_level;
+    uint32_t depth;
+    Caps    *caps;
 
     FuncEntry *funcs;
     size_t     fcount;
@@ -184,8 +188,11 @@ double  lower_float_literal(const char *s, uint32_t n);
 
 void     lower_name_buf(L *l, StrId id, char *buf, size_t cap);
 bool     lower_name_is(L *l, StrId id, const char *s);
-bool     lower_object_builtin(L *l, StrId name, OpCode *op);
+bool     lower_object_ctor(L *l, AstNode *n, StrId name, uint32_t argc);
 bool     lower_emit_order(L *l, AstNode *n);
+bool     lower_emit_ident(L *l, Binding *b, AstNode *n);
+bool     compile_lambda(L *l, AstNode *n);
+void     lower_value_call(L *l, AstNode *n, NodeId callee, uint32_t argc);
 uint32_t lower_name_id(L *l, StrId id);
 void     compile_call(L *l, AstNode *n);
 int  lower_method_id(L *l, StrId name);

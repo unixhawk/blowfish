@@ -74,6 +74,9 @@ typedef enum {
     OP_CHANNEL,
     OP_SHARED,
     OP_ATOM,
+    OP_GET_CAPTURE,
+    OP_CLOSURE,
+    OP_CALL_VALUE,
     OP_HALT
 } OpCode;
 

@@ -57,8 +57,9 @@ the local machine.
 | 44 | real `thread` + `join` |
 | 45 | buffered channels (`channel`, `send`, `recv`) |
 | 46 | `Shared` cell + `atom` load/store |
+| 47 | closures + higher-order calls |
 
-**Total: 92 green checks, clean build with `-Werror`.**
+**Total: 93 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -72,7 +73,7 @@ intrinsics, `native c`, value semantics, MCU profile and preemption.
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 30 |
+| `tests/lang` programs | 31 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -160,6 +161,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - `Shared(v)` is a mutex-protected primitive cell with `get`, `set` and `add`;
   `atom(v)` is a C11 atomic with `load`/`store` and explicit `relaxed`,
   `acquire`, `release`, `seqcst`; both can cross threads;
+- `func(params) { ... }` creates a closure with by-value captures; function
+  values can be stored, passed, returned and called (`OP_CALL_VALUE`); assigning
+  to a captured local and captures deeper than one level are rejected;
 - host grants: `blow_grant` / `blow_revoke`, language access via
   `grant("name")`, byte pointers with `read`, `write`, `offset`, pointer
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,
@@ -249,7 +253,7 @@ print("total:", total)
 
 - nested patterns in `match` (`Variant(Other(x))`);
 - `native c` / `extern`;
-- preemption, `Shared` closures, `Shared` of classes;
+- preemption, `Shared.lock(func)`, `Shared` of classes;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

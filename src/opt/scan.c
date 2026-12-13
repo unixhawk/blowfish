@@ -20,6 +20,13 @@ bool opt_scan_chunk(Chunk *c, OptScan *s) {
     bool valid = true;
     for (uint32_t ip = 0; ip < n;) {
         int len = bytecode_instr_len((OpCode)c->code[ip]);
+        if ((OpCode)c->code[ip] == OP_CLOSURE) {
+            if (ip + 9 > n) {
+                valid = false;
+                break;
+            }
+            len = 9 + 4 * (int)opt_rd32(c->code + ip + 5);
+        }
         if (len < 1 || ip + (uint32_t)len > n) {
             valid = false;
             break;

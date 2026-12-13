@@ -93,7 +93,7 @@ void compile_class_method(L *l, NodeId id, uint32_t chunk) {
     }
     emit_op(l, OP_RETURN);
 
-    c->local_count = l->locals;
+    program_chunk(l->prog, chunk)->local_count = l->locals;
     l_scope_pop(l, &scope);
 }
 

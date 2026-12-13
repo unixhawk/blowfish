@@ -114,6 +114,13 @@ Value value_atom(Atom *atom) {
     return v;
 }
 
+Value value_closure(Closure *closure) {
+    Value v = value_nil();
+    v.kind = V_FUNC;
+    v.as.closure = closure;
+    return v;
+}
+
 const char *value_kind_name(ValueKind k) {
     switch (k) {
     case V_NIL: return "nil";
@@ -131,6 +138,7 @@ const char *value_kind_name(ValueKind k) {
     case V_CHANNEL: return "channel";
     case V_SHARED: return "Shared";
     case V_ATOM: return "atom";
+    case V_FUNC: return "func";
     }
     return "?";
 }
@@ -170,6 +178,8 @@ bool value_equal(Value a, Value b) {
         return a.as.shared == b.as.shared;
     case V_ATOM:
         return a.as.atom == b.as.atom;
+    case V_FUNC:
+        return a.as.closure == b.as.closure;
     case V_ENUM: {
         EnumVal *x = a.as.enumv;
         EnumVal *y = b.as.enumv;

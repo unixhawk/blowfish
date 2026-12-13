@@ -86,6 +86,17 @@ static void mark_value(VM *vm, Value v) {
         }
         break;
     }
+    case V_FUNC: {
+        Closure *cl = v.as.closure;
+        if (!cl || !mark_ptr(vm, cl)) {
+            break;
+        }
+        mark_ptr(vm, cl->captures);
+        for (uint32_t i = 0; i < cl->count; i++) {
+            mark_value(vm, cl->captures[i]);
+        }
+        break;
+    }
     default:
         break;
     }

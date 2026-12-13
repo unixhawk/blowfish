@@ -75,6 +75,11 @@ void compile_assign(L *l, AstNode *n) {
         diag_l(l, "E0201", target->span, "undefined name");
         return;
     }
+    if (!b->global && b->depth != l->depth) {
+        diag_l(l, "E0400", target->span,
+               "cannot assign to a captured variable");
+        return;
+    }
 
     TokenKind op = (TokenKind)n->as.assign.op;
     if (op != TK_ASSIGN) {

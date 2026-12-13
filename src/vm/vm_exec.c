@@ -148,7 +148,10 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_CHANNEL:
         case OP_SHARED:
         case OP_ATOM:
-            if (!vm_op_dynamic(vm, op, c, &f->ip)) return false;
+        case OP_GET_CAPTURE:
+        case OP_CLOSURE:
+        case OP_CALL_VALUE:
+            if (!vm_op_dynamic(vm, op, c, &f->ip, f)) return false;
             break;
         case OP_YIELD:
             if (!vm_task_yield(vm)) return false;
@@ -156,16 +159,12 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             break;
         case OP_RETURN: {
             Value r = vm_pop(vm);
-            if (vm_do_return(vm, r, stop_fp, result)) {
-                return true;
-            }
+            if (vm_do_return(vm, r, stop_fp, result)) return true;
             break;
         }
-        case OP_PRINT: {
-            uint32_t argc = vm_read_u32(c, &f->ip);
-            vm_print_stack(vm, argc, vm->out);
+        case OP_PRINT:
+            vm_print_stack(vm, vm_read_u32(c, &f->ip), vm->out);
             break;
-        }
         case OP_POP:
             (void)vm_pop(vm);
             break;

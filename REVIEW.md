@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 92 golden checks
+make test            # 93 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -116,7 +116,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 92 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 93 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -137,8 +137,10 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    the OS thread, so cooperative tasks on the same VM should not share a
    channel. `Shared(v)` is a mutex-protected primitive cell with `get`/`set`/
    `add`, and `atom(v)` is a C11 atomic with `load`/`store` and explicit
-   orderings (`acqrel` is reserved for a future read-modify-write). There are
-   no `Shared` closures yet, so `lock(func)` from SPEC is not implemented; no
+   orderings (`acqrel` is reserved for a future read-modify-write).
+   `func(x) { ... }` creates a first-class closure; captures are copied by
+   value, assignment to a captured local is rejected, and captures deeper than
+   one lexical level are rejected. `Shared.lock(func)` is still missing; no
    preemption or `ref`. Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those
@@ -149,7 +151,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    heaps, and channels live outside them so send/recv can cross threads.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v12** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v13** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or
@@ -176,7 +178,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 1. **Gills**: host grants, pointer arithmetic, slices and `raw` blocks exist;
    next are revocation inside a run, layout intrinsics, and per-thread heaps.
 2. **Tasks and threads**: cooperative tasks, isolated threads, channels,
-   `Shared` cells and atomics work; next are preemption and `Shared` closures.
+   `Shared`/atomics and closures work; next are preemption and `Shared.lock`.
 3. **Object model with value semantics** for classes.
 4. **`native c` + `extern`** and the runner profile without libc.
 5. **Cubes**: manifest, dependencies, capabilities, `cube build/audit/size`.
