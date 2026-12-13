@@ -1,5 +1,5 @@
 CC      ?= cc
-CFLAGS  ?= -std=c11 -O2 -g -Wall -Wextra -Werror
+CFLAGS  ?= -std=c11 -O2 -g -Wall -Wextra -Werror -pthread
 CPPFLAGS ?= -Iinclude -Isrc/lexer -Isrc/ast -Isrc/diag -Isrc/parser -Isrc/verify -Isrc/cli -Isrc/value -Isrc/bytecode -Isrc/lower -Isrc/opt -Isrc/gills -Isrc/vm
 
 SRCS := src/lexer/lexer.c src/lexer/token.c \
@@ -51,7 +51,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
-        src/vm/vm_task.c src/vm/vm_sched.c \
+        src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
         src/embed/blow_vm.c src/embed/blow_grant.c src/embed/blow_host.c \
         src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
         src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
@@ -84,8 +84,8 @@ RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
-        src/vm/vm_task.c src/vm/vm_sched.c src/cli/run_neb.c \
-        src/main.c
+        src/vm/vm_task.c src/vm/vm_sched.c src/vm/vm_thread.c \
+        src/cli/run_neb.c src/main.c
 
 all: $(BIN) $(RUNNER)
 

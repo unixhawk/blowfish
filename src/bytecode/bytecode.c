@@ -144,6 +144,7 @@ int bytecode_instr_len(OpCode op) {
     case OP_NEW:
     case OP_CALL_HOST:
     case OP_SPAWN:
+    case OP_THREAD:
         return 9;
     case OP_INVOKE_STATIC:
     case OP_NEW_ENUM:

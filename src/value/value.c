@@ -86,6 +86,13 @@ Value value_task(Task *task) {
     return v;
 }
 
+Value value_thread(Thread *thread) {
+    Value v = value_nil();
+    v.kind = V_THREAD;
+    v.as.thread = thread;
+    return v;
+}
+
 const char *value_kind_name(ValueKind k) {
     switch (k) {
     case V_NIL: return "nil";
@@ -99,6 +106,7 @@ const char *value_kind_name(ValueKind k) {
     case V_PTR: return "pointer";
     case V_SLICE: return "slice";
     case V_TASK: return "task";
+    case V_THREAD: return "thread";
     }
     return "?";
 }
@@ -130,6 +138,8 @@ bool value_equal(Value a, Value b) {
                a.as.slice.gen == b.as.slice.gen;
     case V_TASK:
         return a.as.task == b.as.task;
+    case V_THREAD:
+        return a.as.thread == b.as.thread;
     case V_ENUM: {
         EnumVal *x = a.as.enumv;
         EnumVal *y = b.as.enumv;

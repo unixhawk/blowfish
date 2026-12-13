@@ -54,8 +54,9 @@ the local machine.
 | 41 | `spawn` / `await` deferred tasks |
 | 42 | `yield()` queue scheduler step |
 | 43 | task suspension + interleaving |
+| 44 | real `thread` + `join` |
 
-**Total: 88 green checks, clean build with `-Werror`.**
+**Total: 89 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -70,7 +71,7 @@ threads.
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 26 |
+| `tests/lang` programs | 27 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -150,6 +151,8 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
   the result; each task owns its own stack and frames, and `yield()` suspends
   and resumes tasks FIFO; nested awaits work;
+- `thread f(args)` starts a POSIX thread with its own VM and Gills heap;
+  `join()` returns a primitive result; thread globals are isolated;
 - host grants: `blow_grant` / `blow_revoke`, language access via
   `grant("name")`, byte pointers with `read`, `write`, `offset`, pointer
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,
@@ -239,7 +242,7 @@ print("total:", total)
 
 - nested patterns in `match` (`Variant(Other(x))`);
 - `native c` / `extern`;
-- preemption, threads, channels;
+- preemption, channels, `Shared`/`atom`;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

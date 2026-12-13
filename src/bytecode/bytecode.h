@@ -70,6 +70,7 @@ typedef enum {
     OP_CALL_HOST,
     OP_SPAWN,
     OP_YIELD,
+    OP_THREAD,
     OP_HALT
 } OpCode;
 

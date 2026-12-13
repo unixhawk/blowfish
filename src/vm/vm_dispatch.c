@@ -21,6 +21,13 @@ bool vm_special_method(VM *vm, MethodId m, Value obj, uint32_t argc,
         }
         *handled = false;
         return true;
+    case V_THREAD:
+        if (m == M_JOIN && argc == 0) {
+            *handled = true;
+            return vm_thread_join(vm, obj.as.thread, result, err);
+        }
+        *handled = false;
+        return true;
     default:
         *handled = false;
         return true;

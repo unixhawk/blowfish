@@ -75,6 +75,17 @@ static void mark_value(VM *vm, Value v) {
         }
         break;
     }
+    case V_THREAD: {
+        Thread *t = v.as.thread;
+        if (!t || !mark_ptr(vm, t)) {
+            break;
+        }
+        mark_ptr(vm, t->args);
+        if (t->joined) {
+            mark_value(vm, t->result);
+        }
+        break;
+    }
     default:
         break;
     }
@@ -98,6 +109,9 @@ static void mark_roots(VM *vm) {
     }
     if (vm->current_task) {
         mark_value(vm, value_task(vm->current_task));
+    }
+    for (uint32_t i = 0; i < vm->tcount; i++) {
+        mark_value(vm, value_thread(vm->threads[i]));
     }
 }
 

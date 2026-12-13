@@ -57,6 +57,10 @@ typedef struct {
     Task *current_task;
     bool  yielded;
 
+    Thread **threads;
+    uint32_t tcount;
+    uint32_t tcap;
+
     Gills gills;
 
     uint32_t gc_threshold;

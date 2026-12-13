@@ -1,6 +1,7 @@
 #ifndef BLOW_VALUE_H
 #define BLOW_VALUE_H
 
+#include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -16,10 +17,12 @@ typedef enum {
     V_ENUM,
     V_PTR,
     V_SLICE,
-    V_TASK
+    V_TASK,
+    V_THREAD
 } ValueKind;
 
 typedef struct Task Task;
+typedef struct Thread Thread;
 typedef struct Frame Frame;
 
 typedef struct List {
@@ -54,9 +57,20 @@ typedef struct Value {
             uint32_t len;
             uint32_t gen;
         } slice;
-        Task *task;
+        Task   *task;
+        Thread *thread;
     } as;
 } Value;
+
+struct Thread {
+    pthread_t tid;
+    uint32_t  chunk;
+    uint32_t  argc;
+    Value    *args;
+    bool      started;
+    bool      joined;
+    Value     result;
+};
 
 struct Task {
     uint32_t chunk;
@@ -110,6 +124,7 @@ Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen);
 Value value_slice(uint32_t grant, uint32_t offset, uint32_t len,
                   uint32_t gen);
 Value value_task(Task *task);
+Value value_thread(Thread *thread);
 
 void value_print(FILE *out, Value v);
 bool value_equal(Value a, Value b);

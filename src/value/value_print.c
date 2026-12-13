@@ -56,6 +56,9 @@ void value_print(FILE *out, Value v) {
     case V_TASK:
         fprintf(out, "task<%u>", v.as.task->chunk);
         break;
+    case V_THREAD:
+        fprintf(out, "thread<%u>", v.as.thread->chunk);
+        break;
     case V_ENUM: {
         EnumVal *e = v.as.enumv;
         fwrite(e->enum_text, 1, e->enum_len, out);

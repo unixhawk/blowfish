@@ -75,8 +75,8 @@ void compile_expr(L *l, NodeId id) {
     }
     case N_UNARY: {
         TokenKind op = (TokenKind)n->as.unary.op;
-        if (op == TK_KW_SPAWN) {
-            compile_spawn(l, n);
+        if (op == TK_KW_SPAWN || op == TK_KW_THREAD) {
+            compile_worker_expr(l, n, op);
             break;
         }
         compile_expr(l, n->as.unary.operand);
