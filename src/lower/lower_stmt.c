@@ -66,6 +66,9 @@ void compile_stmt(L *l, NodeId id) {
     case N_TRY:
         compile_try(l, n);
         break;
+    case N_RAW:
+        compile_raw(l, n);
+        break;
     case N_THROW:
         compile_expr(l, n->as.throw_.value);
         emit_op(l, OP_THROW);

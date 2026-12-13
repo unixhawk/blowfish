@@ -141,6 +141,9 @@ void check_stmt(V *v, NodeId id) {
         check_expr(v, n->as.wait.cond);
         check_condition(v, n->as.wait.cond, "wait until");
         break;
+    case N_RAW:
+        check_block(v, n->as.raw_.body);
+        break;
     case N_TRY:
         check_block(v, n->as.try_.body);
         {

@@ -34,7 +34,7 @@ layers that can be enabled or disabled by profile:
 
 | Layer | What it gives you | Status |
 |---|---|---|
-| **Low-level core** | fixed-width integers, bitwise ops, layout, pointers, `raw`, native C | partial: integers, bitwise, range checks, **Gills heap + host grants**, pointer arithmetic and slices done; `raw`/layout/native next |
+| **Low-level core** | fixed-width integers, bitwise ops, layout, pointers, `raw`, native C | partial: integers, bitwise, range checks, Gills heap + grants, pointer arithmetic, slices and `raw { }` access control done; layout/native next |
 | **Managed layer** | GC, lists/maps, strings, classes, enums, exceptions | done on host |
 | **Toolchain** | verifier, optimizer, `.neb`, separate runner | done |
 
@@ -62,6 +62,7 @@ This is not a mockup. It is a working MVP with **85 automated checks**.
 | C embedding API (`blow.h`) | ✅ minimal |
 | host grants + byte pointer `read`/`write`/`offset` | ✅ v0 |
 | pointer arithmetic + slices (`p + n`, `p.as_slice(n)`) | ✅ v0 |
+| `raw { }` access control for pointer dereference | ✅ v0 |
 | lists, maps, collection methods | ✅ |
 | mark-and-sweep GC on host | ✅ |
 | Convolutions: folding, propagation, DCE, jump threading | ✅ |
@@ -70,8 +71,8 @@ This is not a mockup. It is a working MVP with **85 automated checks**.
 | standalone runner, no lexer/parser | ✅ |
 | ASan + UBSan + LeakSanitizer | ✅ clean |
 
-What it still dreams about: real threads, `spawn`/`await`, `raw`, `native c`,
-and a real MCU profile. Those are on the roadmap,
+What it still dreams about: real threads, `spawn`/`await`, `native c`, and a
+real MCU profile. Those are on the roadmap,
 not smuggled into the README as if they already existed.
 
 ## A taste of the language
@@ -192,7 +193,8 @@ print(p.read(), p.offset(1).read())
 ```
 
 v0 runs one source per call; globals do not persist between calls yet. Host
-function registration, `raw`, and a freestanding MCU profile are next.
+function registration, layout intrinsics, and a freestanding MCU profile are
+next.
 
 ## How a program flows
 
@@ -255,9 +257,10 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
 
 - **v0 / MVP**: functional, tested, still before the first MCU profile.
 - Classes currently have reference semantics; value semantics are on the list.
-- No threads, `raw`, or `native c` yet. Gills tracks every heap block with its
-  size, peak and an optional limit; host grants expose bounds-checked byte
-  pointers, pointer arithmetic and slices with generation checks.
+- No threads or `native c` yet. Gills tracks every heap block with its size,
+  peak and optional limit; host grants expose bounds-checked byte pointers,
+  arithmetic and slices, and pointer dereference requires an explicit
+  `raw { }` block (`E0210` otherwise).
 - `.neb` v6 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
@@ -274,8 +277,8 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 ## Roadmap
 
-1. Gills: host grants, pointer arithmetic and slices exist; next are `raw`,
-   revocation inside a run, and per-thread heaps.
+1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
+   revocation inside a run, layout intrinsics, and per-thread heaps.
 2. Cooperative tasks + real threads: `spawn`, `await`, `thread`.
 3. Value-semantics object model for classes.
 4. `native c` + `extern func` + a libc-free runner.

@@ -130,6 +130,10 @@ typedef struct {
 } AstTry;
 
 typedef struct {
+    NodeId body;
+} AstRaw;
+
+typedef struct {
     NodeKind kind; /* N_TYPE_* */
     StrId    name; /* for bases */
     TypeId   inner;

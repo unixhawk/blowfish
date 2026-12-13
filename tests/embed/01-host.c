@@ -36,12 +36,20 @@ int main(void) {
 
     const char *src =
         "val p = grant(\"uart0\")\n"
-        "p.write(65)\n"
-        "p.offset(1).write(66)\n"
-        "print(p.read(), p.offset(1).read(), p.offset(2).read())\n";
+        "raw {\n"
+        "    p.write(65)\n"
+        "    p.offset(1).write(66)\n"
+        "    print(p.read(), p.offset(1).read(), p.offset(2).read())\n"
+        "}\n";
     st = blow_run_source(vm, src, strlen(src), "grant.x");
     printf("grant=%d\n", (int)st);
     printf("buf=%u,%u,%u\n", buf[0], buf[1], buf[2]);
+
+    const char *nosrc = "val p = grant(\"uart0\")\nprint(p.read())\n";
+    st = blow_run_source(vm, nosrc, strlen(nosrc), "noraw.x");
+    printf("raw_required=%d\n", (int)st);
+    e = blow_last_error(vm);
+    printf("raw_code=%s\n", e && e->code ? e->code : "?");
 
     blow_revoke(vm, "uart0");
     st = blow_run_source(vm, src, strlen(src), "grant.x");
@@ -53,12 +61,14 @@ int main(void) {
     blow_grant(vm, &gm);
     const char *psrc =
         "val m = grant(\"mem\")\n"
-        "m.write(10)\n"
-        "(m + 1).write(20)\n"
-        "val s = m.as_slice(3)\n"
-        "print(s.len(), s.read(0), s.read(1), s.read(2))\n"
-        "s.write(2, 30)\n"
-        "print(m.read(), (m + 2).read())\n";
+        "raw {\n"
+        "    m.write(10)\n"
+        "    (m + 1).write(20)\n"
+        "    val s = m.as_slice(3)\n"
+        "    print(s.len(), s.read(0), s.read(1), s.read(2))\n"
+        "    s.write(2, 30)\n"
+        "    print(m.read(), (m + 2).read())\n"
+        "}\n";
     st = blow_run_source(vm, psrc, strlen(psrc), "arith.x");
     printf("arith=%d\n", (int)st);
     printf("mem=%u,%u,%u\n", mem[0], mem[1], mem[2]);

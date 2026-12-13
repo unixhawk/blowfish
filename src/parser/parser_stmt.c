@@ -126,6 +126,8 @@ NodeId parse_stmt(P *p) {
         return parse_match(p);
     case TK_KW_TRY:
         return parse_try(p);
+    case TK_KW_RAW:
+        return parse_raw(p);
     case TK_KW_RETURN:
         return parse_return(p);
     case TK_KW_THROW: {

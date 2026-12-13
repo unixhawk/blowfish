@@ -54,6 +54,7 @@ const char *ast_kind_name(NodeKind kind) {
     case N_REPEAT: return "REPEAT";
     case N_WAIT: return "WAIT";
     case N_TRY: return "TRY";
+    case N_RAW: return "RAW";
     case N_TYPE_BASE: return "TYPE";
     case N_TYPE_PTR: return "PTR";
     case N_TYPE_REF: return "REF";

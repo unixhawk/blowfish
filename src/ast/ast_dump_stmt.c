@@ -44,6 +44,11 @@ void dump_stmt(const Ast *ast, NodeId id, int depth, FILE *out) {
         dump_node(ast, n->as.throw_.value, depth + 1, out);
         break;
 
+    case N_RAW:
+        fputs("RAW\n", out);
+        dump_node(ast, n->as.raw_.body, depth + 1, out);
+        break;
+
     case N_IF:
         fputs("IF\n", out);
         dump_node(ast, n->as.if_.cond, depth + 1, out);

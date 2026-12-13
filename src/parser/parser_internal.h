@@ -88,6 +88,7 @@ NodeId parse_for(P *p);
 NodeId parse_repeat(P *p);
 NodeId parse_wait(P *p);
 NodeId parse_try(P *p);
+NodeId parse_raw(P *p);
 NodeId parse_match(P *p);
 NodeId parse_pattern(P *p);
 

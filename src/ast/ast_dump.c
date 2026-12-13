@@ -93,6 +93,7 @@ void dump_node(const Ast *ast, NodeId id, int depth, FILE *out) {
     case N_REPEAT:
     case N_WAIT:
     case N_TRY:
+    case N_RAW:
     case N_MATCH:
     case N_MATCH_ARM:
     case N_PAT_WILD:

@@ -62,6 +62,7 @@ typedef enum {
     N_REPEAT,
     N_WAIT,
     N_TRY,
+    N_RAW,
 
     /* types */
     N_TYPE_BASE,

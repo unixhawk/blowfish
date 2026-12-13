@@ -78,6 +78,7 @@ typedef struct {
         AstRepeat     repeat;
         AstWait       wait;
         AstTry        try_;
+        AstRaw        raw_;
         AstType       type;
         AstLiteral    literal;
         AstIdent      ident;

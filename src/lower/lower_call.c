@@ -88,6 +88,14 @@ void compile_call(L *l, AstNode *n) {
                 return;
             }
         }
+        if (l->raw_depth == 0 &&
+            (lower_name_is(l, callee->as.member.name, "read") ||
+             lower_name_is(l, callee->as.member.name, "write") ||
+             lower_name_is(l, callee->as.member.name, "ptr"))) {
+            diag_l(l, "E0210", n->span,
+                   "pointer access requires `raw` context");
+            return;
+        }
         if (lower_inline_method_call(l, n, callee)) {
             return;
         }

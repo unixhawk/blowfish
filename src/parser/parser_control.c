@@ -90,6 +90,15 @@ NodeId parse_wait(P *p) {
     return id;
 }
 
+NodeId parse_raw(P *p) {
+    BlowfishSpan span = p->cur.span;
+    advance(p); /* raw */
+    NodeId body = parse_block(p);
+    NodeId id = ast_add(p->ast, N_RAW, span);
+    ast_node(p->ast, id)->as.raw_.body = body;
+    return id;
+}
+
 NodeId parse_try(P *p) {
     BlowfishSpan span = p->cur.span;
     advance(p); /* try */
