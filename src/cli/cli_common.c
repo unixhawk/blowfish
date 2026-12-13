@@ -66,5 +66,8 @@ void cli_print_diags(const char *path, DiagList *diags) {
                                                                  : "note");
         fprintf(stderr, "%s:%u:%u: %s[%s]: %s\n", path, d->primary.line,
                 d->primary.col, sev, d->code ? d->code : "?", d->message);
+        if (d->has_help) {
+            fprintf(stderr, "  help: %s\n", d->help);
+        }
     }
 }

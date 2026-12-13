@@ -64,6 +64,7 @@ the local machine.
 | 51 | `native c` extraction to `<out>.native.c` |
 | 52 | `blow build --link` + sidecar `.so` loading |
 | 53 | native signature/link verification by the C compiler |
+| 54 | native failures mapped to `E0902`/`E0903` |
 
 **Total: 102 green checks, clean build with `-Werror`.**
 
@@ -72,7 +73,7 @@ control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, native diagnostic codes, value semantics and MCU profile.
+intrinsics, native ABI types, value semantics and MCU profile.
 
 | Suite | Checks |
 |---|---|
@@ -164,8 +165,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
   primitive extern signatures, builds `<out>.native.so`, and `blow run` /
   `blow-runner` load it next to the `.neb`; the bridge includes the native
-  source and links with `--no-undefined`, so mismatched signatures and missing
-  symbols fail at build time;
+  source and links with `--no-undefined`, so mismatched signatures fail as
+  `E0903` and missing symbols as `E0902`, with a Blow diagnostic pointing at
+  the `extern` declaration;
 - `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
   the result; each task owns its own stack and frames; tasks are preempted after
   a deterministic instruction quantum (`BLOW_QUANTUM`, default 1000) and the
@@ -276,7 +278,7 @@ print("total:", total)
 ## What does not run yet
 
 - nested patterns in `match` (`Variant(Other(x))`);
-- mapping native C diagnostics to `E0902`/`E0903`;
+- `string`/`slice`/`ptr` in the native ABI;
 - `Shared` of classes and references;
 - cryptographic signatures and embedded profiles for `.neb`.
 

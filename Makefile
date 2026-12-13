@@ -59,7 +59,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
         src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
         src/cli/cli_compile.c src/cli/build_cmd.c \
-        src/cli/native_bridge.c src/cli/native_emit.c \
+        src/cli/native_bridge.c src/cli/native_emit.c src/cli/native_cc.c \
         src/cli/native_load.c src/main.c
 HDRS := include/blow.h \
         src/lexer/token.h src/lexer/lexer.h \

@@ -152,8 +152,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    `extern` signatures and builds `<out>.native.so`, which `blow run` and
    `blow-runner` load next to the `.neb`. The bridge includes the native source
    in one translation unit and links with `--no-undefined`, so conflicting
-   signatures and missing symbols fail the build (the compiler diagnostics are
-   not yet mapped to `E0902`/`E0903`). Only primitive types are bridged.
+   signatures fail as `E0903` and missing symbols as `E0902`. Only primitive
+   types are bridged.
    Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those

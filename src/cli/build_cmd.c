@@ -2,10 +2,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "cli.h"
+#include "cli_common.h"
 #include "cli_compile.h"
 #include "native_bridge.h"
+#include "native_cc.h"
 #include "neb.h"
 
 static char *dup_str(const char *s) {
@@ -64,34 +67,6 @@ static bool write_text(const char *path, const char *data, size_t len) {
     return true;
 }
 
-static bool link_native(const char *out, const char *bridge) {
-    char *so = with_suffix(out, ".native.so");
-    if (!so) {
-        return false;
-    }
-    const char *cc = getenv("BLOW_CC");
-    if (!cc || !*cc) {
-        cc = "cc";
-    }
-    char cmd[1200];
-    int n = snprintf(cmd, sizeof(cmd),
-                     "'%s' -shared -fPIC -O2 -Wl,--no-undefined -o '%s' "
-                     "'%s' -lm", cc, so, bridge);
-    if (n < 0 || (size_t)n >= sizeof(cmd)) {
-        fprintf(stderr, "blow: native link command too long\n");
-        free(so);
-        return false;
-    }
-    if (system(cmd) != 0) {
-        fprintf(stderr, "blow: native link failed\n");
-        free(so);
-        return false;
-    }
-    printf("blow: wrote %s\n", so);
-    free(so);
-    return true;
-}
-
 int cli_build(const char *in, const char *out_arg, bool link) {
     CliCompiled c;
     int st = cli_compile(in, &c);
@@ -141,7 +116,26 @@ int cli_build(const char *in, const char *out_arg, bool link) {
                     ok = write_text(bc, combined, strlen(combined));
                     free(combined);
                     if (ok) {
-                        ok = link_native(out, bc);
+                        char *cc_log = NULL;
+                        char *so = with_suffix(out, ".native.so");
+                        ok = so && cli_native_link(so, bc, &cc_log);
+                        if (ok) {
+                            printf("blow: wrote %s\n", so);
+                        }
+                        free(so);
+                        if (!ok) {
+                            bool mapped = cli_native_diag(
+                                &c.ast, c.program, &c.diags,
+                                cc_log ? cc_log : "");
+                            cli_print_diags(in, &c.diags);
+                            if (!mapped) {
+                                fputs("blow: native build failed\n", stderr);
+                                if (cc_log) {
+                                    fputs(cc_log, stderr);
+                                }
+                            }
+                        }
+                        free(cc_log);
                     }
                 }
             }

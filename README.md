@@ -299,10 +299,10 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   to `<out>.native.c`; `blow build --link` generates a C bridge from the
   `extern` declarations, builds `<out>.native.so` with `cc`, and both `blow run`
   and `blow-runner` load that sidecar next to the `.neb`. The bridge includes
-  the native source, so mismatched signatures and missing symbols fail at build
-  time, and `--no-undefined` keeps the sidecar honest. `func(x) { ... }`
-  creates a
-  first-class closure; captures are copied by value, calls go through
+  the native source, so mismatched signatures fail with `E0903` and missing
+  symbols with `E0902`; `--no-undefined` keeps the sidecar honest. `func(x) {
+  ... }` creates a first-class closure; captures are copied by value, calls go
+  through
   `OP_CALL_VALUE`, and nested captures more than one level deep are rejected.
   `s.lock(f)` holds the mutex while `f(current)` runs, stores a primitive
   result of the same type back, and returns the new value (a `nil` result keeps
@@ -329,8 +329,7 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
    revocation inside a run, layout intrinsics, and per-thread heaps.
-2. Map native C failures to `E0902`/`E0903`, a libc-free runner, then a real
-   MCU profile.
+2. A libc-free runner, then a real MCU profile.
 3. Value-semantics object model for classes.
 4. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
 5. Execution limits and JSON errors on top of the minimal embedding API.

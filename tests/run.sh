@@ -366,14 +366,20 @@ if [ -d tests/native ]; then
 fi
 
 if [ -d tests/native/fail ]; then
-    for f in tests/native/fail/*.x; do
+    for f in tests/native/fail/*-E09*.x; do
         [ -e "$f" ] || continue
         d=$(mktemp -d)
+        code=$(basename "$f" .x)
+        code=${code#*-}
         if "$BIN" build --link "$f" "$d/a.neb" >/dev/null 2>"$d/err"; then
             echo "FAIL    $f (native link accepted)"
             fail=1
+        elif grep -q "\[$code\]" "$d/err"; then
+            echo "ok      $f (native link rejected: $code)"
         else
-            echo "ok      $f (native link rejected)"
+            echo "FAIL    $f (missing $code)"
+            cat "$d/err"
+            fail=1
         fi
         rm -f "$d/a.neb" "$d/a.native.c" "$d/a.native.bridge.c" \
               "$d/a.native.so" "$d/err"

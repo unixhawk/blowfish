@@ -1,0 +1,11 @@
+#ifndef BLOW_NATIVE_CC_H
+#define BLOW_NATIVE_CC_H
+
+#include <stdbool.h>
+
+/* Compiles the bridge into so_path and captures compiler output in *log_out.
+ * Returns true on success; the caller owns *log_out. */
+bool cli_native_link(const char *so_path, const char *bridge,
+                     char **log_out);
+
+#endif /* BLOW_NATIVE_CC_H */

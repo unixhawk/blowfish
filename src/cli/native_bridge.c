@@ -67,6 +67,71 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
     return true;
 }
 
+static const char *find_line(const char *text, const char *needle) {
+    const char *p = text;
+    while (p && *p) {
+        const char *nl = strchr(p, '\n');
+        const char *stop = nl ? nl : p + strlen(p);
+        const char *hit = strstr(p, needle);
+        if (hit && hit < stop) {
+            return p;
+        }
+        p = nl ? nl + 1 : NULL;
+    }
+    return NULL;
+}
+
+bool cli_native_diag(const Ast *ast, NodeId program, DiagList *diags,
+                     const char *output) {
+    bool sig = strstr(output, "conflicting types") ||
+               strstr(output, "conflicting declaration") ||
+               strstr(output, "incompatible");
+    bool miss = strstr(output, "undefined reference") ||
+                strstr(output, "undefined symbol");
+    if (!sig && !miss) {
+        return false;
+    }
+    const char *code = sig ? "E0903" : "E0902";
+    const char *needle = sig ? "conflicting" : "undefined";
+
+    AstNode *prog = &ast->nodes[program];
+    AstNode *first = NULL;
+    for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
+        NodeId id = ast->extra[prog->as.program.decls.start + i];
+        AstNode *n = &ast->nodes[id];
+        if (n->kind != N_EXTERN) {
+            continue;
+        }
+        if (!first) {
+            first = n;
+        }
+        char nb[128];
+        nname_of(ast, n->as.extern_.name, nb, sizeof(nb));
+        if (!strstr(output, nb)) {
+            continue;
+        }
+        BlowDiagnostic *d =
+            diag_add(diags, BLOW_SEV_ERROR, code, n->span);
+        snprintf(d->message, sizeof(d->message),
+                 sig ? "native signature mismatch for `%s`"
+                     : "unresolved native symbol `%s`", nb);
+        const char *line = find_line(output, needle);
+        if (line) {
+            snprintf(d->help, sizeof(d->help), "%s", line);
+            d->has_help = true;
+        }
+        return true;
+    }
+    if (first) {
+        BlowDiagnostic *d =
+            diag_add(diags, BLOW_SEV_ERROR, code, first->span);
+        snprintf(d->message, sizeof(d->message),
+                 sig ? "native signature mismatch" : "unresolved native symbol");
+        return true;
+    }
+    return false;
+}
+
 bool cli_bridge_generate(const Ast *ast, NodeId program, char **out,
                          size_t *out_len, char *err, size_t errlen) {
     NBuf b;
