@@ -1,9 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 #include "lower_internal.h"
-
 static void *xrealloc(void *p, size_t n) {
     void *q = realloc(p, n);
     if (!q) {
@@ -12,7 +10,6 @@ static void *xrealloc(void *p, size_t n) {
     }
     return q;
 }
-
 void l_scope_push(L *l, Scope *s) {
     memset(s, 0, sizeof(*s));
     s->parent = l->scope;
@@ -106,6 +103,7 @@ void func_register(L *l, StrId name, uint32_t chunk, int arity, NodeId node) {
     f->chunk = chunk;
     f->arity = arity;
     f->node = node;
+    f->external = false;
 }
 
 bool lower_program(Lowerer *lowerer, NodeId program) {
@@ -128,6 +126,7 @@ bool lower_program(Lowerer *lowerer, NodeId program) {
     l_scope_push(&l, &root);
     l.root = &root;
     l.top_level = true;
+    lower_register_externs(&l, program);
 
     /* Pre-pass: chunks for functions and global bindings. */
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {

@@ -60,22 +60,23 @@ the local machine.
 | 47 | closures + higher-order calls |
 | 48 | `Shared.lock(func)` + named function values |
 | 49 | instruction-quantum preemption |
+| 50 | `extern func` host calls + `native c` parsing |
 
-**Total: 96 green checks, clean build with `-Werror`.**
+**Total: 97 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, `native c`, value semantics and MCU profile.
+intrinsics, native C linking, value semantics and MCU profile.
 
 | Suite | Checks |
 |---|---|
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 34 |
+| `tests/lang` programs | 35 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -122,7 +123,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
 - `if` / `else if` / `else`, `while`, `for … in`, `repeat … until`,
   `wait until`;
 - `try` / `catch`, `throw` (as an expression), `return`, `break`, `continue`;
-- `extern func` with parameters and return type, and `native c { }` blocks.
+- `extern func` with parameters and return type; calls lower to host calls and
+  resolve against `blow_register` at run time; `native c { }` blocks are parsed
+  and carried but not compiled or linked.
 - expressions: literals, unary, binary with precedence, `as`, calls with named
   arguments, field access, indexing, lists, maps, ranges.
 
@@ -152,6 +155,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   with its own Gills heap and optional byte limit; host functions registered by
   name with `blow_register`, exchanging nil/bool/int/float arguments and
   results;
+- `extern func f(...)` calls a host function by name at run time; an unlinked
+  symbol fails with a runtime error; `native c { ... }` blocks are parsed and
+  accepted, but not compiled or linked in v0;
 - `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
   the result; each task owns its own stack and frames; tasks are preempted after
   a deterministic instruction quantum (`BLOW_QUANTUM`, default 1000) and the
@@ -262,7 +268,7 @@ print("total:", total)
 ## What does not run yet
 
 - nested patterns in `match` (`Variant(Other(x))`);
-- `native c` / `extern`;
+- `native c` blocks are not compiled or linked (extern calls do run);
 - `Shared` of classes and references;
 - cryptographic signatures and embedded profiles for `.neb`.
 

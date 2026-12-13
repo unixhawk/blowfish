@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **96 automated checks**.
+This is not a mockup. It is a working MVP with **97 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -64,6 +64,8 @@ This is not a mockup. It is a working MVP with **96 automated checks**.
 | `spawn` / `await` tasks | ✅ deferred, cached result |
 | task preemption + `yield()` timeslice | ✅ quantum, FIFO |
 | `thread` + `join` | ✅ isolated VM/Gills, primitives |
+| `extern func` → host function | ✅ bound by name at run time |
+| `native c { }` blocks | 🟡 parsed and carried, not linked |
 | `channel(cap)` + `send`/`recv` | ✅ buffered, blocking |
 | `Shared` cell (`get`/`set`/`add`/`lock`) | ✅ mutex, primitives |
 | `atom` load/store + orderings | ✅ C11 atomics |
@@ -79,8 +81,8 @@ This is not a mockup. It is a working MVP with **96 automated checks**.
 | standalone runner, no lexer/parser | ✅ |
 | ASan + UBSan + LeakSanitizer | ✅ clean |
 
-What it still dreams about: `Shared` of classes, `native c`, and a real MCU
-profile. Those are on the roadmap,
+What it still dreams about: `Shared` of classes, native C linking, and a real
+MCU profile. Those are on the roadmap,
 not smuggled into the README as if they already existed.
 
 ## A taste of the language
@@ -149,7 +151,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 96 checks
+make test               # 97 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -291,13 +293,16 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   `channel(cap)` gives threads a buffered channel of primitives with blocking
   `send`/`recv`. `Shared(v)` is a mutex-protected cell (`get`/`set`/`add`) and
   `atom(v)` is a C11 atomic (`load`/`store` with explicit `relaxed`, `acquire`,
-  `release`, `seqcst`). Both hold primitives only. `func(x) { ... }` creates a
+  `release`, `seqcst`). Both hold primitives only. `extern func f(...)`
+  declares a C symbol resolved against `blow_register` at run time; a missing
+  symbol is a runtime error. `native c { ... }` blocks are parsed and carried
+  but not compiled or linked in v0. `func(x) { ... }` creates a
   first-class closure; captures are copied by value, calls go through
   `OP_CALL_VALUE`, and nested captures more than one level deep are rejected.
   `s.lock(f)` holds the mutex while `f(current)` runs, stores a primitive
   result of the same type back, and returns the new value (a `nil` result keeps
-  the old value). Named functions can be used as values. `Shared` of classes
-  and `native c` are still missing. Gills tracks every heap block with its size,
+  the old value). Named functions can be used as values. `Shared` of classes is
+  still missing. Gills tracks every heap block with its size,
   peak and optional limit; host grants expose bounds-checked byte pointers,
   arithmetic and slices, and pointer dereference requires an explicit
   `raw { }` block (`E0210` otherwise).
@@ -319,12 +324,11 @@ Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 
 1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
    revocation inside a run, layout intrinsics, and per-thread heaps.
-2. `native c`, a libc-free runner, then a real MCU profile.
+2. Native C block extraction and linking, a libc-free runner, then a real
+   MCU profile.
 3. Value-semantics object model for classes.
-4. `native c` + `extern func` + a libc-free runner.
-5. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
-6. Host function registration, grants, execution limits and JSON errors on top
-   of the minimal embedding API.
+4. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
+5. Execution limits and JSON errors on top of the minimal embedding API.
 
 ## License
 

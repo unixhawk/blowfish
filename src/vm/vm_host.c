@@ -56,7 +56,7 @@ bool vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
         }
     }
     if (!entry) {
-        *err = "unknown host function";
+        *err = "unlinked extern or unknown host function";
         return false;
     }
     if (entry->arity != argc) {

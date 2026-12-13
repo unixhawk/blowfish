@@ -56,6 +56,18 @@ int main(void) {
     st = blow_run_source(vm, fsrc, strlen(fsrc), "host.x");
     printf("host_err=%d\n", (int)st);
 
+    const char *esrc =
+        "extern func add(a: i64, b: i64): i64\n"
+        "print(\"extern:\", add(40, 2))\n";
+    st = blow_run_source(vm, esrc, strlen(esrc), "extern.x");
+    printf("extern=%d\n", (int)st);
+
+    const char *usrc =
+        "extern func unlinked(a: i64): i64\n"
+        "print(unlinked(1))\n";
+    st = blow_run_source(vm, usrc, strlen(usrc), "unlinked.x");
+    printf("unlinked=%d\n", (int)st);
+
     unsigned char buf[4] = {0};
     BlowfishGrant grant = {"uart0", buf, sizeof(buf),
                            BLOW_PERM_READ | BLOW_PERM_WRITE};

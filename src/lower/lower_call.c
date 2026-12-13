@@ -181,6 +181,7 @@ void compile_call(L *l, AstNode *n) {
         lower_value_call(l, n, n->as.call.callee, argc);
         return;
     }
+    if (lower_extern_call(l, n, callee->as.ident.name, argc)) return;
     int fi = func_find(l, callee->as.ident.name);
     if (fi < 0) {
         char nb[64];

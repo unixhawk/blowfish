@@ -39,7 +39,9 @@ void compile_stmt(L *l, NodeId id) {
     case N_CLASS:
     case N_ENUM:
     case N_INTERFACE:
-        /* Type declarations exist only for verification, with no code. */
+    case N_EXTERN:
+    case N_NATIVE:
+        /* Declarations exist only for verification, with no code. */
         break;
     case N_EXPR_STMT:
         compile_expr(l, n->as.expr_stmt.expr);

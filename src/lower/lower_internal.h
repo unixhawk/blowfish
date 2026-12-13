@@ -9,7 +9,6 @@
 #include "diag.h"
 #include "lower.h"
 #include "token.h"
-
 typedef struct {
     StrId    name;
     int      index;
@@ -20,19 +19,18 @@ typedef struct {
 typedef struct {
     uint32_t *slots, count, cap;
 } Caps;
-
 typedef struct Scope {
     struct Scope *parent;
     Binding      *binds;
     size_t        n;
     size_t        cap;
 } Scope;
-
 typedef struct {
     StrId    name;
     uint32_t chunk;
     int      arity;
     NodeId   node;
+    bool     external;
 } FuncEntry;
 
 typedef struct {
@@ -193,6 +191,8 @@ bool     compile_lambda(L *l, AstNode *n);
 void     lower_value_call(L *l, AstNode *n, NodeId callee, uint32_t argc);
 bool     lower_function_value(L *l, StrId name);
 bool     lower_lock_call(L *l, AstNode *n, AstNode *member);
+void     lower_register_externs(L *l, NodeId program);
+bool     lower_extern_call(L *l, AstNode *n, StrId name, uint32_t argc);
 uint32_t lower_name_id(L *l, StrId id);
 void     compile_call(L *l, AstNode *n);
 int  lower_method_id(L *l, StrId name);
