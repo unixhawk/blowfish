@@ -1,0 +1,5 @@
+42 3.5 true nil hi
+[1, 2, 3]
+{a: 1, b: x}
+Event.Tick(7)
+{x: 1}

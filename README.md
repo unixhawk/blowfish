@@ -23,7 +23,7 @@ compiles like a compiler, and runs like firmware.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **77 automated checks**.
+This is not a mockup. It is a working MVP with **78 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -33,6 +33,7 @@ This is not a mockup. It is a working MVP with **77 automated checks**.
 | payload enums + exhaustive `match` | ✅ |
 | interfaces + dispatch | ✅ |
 | `try` / `catch` / `throw` runtime | ✅ |
+| `str(...)` for every value kind | ✅ |
 | lists, maps, collection methods | ✅ |
 | mark-and-sweep GC on host | ✅ |
 | Convolutions: folding, propagation, DCE, jump threading | ✅ |
@@ -111,7 +112,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 77 checks
+make test               # 78 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -191,7 +192,7 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
 - **v0 / MVP**: functional, tested, still before the first MCU profile.
 - Classes currently have reference semantics; value semantics are on the list.
 - No threads, pointers, `raw`, `native c`, or Gills yet.
-- `.neb` v2 uses FNV-1a; cryptographic signing arrives with the embedded profile.
+- `.neb` v3 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 [`STATUS.md`](./STATUS.md).

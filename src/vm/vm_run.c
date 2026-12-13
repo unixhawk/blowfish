@@ -144,6 +144,9 @@ bool vm_run(VM *vm, FILE *out) {
                 vm->hcount--;
             }
             break;
+        case OP_STR:
+            vm_push(vm, vm_value_str(vm, vm_pop(vm)));
+            break;
         case OP_THROW: {
             const char *err = NULL;
             if (!vm_throw(vm, vm_pop(vm), &err)) {

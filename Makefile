@@ -44,7 +44,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_map.c src/vm/vm_method.c src/vm/vm_class.c \
         src/vm/vm_call.c src/vm/vm_print.c src/vm/vm_coll.c \
         src/vm/vm_obj.c src/vm/vm_enum.c src/vm/vm_gc.c \
-        src/vm/vm_throw.c src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
+        src/vm/vm_throw.c src/vm/vm_str.c src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
         src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
         src/cli/cli_compile.c src/cli/build_cmd.c src/main.c
 HDRS := include/blow.h \
@@ -68,7 +68,7 @@ RUNNER_SRCS := src/value/value.c src/bytecode/bytecode.c \
         src/vm/vm_map.c src/vm/vm_method.c src/vm/vm_class.c \
         src/vm/vm_call.c src/vm/vm_print.c src/vm/vm_coll.c \
         src/vm/vm_obj.c src/vm/vm_enum.c src/vm/vm_gc.c \
-        src/vm/vm_throw.c src/cli/run_neb.c src/main.c
+        src/vm/vm_throw.c src/vm/vm_str.c src/cli/run_neb.c src/main.c
 
 all: $(BIN) $(RUNNER)
 

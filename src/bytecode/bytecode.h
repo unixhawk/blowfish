@@ -58,6 +58,7 @@ typedef enum {
     OP_TRY,
     OP_END_TRY,
     OP_THROW,
+    OP_STR,
     OP_HALT
 } OpCode;
 

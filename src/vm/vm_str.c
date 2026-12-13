@@ -1,0 +1,127 @@
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "vm_internal.h"
+
+typedef struct {
+    char  *s;
+    size_t n;
+    size_t cap;
+} StrBuf;
+
+static void reserve(StrBuf *b, size_t extra) {
+    if (b->n + extra <= b->cap) {
+        return;
+    }
+    size_t cap = b->cap ? b->cap : 64;
+    while (cap < b->n + extra) {
+        cap *= 2;
+    }
+    char *p = (char *)realloc(b->s, cap);
+    if (!p) {
+        fputs("blow: out of memory\n", stderr);
+        abort();
+    }
+    b->s = p;
+    b->cap = cap;
+}
+
+static void add(StrBuf *b, const char *s, size_t n) {
+    reserve(b, n);
+    memcpy(b->s + b->n, s, n);
+    b->n += n;
+}
+
+static void addf(StrBuf *b, const char *fmt, ...) {
+    char tmp[64];
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(tmp, sizeof(tmp), fmt, ap);
+    va_end(ap);
+    if (n > 0) {
+        add(b, tmp, (size_t)n < sizeof(tmp) ? (size_t)n
+                                            : sizeof(tmp) - 1);
+    }
+}
+
+static void add_value(StrBuf *b, Value v) {
+    switch (v.kind) {
+    case V_NIL:
+        add(b, "nil", 3);
+        break;
+    case V_BOOL:
+        add(b, v.as.b ? "true" : "false", v.as.b ? 4 : 5);
+        break;
+    case V_INT:
+        addf(b, "%lld", (long long)v.as.i);
+        break;
+    case V_FLOAT:
+        addf(b, "%g", v.as.f);
+        break;
+    case V_STR:
+        add(b, v.as.str.s, v.as.str.len);
+        break;
+    case V_LIST:
+        add(b, "[", 1);
+        for (uint32_t i = 0; i < v.as.list->count; i++) {
+            if (i) {
+                add(b, ", ", 2);
+            }
+            add_value(b, v.as.list->items[i]);
+        }
+        add(b, "]", 1);
+        break;
+    case V_MAP: {
+        add(b, "{", 1);
+        bool first = true;
+        for (uint32_t i = 0; i < v.as.map->count; i++) {
+            MapEntry *e = &v.as.map->entries[i];
+            if (e->hidden) {
+                continue;
+            }
+            if (!first) {
+                add(b, ", ", 2);
+            }
+            first = false;
+            add_value(b, e->key);
+            add(b, ": ", 2);
+            add_value(b, e->val);
+        }
+        add(b, "}", 1);
+        break;
+    }
+    case V_ENUM: {
+        EnumVal *e = v.as.enumv;
+        add(b, e->enum_text, e->enum_len);
+        add(b, ".", 1);
+        add(b, e->variant_text, e->variant_len);
+        if (e->count) {
+            add(b, "(", 1);
+            for (uint32_t i = 0; i < e->count; i++) {
+                if (i) {
+                    add(b, ", ", 2);
+                }
+                add_value(b, e->items[i]);
+            }
+            add(b, ")", 1);
+        }
+        break;
+    }
+    }
+}
+
+Value vm_value_str(VM *vm, Value v) {
+    if (v.kind == V_STR) {
+        return v;
+    }
+    StrBuf b = {0};
+    add_value(&b, v);
+    char *s = (char *)vm_alloc(vm, b.n ? b.n : 1);
+    if (b.n) {
+        memcpy(s, b.s, b.n);
+    }
+    free(b.s);
+    return value_str(s, (uint32_t)b.n);
+}
