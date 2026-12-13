@@ -1,6 +1,6 @@
 CC      ?= cc
 CFLAGS  ?= -std=c11 -O2 -g -Wall -Wextra -Werror
-CPPFLAGS ?= -Iinclude -Isrc/lexer -Isrc/ast -Isrc/diag -Isrc/parser -Isrc/verify -Isrc/cli -Isrc/value -Isrc/bytecode -Isrc/lower -Isrc/opt -Isrc/vm
+CPPFLAGS ?= -Iinclude -Isrc/lexer -Isrc/ast -Isrc/diag -Isrc/parser -Isrc/verify -Isrc/cli -Isrc/value -Isrc/bytecode -Isrc/lower -Isrc/opt -Isrc/gills -Isrc/vm
 
 SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/lexer/lex_util.c src/lexer/lex_keywords.c \
@@ -27,7 +27,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/verify/verify_match.c src/verify/verify_infer.c \
         src/verify/verify_member.c src/verify/verify_iface.c \
         src/verify/verify_ret.c src/verify/verify_ret_scan.c \
-        src/value/value.c src/bytecode/bytecode.c \
+        src/value/value.c src/gills/gills.c src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_write.c \
         src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
         src/lower/lower.c src/lower/lower_expr.c src/lower/lower_stmt.c \
@@ -55,14 +55,15 @@ HDRS := include/blow.h \
         src/ast/ast_dump_internal.h \
         src/diag/diag.h src/parser/parser.h src/parser/parser_internal.h \
         src/verify/verify.h src/verify/verify_internal.h \
-        src/value/value.h src/bytecode/bytecode.h src/bytecode/neb.h \
+        src/value/value.h src/gills/gills.h src/bytecode/bytecode.h \
+        src/bytecode/neb.h \
         src/bytecode/neb_internal.h src/lower/lower.h \
         src/vm/vm.h src/vm/vm_internal.h src/cli/cli_compile.h \
         src/opt/opt.h src/opt/opt_internal.h
 BIN    := blow
 RUNNER := blow-runner
 
-RUNNER_SRCS := src/value/value.c src/bytecode/bytecode.c \
+RUNNER_SRCS := src/value/value.c src/gills/gills.c src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_read.c \
         src/bytecode/neb_read_tables.c \
         src/vm/vm.c src/vm/vm_ops.c src/vm/vm_run.c src/vm/vm_list.c \

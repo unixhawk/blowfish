@@ -34,7 +34,7 @@ layers that can be enabled or disabled by profile:
 
 | Layer | What it gives you | Status |
 |---|---|---|
-| **Low-level core** | fixed-width integers, bitwise ops, layout, pointers, `raw`, native C | partial: integers + bitwise done; pointers/layout/native next |
+| **Low-level core** | fixed-width integers, bitwise ops, layout, pointers, `raw`, native C | partial: integers, bitwise and **Gills v0 accounting** done; pointers/layout/native next |
 | **Managed layer** | GC, lists/maps, strings, classes, enums, exceptions | done on host |
 | **Toolchain** | verifier, optimizer, `.neb`, separate runner | done |
 
@@ -44,7 +44,7 @@ pretend otherwise.
 
 ## What already works
 
-This is not a mockup. It is a working MVP with **82 automated checks**.
+This is not a mockup. It is a working MVP with **83 automated checks**.
 
 | Area | Status |
 |---|---|
@@ -67,7 +67,7 @@ This is not a mockup. It is a working MVP with **82 automated checks**.
 | ASan + UBSan + LeakSanitizer | ✅ clean |
 
 What it still dreams about: real threads, `spawn`/`await`, granted pointers,
-`raw`, `native c`, Gills, and a real MCU profile. Those are on the roadmap,
+`raw`, `native c`, Gills grants/pointers, and a real MCU profile. Those are on the roadmap,
 not smuggled into the README as if they already existed.
 
 ## A taste of the language
@@ -136,7 +136,7 @@ All you need is a C11 compiler and `make`. That is the whole dependency graph.
 
 ```sh
 make                    # blow + blow-runner
-make test               # 82 checks
+make test               # 83 checks
 make test-asan          # same tests, with sanitizers
 
 ./blow run examples/hello.x
@@ -215,7 +215,9 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
 
 - **v0 / MVP**: functional, tested, still before the first MCU profile.
 - Classes currently have reference semantics; value semantics are on the list.
-- No threads, pointers, `raw`, `native c`, or Gills yet.
+- No threads, pointers, `raw`, or `native c` yet. Gills v0 tracks every heap
+  block with its size, peak and an optional limit; grants and pointer regions
+  are next.
 - `.neb` v4 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and

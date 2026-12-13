@@ -8,14 +8,15 @@ static bool mark_ptr(VM *vm, const void *p) {
     if (!p) {
         return false;
     }
-    for (uint32_t i = 0; i < vm->acount; i++) {
-        if (vm->allocs[i].ptr != p) {
+    Gills *g = &vm->gills;
+    for (uint32_t i = 0; i < g->count; i++) {
+        if (g->blocks[i].ptr != p) {
             continue;
         }
-        if (vm->allocs[i].marked) {
+        if (g->blocks[i].marked) {
             return false;
         }
-        vm->allocs[i].marked = true;
+        g->blocks[i].marked = true;
         return true;
     }
     return false;
@@ -77,18 +78,22 @@ static void mark_roots(VM *vm) {
 void vm_gc_collect(VM *vm) {
     mark_roots(vm);
 
+    Gills *g = &vm->gills;
     uint32_t keep = 0;
     uint32_t freed = 0;
-    for (uint32_t i = 0; i < vm->acount; i++) {
-        if (vm->allocs[i].marked) {
-            vm->allocs[i].marked = false;
-            vm->allocs[keep++] = vm->allocs[i];
+    size_t live_bytes = 0;
+    for (uint32_t i = 0; i < g->count; i++) {
+        if (g->blocks[i].marked) {
+            g->blocks[i].marked = false;
+            live_bytes += g->blocks[i].size;
+            g->blocks[keep++] = g->blocks[i];
         } else {
-            free(vm->allocs[i].ptr);
+            free(g->blocks[i].ptr);
             freed++;
         }
     }
-    vm->acount = keep;
+    g->count = keep;
+    g->used = live_bytes;
     vm->gc_freed += freed;
     vm->gc_runs++;
     vm->gc_threshold = keep * 2;
@@ -96,13 +101,13 @@ void vm_gc_collect(VM *vm) {
         vm->gc_threshold = 1024;
     }
     if (getenv("BLOW_GC_TRACE")) {
-        fprintf(stderr, "[gc] #%u freed=%u live=%u\n", vm->gc_runs, freed,
-                keep);
+        fprintf(stderr, "[gc] #%u freed=%u live=%u bytes=%zu\n",
+                vm->gc_runs, freed, keep, live_bytes);
     }
 }
 
 void vm_maybe_gc(VM *vm) {
-    if (vm->acount > vm->gc_threshold) {
+    if (vm->gills.count > vm->gc_threshold) {
         vm_gc_collect(vm);
     }
 }

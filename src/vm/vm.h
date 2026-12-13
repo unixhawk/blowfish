@@ -5,17 +5,13 @@
 #include <stdio.h>
 
 #include "bytecode.h"
+#include "gills.h"
 
 typedef struct {
     uint32_t chunk;
     uint32_t ip;
     uint32_t base;
 } Frame;
-
-typedef struct {
-    void *ptr;
-    bool  marked;
-} VmAlloc;
 
 typedef struct {
     uint32_t frame;
@@ -40,9 +36,7 @@ typedef struct {
     uint32_t hcount;
     uint32_t hcap;
 
-    VmAlloc *allocs;
-    uint32_t acount;
-    uint32_t acap;
+    Gills gills;
 
     uint32_t gc_threshold;
     uint32_t gc_runs;

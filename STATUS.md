@@ -44,14 +44,16 @@ the local machine.
 | 31 | string methods |
 | 32 | list methods |
 | 33 | bitwise operators |
+| 34 | Gills v0: size-tracked heap, peak, limit |
 
-**Total: 82 green checks, clean build with `-Werror`.**
+**Total: 83 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
-managed layers. Implemented so far: integers, bitwise ops, small VM, managed
-layer. Still missing: Gills, pointers/`raw`, layout, `native c`, value
-semantics, MCU profile.
+managed layers. Implemented so far: integers, bitwise ops, Gills v0 heap
+accounting, small VM, managed layer. Still missing: Gills regions/grants,
+pointers/`raw`, layout, `native c`, value semantics, MCU profile, tasks and
+threads.
 
 | Suite | Checks |
 |---|---|
@@ -241,6 +243,13 @@ With sanitizers, on the host:
 
 ```
 make test-asan
+```
+
+Gills v0:
+
+```
+BLOW_MEM_TRACE=1 ./blow run file.x      # used/peak/blocks on exit
+BLOW_MAX_BYTES=65536 ./blow run file.x  # hard heap limit
 ```
 
 On the host:

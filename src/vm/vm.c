@@ -15,6 +15,11 @@ static void *xrealloc(void *p, size_t n) {
 
 void vm_init(VM *vm, Program *prog) {
     memset(vm, 0, sizeof(*vm));
+    gills_init(&vm->gills);
+    const char *limit = getenv("BLOW_MAX_BYTES");
+    if (limit && *limit) {
+        gills_set_limit(&vm->gills, (size_t)strtoull(limit, NULL, 10));
+    }
     vm->prog = prog;
     vm->gcount = prog->global_count;
     vm->globals = (Value *)xrealloc(NULL, (vm->gcount ? vm->gcount : 1) *
@@ -26,10 +31,10 @@ void vm_init(VM *vm, Program *prog) {
 }
 
 void vm_free(VM *vm) {
-    for (uint32_t i = 0; i < vm->acount; i++) {
-        free(vm->allocs[i].ptr);
+    if (getenv("BLOW_MEM_TRACE")) {
+        gills_print_stats(&vm->gills, "exit");
     }
-    free(vm->allocs);
+    gills_free_all(&vm->gills);
     free(vm->globals);
     free(vm->stack);
     free(vm->frames);
@@ -38,21 +43,7 @@ void vm_free(VM *vm) {
 }
 
 void *vm_alloc(VM *vm, size_t size) {
-    void *p = calloc(1, size ? size : 1);
-    if (!p) {
-        fputs("blow: out of memory\n", stderr);
-        abort();
-    }
-    if (vm->acount == vm->acap) {
-        uint32_t cap = vm->acap ? vm->acap * 2 : 16;
-        vm->allocs =
-            (VmAlloc *)xrealloc(vm->allocs, cap * sizeof(VmAlloc));
-        vm->acap = cap;
-    }
-    vm->allocs[vm->acount].ptr = p;
-    vm->allocs[vm->acount].marked = false;
-    vm->acount++;
-    return p;
+    return gills_alloc(&vm->gills, size);
 }
 
 void vm_push(VM *vm, Value v) {

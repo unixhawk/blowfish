@@ -316,4 +316,18 @@ if [ -d tests/neb ]; then
     done
 fi
 
+tmp=$(mktemp)
+if BLOW_MEM_TRACE=1 "$BIN" run tests/lang/09-gc.x >/dev/null 2>"$tmp"; then
+    if grep -q '\[gills\] exit used=' "$tmp"; then
+        echo "ok      gills memory trace"
+    else
+        echo "FAIL    gills memory trace"
+        fail=1
+    fi
+else
+    echo "FAIL    gills memory trace (run)"
+    fail=1
+fi
+rm -f "$tmp"
+
 exit $fail

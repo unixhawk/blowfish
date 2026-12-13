@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 82 golden checks
+make test            # 83 golden checks
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -69,7 +69,8 @@ locally.
   resolved at runtime by `(class, name)`.
 - Mark-and-sweep GC on the host: roots = globals + stack; threshold 1024, then
   `2 × live`. `BLOW_GC_TRACE=1` shows the cycles.
-- There are no Gills yet (separate heaps, grants, pointers).
+- Gills v0 is the VM heap: every block records its size, peak and an optional
+  `BLOW_MAX_BYTES` limit. Regions, grants and pointers do not exist yet.
 
 ## Bytecode
 
@@ -108,7 +109,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 82 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 83 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner.
 - `make test-asan` runs entirely with ASan + UBSan + LeakSanitizer; passed
@@ -123,7 +124,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    layout are missing.
 3. **No threads/tasks/pointers/native**; `spawn`, `thread`, `raw`, `ref`,
    `ptr`, `extern` have no execution yet.
-4. **No Gills**: a single heap per VM, without grants or regions.
+4. **Gills v0 only**: one size-tracked heap per VM; no regions, grants or
+   per-thread heaps yet.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
 6. **`.neb` v4** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
@@ -150,7 +152,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Major remaining steps
 
-1. **Gills**: arenas, grants, generation pointers, `slice`, `raw`.
+1. **Gills**: regions, grants, generation pointers, `slice`, `raw` on top of
+   the v0 accounting layer.
 2. **Tasks and threads**: `spawn`/`await`, `thread`, channels, `Shared`/`atom`.
 3. **Object model with value semantics** for classes.
 4. **`native c` + `extern`** and the runner profile without libc.
