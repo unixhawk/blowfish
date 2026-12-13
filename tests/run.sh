@@ -316,6 +316,23 @@ if [ -d tests/neb ]; then
     done
 fi
 
+if [ -d tests/native ]; then
+    for f in tests/native/*.x; do
+        [ -e "$f" ] || continue
+        d=$(mktemp -d)
+        if "$BIN" build "$f" "$d/a.neb" >/dev/null 2>&1 &&
+           [ -f "$d/a.native.c" ] &&
+           grep -q 'BLOW_NATIVE_MARKER' "$d/a.native.c"; then
+            echo "ok      $f (native c)"
+        else
+            echo "FAIL    $f (native c)"
+            fail=1
+        fi
+        rm -f "$d/a.neb" "$d/a.native.c"
+        rmdir "$d"
+    done
+fi
+
 if [ -x ./blow-embed-test ]; then
     tmp=$(mktemp)
     ./blow-embed-test >"$tmp" 2>/dev/null || true

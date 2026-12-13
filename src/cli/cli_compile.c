@@ -15,6 +15,44 @@ int cli_compile_buffer(const char *name, const char *src, size_t len,
     return cli_compile_buffer_hosts(name, src, len, NULL, NULL, 0, c);
 }
 
+static void collect_native(CliCompiled *c, NodeId program) {
+    AstNode *prog = &c->ast.nodes[program];
+    size_t total = 0;
+    for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
+        NodeId id = c->ast.extra[prog->as.program.decls.start + i];
+        AstNode *n = &c->ast.nodes[id];
+        if (n->kind == N_NATIVE) {
+            uint32_t nlen = 0;
+            ast_str(&c->ast, n->as.native_.text, &nlen);
+            total += nlen + 2;
+        }
+    }
+    if (total == 0) {
+        return;
+    }
+    char *buf = (char *)malloc(total + 1);
+    if (!buf) {
+        return;
+    }
+    size_t at = 0;
+    for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
+        NodeId id = c->ast.extra[prog->as.program.decls.start + i];
+        AstNode *n = &c->ast.nodes[id];
+        if (n->kind != N_NATIVE) {
+            continue;
+        }
+        uint32_t nlen = 0;
+        const char *s = ast_str(&c->ast, n->as.native_.text, &nlen);
+        memcpy(buf + at, s, nlen);
+        at += nlen;
+        buf[at++] = '\n';
+        buf[at++] = '\n';
+    }
+    buf[at] = '\0';
+    c->native_c = buf;
+    c->native_len = at;
+}
+
 int cli_compile_buffer_hosts(const char *name, const char *src, size_t len,
                              const char *const *host_names,
                              const uint32_t *host_arities,
@@ -68,6 +106,7 @@ int cli_compile_buffer_hosts(const char *name, const char *src, size_t len,
     if (!parsed || !verified || !lowered) {
         return 1;
     }
+    collect_native(c, program);
     convolutions_run(&c->prog);
     return 0;
 }
@@ -93,5 +132,6 @@ void cli_compiled_free(CliCompiled *c) {
     diag_list_free(&c->diags);
     ast_free(&c->ast);
     free(c->src);
+    free(c->native_c);
     memset(c, 0, sizeof(*c));
 }

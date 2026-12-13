@@ -30,6 +30,46 @@ static char *default_out(const char *in) {
     return out;
 }
 
+static char *native_out(const char *out) {
+    size_t n = strlen(out);
+    size_t base = n;
+    if (n > 4 && strcmp(out + n - 4, ".neb") == 0) {
+        base = n - 4;
+    }
+    const char *suffix = ".native.c";
+    size_t slen = strlen(suffix);
+    char *p = (char *)malloc(base + slen + 1);
+    if (!p) {
+        return NULL;
+    }
+    memcpy(p, out, base);
+    memcpy(p + base, suffix, slen + 1);
+    return p;
+}
+
+static bool write_native(const char *out, const CliCompiled *c) {
+    char *path = native_out(out);
+    if (!path) {
+        return false;
+    }
+    FILE *f = fopen(path, "wb");
+    if (!f) {
+        fprintf(stderr, "blow: cannot write %s\n", path);
+        free(path);
+        return false;
+    }
+    size_t n = fwrite(c->native_c, 1, c->native_len, f);
+    fclose(f);
+    if (n != c->native_len) {
+        fprintf(stderr, "blow: short write to %s\n", path);
+        free(path);
+        return false;
+    }
+    printf("blow: wrote %s\n", path);
+    free(path);
+    return true;
+}
+
 int cli_build(const char *in, const char *out_arg) {
     CliCompiled c;
     int st = cli_compile(in, &c);
@@ -50,6 +90,9 @@ int cli_build(const char *in, const char *out_arg) {
         fprintf(stderr, "blow: %s: %s\n", out, err);
     } else {
         printf("blow: wrote %s\n", out);
+        if (c.native_c && !write_native(out, &c)) {
+            ok = false;
+        }
     }
 
     free(out);

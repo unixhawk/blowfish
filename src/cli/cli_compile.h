@@ -13,6 +13,8 @@ typedef struct {
     DiagList  diags;
     Program   prog;
     char     *src;
+    char     *native_c;
+    size_t    native_len;
 } CliCompiled;
 
 /* 0 = success, 1 = compilation errors, 2 = read error. */

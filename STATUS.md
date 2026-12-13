@@ -61,8 +61,9 @@ the local machine.
 | 48 | `Shared.lock(func)` + named function values |
 | 49 | instruction-quantum preemption |
 | 50 | `extern func` host calls + `native c` parsing |
+| 51 | `native c` extraction to `<out>.native.c` |
 
-**Total: 97 green checks, clean build with `-Werror`.**
+**Total: 98 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -80,6 +81,7 @@ intrinsics, native C linking, value semantics and MCU profile.
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
+| native C extraction | 1 |
 | gills memory trace | 1 |
 | C embedding | 1 |
 
@@ -156,8 +158,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   name with `blow_register`, exchanging nil/bool/int/float arguments and
   results;
 - `extern func f(...)` calls a host function by name at run time; an unlinked
-  symbol fails with a runtime error; `native c { ... }` blocks are parsed and
-  accepted, but not compiled or linked in v0;
+  symbol fails with a runtime error; `native c { ... }` blocks are extracted
+  verbatim to `<out>.native.c` by `blow build`, but not compiled or linked in
+  v0;
 - `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
   the result; each task owns its own stack and frames; tasks are preempted after
   a deterministic instruction quantum (`BLOW_QUANTUM`, default 1000) and the
@@ -268,7 +271,8 @@ print("total:", total)
 ## What does not run yet
 
 - nested patterns in `match` (`Variant(Other(x))`);
-- `native c` blocks are not compiled or linked (extern calls do run);
+- `native c` blocks are extracted, but not compiled or linked (extern calls do
+  run);
 - `Shared` of classes and references;
 - cryptographic signatures and embedded profiles for `.neb`.
 

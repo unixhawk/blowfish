@@ -2231,10 +2231,10 @@ Being real C, the preprocessor works inside the block. This does not
 contaminate the language: `#if defined(BLOW_TARGET_CORTEX_M0)` is a local
 decision of the native code.
 
-**v0 status:** blocks are parsed and kept in the AST, but C extraction and
-linking are not implemented yet. `extern func` already lowers to a host call
-and resolves against `blow_register` at run time; a missing symbol is a runtime
-error rather than `E0902` at link time.
+**v0 status:** `blow build` extracts blocks verbatim into `<out>.native.c`;
+compiling and linking that file is left to the host toolchain. `extern func`
+lowers to a host call and resolves against `blow_register` at run time; a
+missing symbol is a runtime error rather than `E0902` at link time.
 
 ### 15.3 `extern func`
 
