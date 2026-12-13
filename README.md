@@ -1,92 +1,389 @@
-# Blowfish 🐡
+# Blowfish
 
-**A low-level systems language with high-level reach, built for embedded.**
+**A low-level systems language with optional managed layers, compiled on the
+host and executed by a small deterministic VM.**
 
-`C11` · host-compiled · tiny device VM · deterministic · zero dependencies
+> **Status:** v0.1 MVP · **106 automated checks** · `.neb` v14<br>
+> **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
+> **License:** TBD
+
+Blowfish is designed for two environments that usually pull in opposite
+directions: a host application where iteration speed matters, and a small
+device where every byte and every dependency matters. The source is compiled on
+the host; the device only receives bytecode and a tiny VM.
+
+It is not a mockup and it is not production-ready. This document describes what
+exists, how to run it, what is verified, and what is still missing.
 
 ---
 
-> Blowfish is not the Blowfish cipher. Blowfish is the fish that looks harmless
-> until you ship it to production.
+## Contents
 
-## What it is, in 30 seconds
+- [Overview](#overview)
+- [Status at a glance](#status-at-a-glance)
+- [Language at a glance](#language-at-a-glance)
+- [Feature matrix](#feature-matrix)
+- [Getting started](#getting-started)
+- [Command-line tools](#command-line-tools)
+- [Execution model](#execution-model)
+- [Profiles](#profiles)
+- [Language tour](#language-tour)
+- [Concurrency](#concurrency)
+- [Native C boundary](#native-c-boundary)
+- [Memory and Gills](#memory-and-gills)
+- [Bytecode and determinism](#bytecode-and-determinism)
+- [C embedding](#c-embedding)
+- [Errors and diagnostics](#errors-and-diagnostics)
+- [Testing and quality gates](#testing-and-quality-gates)
+- [Contributing](#contributing)
+- [Repository layout](#repository-layout)
+- [Limitations and non-goals](#limitations-and-non-goals)
+- [Roadmap](#roadmap)
+- [Documentation](#documentation)
+- [Name and license](#name-and-license)
 
-Blowfish is a low-level language for host applications and microcontrollers:
-fixed-width integers, explicit layout, pointers and raw memory are the core.
-On top of that, optional managed layers add GC, dynamic collections, classes
-and exceptions for application code.
+---
 
-Source code is compiled on the host into `.neb` bytecode; the device runs only
-a small VM — no lexer, no parser, no surprises. Profiles decide what is
-allowed: an MCU build can drop GC, floats and dynamic allocation; a host build
-can keep everything.
+## Overview
 
-The syntax sits at the intersection of systems control and scripting
-ergonomics: fixed-width integers and explicit layout, immutability by default,
-explicit conversions, exhaustive `match`, clean surfaces, and
-insertion-ordered maps. The result is a language that looks like an adult,
-compiles like a compiler, and runs like firmware.
+Blowfish starts from a low-level core:
 
-## Everything, in layers
+- fixed-width integers (`i8`…`i64`, `u8`…`u64`, `usize`, `f32`, `f64`);
+- explicit bitwise operators and range checks;
+- host-granted memory, byte pointers, slices and an explicit `raw { }` gate;
+- a native boundary for C (`extern func`, `native c`, sidecar linking).
 
-“Everything” does not mean one giant runtime. It means one language with
-layers that can be enabled or disabled by profile:
+On top of that core, optional layers provide:
 
-| Layer | What it gives you | Status |
-|---|---|---|
-| **Low-level core** | fixed-width integers, bitwise ops, layout, pointers, `raw`, native C | partial: integers, bitwise, range checks, Gills heap + grants, pointer arithmetic, slices and `raw { }` access control done; layout/native next |
-| **Managed layer** | GC, lists/maps, strings, classes, enums, exceptions | done on host |
-| **Toolchain** | verifier, optimizer, `.neb`, separate runner | done |
+- strings, lists and insertion-ordered maps;
+- classes with fields, methods and interfaces;
+- payload enums and exhaustive `match`;
+- `try` / `catch` / `throw`;
+- closures and higher-order calls;
+- cooperative tasks, preemption, POSIX threads, channels, `Shared` and `atom`;
+- a mark-and-sweep GC and a size-tracked heap (Gills).
 
-The low-level core is the active milestone. The managed layer is already real
-and tested; it is not a substitute for C-level control, and the README does not
-pretend otherwise.
+The split is deliberate. A profile can keep the low-level core and remove
+features it cannot afford. Today the freestanding core profile is the first
+step in that direction; it is not yet a board port.
 
-## What already works
+### Design goals
 
-This is not a mockup. It is a working MVP with **106 automated checks**.
+1. **Compile once on the host, execute on the device.** The parser and compiler
+   never need to run on the target.
+2. **Deterministic by default.** No unspecified evaluation order. Single-thread
+   programs produce the same output and the same `.neb` bytes.
+3. **No hidden magic.** Explicit conversions, explicit memory access, explicit
+   sharing between threads.
+4. **Small, reviewable units.** Every source file is at most 200 lines, every
+   component has one job, and every delivered slice has a golden test.
+5. **Honest documentation.** Unimplemented features are listed as
+   unimplemented, not implied.
 
-| Area | Status |
+### What this is not
+
+- Not a replacement for a mature compiler or a stable ABI.
+- Not a borrow-checked language: there are no lifetimes or ownership proofs.
+- Not an optimizing native-code compiler. Blowfish emits bytecode and a small
+  set of bytecode-level optimizations.
+- Not yet a real MCU toolchain. The freestanding image targets x86-64 Linux;
+  a board port needs a linker script, startup code and board hooks.
+- Not a package ecosystem yet. Cubes, manifests and capabilities are on the
+  roadmap.
+
+---
+
+## Status at a glance
+
+| Item | Value |
 |---|---|
-| lexer, parser, arena AST | ✅ |
-| name, arity, type, duplicate checks | ✅ |
-| classes, fields, methods, `self` | ✅ |
-| payload enums + exhaustive `match` | ✅ |
-| interfaces + dispatch | ✅ |
-| `try` / `catch` / `throw` runtime | ✅ |
-| `str(...)` for every value kind | ✅ |
-| string methods (`trim`, `split`, …) | ✅ |
-| list methods (`contains`, `join`, …) | ✅ |
-| bitwise `& | ^ << >> ~` + compound forms | ✅ |
-| fixed-width integer ranges (`u8`…`i64`) | ✅ |
-| C embedding API (`blow.h`) | ✅ minimal |
-| MCU core profile (`blow_mcu.h`) | ✅ static, no libc (x86-64) |
-| host functions (`blow_register`) | ✅ primitives, string, slice |
-| `spawn` / `await` tasks | ✅ deferred, cached result |
-| task preemption + `yield()` timeslice | ✅ quantum, FIFO |
-| `thread` + `join` | ✅ isolated VM/Gills, primitives |
-| `extern func` → host function | ✅ bound by name at run time |
-| `native c { }` blocks | ✅ extracted, linked, signature-checked |
-| `channel(cap)` + `send`/`recv` | ✅ buffered, blocking |
-| `Shared` cell (`get`/`set`/`add`/`lock`) | ✅ mutex, deep copies |
-| `atom` load/store + orderings | ✅ C11 atomics |
-| `func(...)` closures + captures | ✅ by value, higher-order |
-| host grants + byte pointer `read`/`write`/`offset` | ✅ v0 |
-| pointer arithmetic + slices (`p + n`, `p.as_slice(n)`) | ✅ v0 |
-| `raw { }` access control for pointer dereference | ✅ v0 |
-| lists, maps, collection methods | ✅ |
-| mark-and-sweep GC on host | ✅ |
-| Convolutions: folding, propagation, DCE, jump threading | ✅ |
-| function + method inlining | ✅ |
-| deterministic `.neb` + checksum | ✅ |
-| standalone runner, no lexer/parser | ✅ |
-| ASan + UBSan + LeakSanitizer | ✅ clean |
+| Version | `0.1.0` (v0.1 MVP) |
+| Automated checks | **106** |
+| Toolchain build | clean with `-Wall -Wextra -Werror` |
+| Sanitizers | ASan + UBSan + LeakSanitizer clean |
+| Bytecode | `.neb` **v14**, deterministic, FNV-1a checksum |
+| Host platform | Linux/POSIX (pthreads, `dlopen` for native sidecars) |
+| Core profile | freestanding static x86-64, no libc, no pthread |
+| Largest source file | **200 lines** |
+| External dependencies | none beyond a C11 compiler, `make` and the host libc |
 
-What it still dreams about: `Shared` of classes, native C linking, and a real
-MCU profile. Those are on the roadmap,
-not smuggled into the README as if they already existed.
+**Implemented and tested:** lexer, parser, verifier, lowering, optimizer,
+bytecode, VM, GC, classes, enums, interfaces, exceptions, collections, Gills
+grants and pointers, tasks, preemption, POSIX threads, channels, `Shared`,
+atomics, closures, host functions, `extern func`, `native c` extraction and
+linking, the C embedding API, the freestanding core profile.
 
-## A taste of the language
+**Not implemented yet:** value semantics for classes, layout intrinsics
+(`size_of`, `align_of`, `offset_of`), real `as` conversions, slice/pointer
+returns from native calls, `Shared` of `ref`/pointer values, channel `close`,
+nested `match` patterns, `wait until` execution, a real MCU board port, cubes,
+`.neb` signing, and embedding execution limits/JSON errors.
+
+---
+
+## Language at a glance
+
+- `.x` source files.
+- Newline-terminated statements; no semicolons.
+- `val` for immutable bindings, `var` for mutable bindings.
+- Functions with block or expression bodies.
+- Classes with named-field constructors, methods and `from` interfaces.
+  No inheritance.
+- Tagged enums and exhaustive `match`.
+- `try` / `catch` / `throw`.
+- `while`, `for … in`, `repeat … until`, `break`, `continue`.
+- `raw { }` for direct memory access; `grant("name")` for host memory.
+- Concurrency: `spawn`, `await`, `yield`, `thread`, `join`, `channel`,
+  `Shared`, `atom`.
+- Native boundary: `extern func` and `native c { }`.
+
+The verifier rejects missing names, wrong arities, duplicate declarations,
+incompatible types, incomplete interfaces, non-exhaustive `match`, and
+mutations through immutable bindings.
+
+---
+
+## Feature matrix
+
+Legend: **✅** implemented and tested · **🟡** partial or with documented
+limits · **❌** not implemented.
+
+### Language and type system
+
+| Feature | Status | Notes |
+|---|---|---|
+| `val` / `var` / `const`, functions | ✅ | expression or block bodies |
+| Fixed-width integers, `usize`, `f32`/`f64` | ✅ | range checks at init, assign, params, returns |
+| Bitwise `& \| ^ << >> ~` and compound forms | ✅ | |
+| Classes, fields, methods, `self` | ✅ | reference semantics |
+| Named-field constructors | ✅ | `Point(x: 1, y: 2)` |
+| Interfaces and `from` | ✅ | nominal declaration, structural checking |
+| Payload enums | ✅ | integer-backed enums too |
+| Exhaustive `match` | ✅ | nested patterns are not implemented |
+| `try` / `catch` / `throw` | ✅ | unwinds across frames |
+| `while`, `for … in`, `repeat … until` | ✅ | `wait until` parses but is not executed |
+| Strings, lists, maps | ✅ | insertion-ordered maps |
+| String and list methods | ✅ | `trim`, `split`, `join`, `contains`, … |
+| Closures and function values | ✅ | by-value captures, one lexical level |
+| `as` conversions | 🟡 | parsed; conversion is not applied yet |
+| Layout intrinsics | ❌ | `size_of`/`align_of`/`offset_of` not lowered |
+
+### Memory and runtime
+
+| Feature | Status | Notes |
+|---|---|---|
+| Mark-and-sweep GC | ✅ | script heap, stop-the-world |
+| Gills size-tracked heap | ✅ | used, peak, optional limit |
+| Host grants | ✅ | `blow_grant` / `blow_revoke` |
+| Byte pointers and arithmetic | ✅ | offsets into grants, generation checks |
+| Slices | ✅ | byte views over a grant |
+| `raw { }` access gate | ✅ | `read`/`write`/`ptr` outside `raw` → `E0210` |
+| Per-thread Gills heaps | ✅ | `thread` gets its own VM+heap |
+| `Shared` of classes/containers | 🟡 | deep copies, string keys, depth 32 |
+
+### Concurrency
+
+| Feature | Status | Notes |
+|---|---|---|
+| `spawn` / `await` | ✅ | deferred task, cached result |
+| `yield()` | ✅ | gives up the remaining timeslice |
+| Preemption | ✅ | deterministic instruction quantum, FIFO |
+| `thread` / `join` | ✅ | POSIX, isolated VM/Gills |
+| Channels | 🟡 | buffered primitives, blocking, no `close` |
+| `Shared` | 🟡 | mutex + deep copies, `lock(f)` |
+| `atom` | 🟡 | bool/int/float `load`/`store`, explicit orderings |
+| Channels/Shared across threads | ✅ | handles are shareable; values are copied |
+
+### Native boundary
+
+| Feature | Status | Notes |
+|---|---|---|
+| `extern func` | ✅ | runtime binding through `blow_register` |
+| `native c { }` extraction | ✅ | `blow build` writes `<out>.native.c` |
+| `--link` bridge | ✅ | compiles `<out>.native.so`, loaded by run/runner |
+| Signature checks | 🟡 | compiler-based, mapped to `E0902`/`E0903` |
+| Primitive/string/slice parameters | ✅ | slice/pointer parameters are byte views |
+| Slice/pointer returns | ❌ | rejected by the bridge |
+| Arbitrary C containers/types | ❌ | not part of the ABI |
+
+### Toolchain and quality
+
+| Feature | Status | Notes |
+|---|---|---|
+| Lexer, parser, verifier | ✅ | split by grammar/role |
+| AST arena and dumps | ✅ | `blow parse` |
+| Bytecode and `.neb` | ✅ | deterministic, FNV-1a |
+| Convolutions | ✅ | fold, propagate, DCE, jump threading |
+| Function/method inlining | ✅ | small bodies |
+| `blow` and `blow-runner` | ✅ | runner refuses `.x` |
+| C embedding API | ✅ | `include/blow.h` |
+| Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
+| Test suite + sanitizers | ✅ | 106 checks, clean ASan/UBSan/Leak |
+
+---
+
+## Getting started
+
+### Requirements
+
+- A C11 compiler and `make`.
+- A POSIX host for `thread`, channels and native sidecar loading.
+- `cc` (or `BLOW_CC`) when using `blow build --link`.
+- x86-64 Linux for the freestanding `blow-mcu-test` image.
+
+There are no third-party libraries. The host build uses the system libc and
+pthreads; the freestanding profile uses raw syscalls and a static arena.
+
+### Build and test
+
+```sh
+make                    # blow + blow-runner
+make test               # builds the embed/MCU test binaries and runs 106 checks
+make test-asan          # the same suite with ASan + UBSan
+```
+
+The test target builds:
+
+| Binary | Purpose |
+|---|---|
+| `blow` | full host toolchain |
+| `blow-runner` | VM + `.neb` loader, no lexer/parser |
+| `blow-embed-test` | C embedding and host-function checks |
+| `blow-mcu-test` | freestanding static core-profile image |
+
+### First program
+
+```sh
+./blow run examples/hello.x
+./blow check examples/hello.x
+./blow build examples/hello.x /tmp/hello.neb
+./blow-runner run /tmp/hello.neb
+```
+
+```blow
+func add(a: i64, b: i64): i64 = a + b
+
+var total = 0
+for i in 0..5 {
+    total = total + add(i, i)
+}
+print("total:", total)
+```
+
+---
+
+## Command-line tools
+
+### `blow`
+
+| Command | Description |
+|---|---|
+| `blow lex <file.x>` | token stream |
+| `blow parse <file.x>` | AST dump |
+| `blow check <file.x>` | parse + verify |
+| `blow run <file.x\|file.neb>` | compile/load and execute |
+| `blow build <file.x> [out.neb]` | compile to bytecode |
+| `blow build --link <file.x> [out.neb]` | also build the native sidecar |
+
+`blow build` writes a deterministic `.neb`. With `--link` and `native c`
+blocks it also writes:
+
+```
+<out>.native.c          extracted C text
+<out>.native.bridge.c   generated bridge (includes the native text)
+<out>.native.so         shared object loaded next to the .neb
+```
+
+### `blow-runner`
+
+```sh
+blow-runner run <file.neb>
+```
+
+The runner contains only the VM and the bytecode loader. It refuses `.x`
+source. It loads `<out>.native.so` when it exists next to the `.neb`.
+
+### `blow-mcu-test`
+
+```sh
+blow-mcu-test <file.neb>
+```
+
+A freestanding static x86-64 image for the core profile. It reads the `.neb`
+with raw syscalls and writes through a callback-backed sink.
+
+### Environment variables
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `BLOW_QUANTUM` | task instructions per timeslice | `1000` |
+| `BLOW_MAX_BYTES` | Gills limit for the VM heap | unlimited |
+| `BLOW_MEM_TRACE` | print Gills statistics at exit | off |
+| `BLOW_GC_TRACE` | print GC runs | off |
+| `BLOW_TRACE` | print executed opcodes | off |
+| `BLOW_OPT_TRACE` | print Convolutions counters | off |
+| `BLOW_INLINE_TRACE` | print inlined functions | off |
+| `BLOW_CC` | C compiler used by `--link` | `cc` |
+
+---
+
+## Execution model
+
+```
+ source .x
+    │
+    ▼
+ lexer ──► parser ──► verifier ──► lowering ──► Convolutions
+                                                      │
+                                                      ▼
+                                                 Program / .neb
+                                                      │
+                                                      ▼
+                                            VM ──► result
+```
+
+| Stage | Responsibility |
+|---|---|
+| Lexer | tokens, strings, numbers, raw `native c` blocks |
+| Parser | recursive descent, arena AST, diagnostics |
+| Verifier | names, arity, types, interfaces, mutability, exhaustiveness |
+| Lowering | stack bytecode, one chunk per function/method, inlining |
+| Convolutions | constant folding/propagation, DCE, jump threading |
+| VM | fixed frames, collections, classes, enums, GC, scheduler |
+
+The `.neb` file is the only compiler artifact the device needs. A native
+sidecar (`.native.so`) is optional and only required when the script calls
+`extern` functions. The parser never sees untrusted source on the device.
+
+---
+
+## Profiles
+
+| Profile | Entry point | Input | Runtime |
+|---|---|---|---|
+| Host toolchain | `blow` | `.x` or `.neb` | full VM, parser/compiler |
+| Device runner | `blow-runner` | `.neb` | VM + loader, no parser |
+| Embedded API | `blow.h` | source buffer | per-VM Gills heap |
+| Core profile | `blow_mcu.h` | bytecode buffer | memory + sink |
+| Freestanding image | `blow-mcu-test` | `.neb` file | no libc, no pthread |
+| Native sidecar | `--link` | `.native.so` | loaded by run/runner |
+
+The core profile is deliberately smaller:
+
+- no pthread, tasks, threads, channels, `Shared` or atomics;
+- no native C and no CLI;
+- no file loader inside the VM (the startup code reads the `.neb`);
+- a first-fit static arena, a tiny formatter and raw syscalls;
+- features outside the profile fail with a runtime error, not a linker error.
+
+It still targets x86-64 Linux. A real MCU port needs a linker script, startup
+code, UART and board hooks.
+
+---
+
+## Language tour
+
+### Values, classes and methods
 
 ```blow
 class Counter {
@@ -105,27 +402,34 @@ c.bump()
 print(c.get())          // 2
 ```
 
-No semicolons. No `impl`. No inheritance. No “oops, forgot `mut`”. The compiler
-is friendly, but it is not naive.
+`val` makes the binding immutable; a class instance still has reference
+semantics. Calling a mutating method through a `val` binding is rejected with
+`E0207`.
+
+### Enums and exhaustive `match`
 
 ```blow
 enum Event {
-    Tick(u32)
-    PinChange(u8, bool)
-    Fault(u16)
+    Tick(i64)
+    Pin(i64)
+    Fault
 }
 
-func handle(e: Event) {
+func describe(e: Event): string {
     match e {
-        Tick(ms)        { print("tick", ms) }
-        PinChange(p, h) { print("pin", p, h) }
-        Fault(code)     { print("fault", code) }
+        Tick(ms) { return "tick" }
+        Pin(pin) { return "pin" }
+        Fault    { return "fault" }
     }
+    return "?"
 }
+
+print(describe(Event.Tick(4)))
 ```
 
-`match` is exhaustive. If you forget a variant, you do not reach production —
-you reach `E0206`, which is much cheaper.
+If a variant is missing, the verifier reports `E0206`.
+
+### Interfaces
 
 ```blow
 interface Shape {
@@ -143,37 +447,249 @@ val s: Shape = Rect(w: 2, h: 3)
 print(s.area())         // 6
 ```
 
-Nominal interfaces, structural verification, runtime dispatch. No hidden
-vtables, no magic.
+### Errors
 
-## Quick start
+```blow
+func parse(n: i64): i64 {
+    if n < 0 {
+        throw "negative"
+    }
+    return n
+}
 
-All you need is a C11 compiler and `make`. That is the whole dependency graph.
-
-```sh
-make                    # blow + blow-runner
-make test               # 106 checks
-make test-asan          # same tests, with sanitizers
-
-./blow run examples/hello.x
-./blow build examples/hello.x /tmp/hello.neb
-./blow-runner run /tmp/hello.neb
+try {
+    print(parse(-1))
+} catch e {
+    print("caught:", e)
+}
 ```
 
-The two binaries are intentionally different:
+### Closures
 
-| Binary | Contains | Use it for |
-|---|---|---|
-| `blow` | lexer, parser, verifier, lowering, optimizer, VM | host development |
-| `blow-runner` | only the VM + `.neb` loader | the device |
+```blow
+func make(offset: i64): any {
+    return func(x: i64): i64 {
+        return x + offset
+    }
+}
 
-The runner refuses `.x` source. If you want to compile on the device, get a
-bigger MCU or a smaller language.
+val add10 = make(10)
+print(add10(5))         // 15
+```
 
-## Embedding
+Captures are copied by value; assigning to a captured local is rejected, and a
+closure cannot capture across more than one lexical level. Closures do not
+cross threads.
 
-The VM can be hosted from C. Each VM owns its own Gills heap, so two VMs in the
-same process cannot corrupt each other:
+### Memory grants
+
+```c
+unsigned char buf[4] = {0};
+BlowfishGrant g = { "uart0", buf, sizeof(buf),
+                    BLOW_PERM_READ | BLOW_PERM_WRITE };
+blow_grant(vm, &g);
+```
+
+```blow
+val p = grant("uart0")
+raw {
+    p.write(65)
+    p.offset(1).write(66)
+    print(p.read(), p.offset(1).read())
+}
+```
+
+Direct `read`/`write`/`ptr` outside `raw` is rejected with `E0210`. Grants can
+be revoked; stale pointers are rejected by generation checks.
+
+---
+
+## Concurrency
+
+Blowfish has two concurrency models, both explicit.
+
+### Cooperative tasks
+
+```blow
+func sum_to(n: i64): i64 {
+    var i = 0
+    var total = 0
+    while i < n {
+        total = total + i
+        i = i + 1
+    }
+    return total
+}
+
+val a = spawn sum_to(10)
+val b = spawn sum_to(1000)
+
+print(a.await(), b.await())
+```
+
+- `spawn` creates a deferred task; `await` runs it and caches the result.
+- Tasks have their own VM stack and frames.
+- A deterministic instruction quantum (`BLOW_QUANTUM`, default 1000) preempts
+  a task; the scheduler is FIFO round-robin.
+- `yield()` gives up the remaining timeslice.
+- The main context is not preempted. Tasks run when the main context awaits or
+  yields.
+- `yield`/`await` under a `Shared.lock` callback are rejected; a lock callback
+  is a non-preemptible critical section.
+
+### POSIX threads
+
+```blow
+func count(c: Shared, n: i64): i64 {
+    var i = 0
+    while i < n {
+        c.add(1)
+        i = i + 1
+    }
+    return n
+}
+
+val counter = Shared(0)
+val a = thread count(counter, 1000)
+val b = thread count(counter, 1000)
+
+a.join()
+b.join()
+print(counter.get())    // 2000
+```
+
+- Each `thread` gets an isolated VM and Gills heap.
+- Arguments may be primitives, channels, `Shared` and `atom` handles.
+- `join()` returns a primitive result; globals are isolated.
+- Channels carry primitives with blocking `send`/`recv`.
+- `Shared` deep-copies primitives, strings, lists and maps/classes, so no heap
+  pointer crosses a thread boundary. `s.lock(f)` holds the mutex while
+  `f(current)` runs; the callback result is stored, or the mutated argument
+  when it returns `nil`.
+- `atom` provides `load`/`store` with explicit `relaxed`, `acquire`, `release`
+  or `seqcst` ordering.
+
+### Concurrency limits
+
+- Channels are buffered (capacity ≥ 1) and have no `close`.
+- `Shared` map keys must be strings; cycles are rejected at depth 32.
+- A `lock` callback parameter is an immutable binding; use `var y = x` to
+  mutate fields of the copy.
+- A blocked `send`/`recv` parks the OS thread, so do not share a channel
+  between cooperative tasks on the same VM unless you know it cannot block.
+- There is no channel `select`, timeout or cancellation.
+- `thread` is POSIX-only; the core profile excludes concurrency.
+
+---
+
+## Native C boundary
+
+Blowfish does not embed a C compiler. It provides a narrow, explicit bridge.
+
+### `extern func`
+
+```blow
+extern func add(a: i64, b: i64): i64
+
+print(add(20, 22))
+```
+
+The call lowers to a host call by name. At run time the name resolves to:
+
+1. a function registered with `blow_register`, or
+2. an entry from a linked sidecar.
+
+If neither exists, the VM reports a runtime error.
+
+### `native c`
+
+```blow
+native c {
+    #include <stdint.h>
+
+    int64_t native_add(int64_t a, int64_t b) {
+        return a + b;
+    }
+}
+
+extern func native_add(a: i64, b: i64): i64
+
+print(native_add(20, 22))
+```
+
+```sh
+blow build --link native.x native.neb
+blow run native.neb
+```
+
+`--link` generates a bridge from the `extern` declarations, includes the
+native source in the same translation unit, and builds the shared object with
+`cc`. Conflicting signatures fail with `E0903`; missing symbols fail with
+`E0902`.
+
+### ABI surface
+
+| Blowfish type | Bridge type |
+|---|---|
+| `bool` | `bool` |
+| `i8`…`i64`, `u8`…`u64`, `usize` | fixed-width C integers |
+| `f32` / `f64` | `float` / `double` |
+| `string` | `const char *` (NUL-terminated argument copy) |
+| `slice T` / `ptr T` | `BlowSlice` (`data`, `len`, `perms`) |
+
+Strings and slices are borrowed for the duration of the call. Returned strings
+are copied into the VM heap. Slice/pointer results are not supported yet.
+
+---
+
+## Memory and Gills
+
+Gills is the script-visible heap. Every block is tracked with its size, so the
+VM can report usage, enforce a limit, and run the mark-and-sweep collector.
+
+```sh
+BLOW_MAX_BYTES=1048576 BLOW_MEM_TRACE=1 ./blow run app.neb
+```
+
+- `BLOW_MAX_BYTES` limits the tracked heap.
+- `BLOW_MEM_TRACE=1` prints used/peak/blocks/limit at exit.
+- Host grants are external memory: they are not part of the GC heap.
+- `grant("name")` returns a byte pointer into a grant; pointers carry a
+  grant id and generation, so revoked grants are rejected.
+- `p + n`, `p.offset(n)` and `p.as_slice(n)` stay bounds-checked.
+- `raw { }` is required for `read`, `write` and `ptr`.
+- The gate is name-based in v0: user methods with those names also require
+  `raw`.
+
+The VM's own control structures (stacks, frames, queues) use the host
+allocator. Gills tracks the script heap, not the interpreter itself.
+
+---
+
+## Bytecode and determinism
+
+`.neb` is a compact, little-endian, padding-free container:
+
+```
+magic "BLOW" · version u16 · flags u16 · hash u32 · body
+```
+
+- Version: **14**.
+- Hash: FNV-1a over the body.
+- The same source and compiler produce the same bytes.
+- `blow-runner` loads and executes without a lexer or parser.
+- `blow run file.neb` and `blow-runner run file.neb` share the VM.
+- No cryptographic signature yet; signing belongs to the embedded profile work.
+
+`.neb` is not a stable public ABI yet. Version changes are expected while the
+language is in v0.
+
+---
+
+## C embedding
+
+`include/blow.h` is the minimal host API. Each `BlowfishVM` owns a Gills heap
+and optional limits.
 
 ```c
 #include <blow.h>
@@ -187,23 +703,7 @@ if (st != BLOW_OK) {
 blow_vm_free(vm);
 ```
 
-Host memory is granted explicitly and reached through byte pointers:
-
-```c
-unsigned char buf[4] = {0};
-BlowfishGrant g = { "uart0", buf, sizeof(buf),
-                    BLOW_PERM_READ | BLOW_PERM_WRITE };
-blow_grant(vm, &g);
-```
-
-```neura
-val p = grant("uart0")
-p.write(65)
-p.offset(1).write(66)
-print(p.read(), p.offset(1).read())
-```
-
-Host functions are registered by name and called from scripts:
+### Host functions
 
 ```c
 static BlowfishStatus add(const BlowfishValue *args, uint32_t argc,
@@ -216,147 +716,255 @@ static BlowfishStatus add(const BlowfishValue *args, uint32_t argc,
 blow_register(vm, "add", add, 2, NULL);
 ```
 
-```neura
+```blow
 print(add(20, 22))   // 42
 ```
 
-For small targets, `blow_mcu.h` runs bytecode from a memory buffer and writes
-through a callback. The included reference image is **freestanding and static
-on x86-64 Linux**: no libc, no pthread, no CLI, no file loader inside the VM;
-it carries a first-fit static allocator, a tiny formatter and raw `read`/`write`
-syscalls. Bytecode is still loaded from a file by the tiny startup code, and
-the target is Linux rather than a real MCU.
+`BlowfishValue` carries `nil`, `bool`, `int`, `float`, `string` and `slice`.
+String arguments are temporary NUL-terminated copies; slices are borrowed views
+of granted memory. Returned strings are copied into the VM heap. Containers do
+not cross the host boundary.
 
-v0 host functions exchange `nil`, `bool`, `int`, `float`, `string` and slices.
-String arguments are NUL-terminated copies borrowed for the call; slices are
-borrowed views of granted memory with read/write permission bits. Returned
-strings are copied into the VM heap; slice returns are not supported yet.
-Containers stay inside the VM. Globals do not persist between calls yet;
-layout intrinsics and a freestanding MCU profile are next.
+### Grants
 
-## How a program flows
-
-```
- source .x
-    │
-    ▼
- lexer ──► parser ──► verifier ──► lowering ──► Convolutions
-                                                      │
-                                                      ▼
-                                                 Program / .neb
-                                                      │
-                                                      ▼
-                                            VM ──► result
+```c
+unsigned char buf[4] = {0};
+BlowfishGrant g = { "uart0", buf, sizeof(buf),
+                    BLOW_PERM_READ | BLOW_PERM_WRITE };
+blow_grant(vm, &g);
 ```
 
-- The **verifier** catches missing names, wrong arities, incompatible types,
-  unimplemented interfaces, incomplete `match`, and mutations through `val`.
-- **Lowering** produces stack bytecode, one chunk per function/method.
-- **Convolutions** folds constants, propagates values, removes dead code, and
-  redirects jumps.
-- The **VM** has fixed-size frames, collections, classes, enums, and a simple GC.
+### Core profile
 
-## Design principles
+```c
+#include <blow_mcu.h>
 
-1. **Deterministic by default.** No “it depends on the compiler” evaluation order.
-2. **Compile on host, execute on device.** The parser attack surface never
-   reaches the MCU.
-3. **No hidden allocations.** Every heap allocation goes through the same gate.
-4. **Stable error codes.** `E0207` does not change because we got bored.
-5. **No source file over 200 lines.** It is not a style rule; it is a review
-   survival strategy.
-6. **Measure before optimizing.** Then measure again. Then run sanitizers.
+static void sink(void *user, const char *data, size_t len) {
+    /* UART, framebuffer, ring buffer... */
+}
 
-## Why “Blowfish”?
+BlowMcuConfig cfg = { sink, NULL, 0 };
+char err[128];
+BlowMcuStatus st = blow_mcu_run(neb, len, &cfg, err, sizeof(err));
+```
 
-Because it is small, looks funny, and has teeth. Exactly like a language that
-has to run on a microcontroller without dragging a 40 MB runtime behind it.
+The core profile has no threads, channels, `Shared`, atomics, native code or
+file loader. It is designed for hosts that own the bytecode buffer.
 
-The name comes from the fish, not the cipher. The cipher was invented in 1993;
-this language is from 2026 and still does not need a KDF.
+### Embedding limits
+
+- Globals do not persist between `blow_run_source` calls.
+- Only primitives, strings and slices cross the host boundary.
+- Slice/pointer results are rejected.
+- Host function arity is checked; the VM accepts up to 16 arguments per call.
+- The API is v0; structures may change between releases.
+
+---
+
+## Errors and diagnostics
+
+Diagnostics carry a stable code, a source span and a message.
+
+```
+tests/lang/36-shared-class.x:9:14: error[E0207]:
+cannot assign to field `value` of immutable binding `x`
+```
+
+| Code | Meaning |
+|---|---|
+| `E0102` / `E0103` | parser expected a token / statement boundary |
+| `E0201` | undefined name |
+| `E0202` | undefined function |
+| `E0203` | type mismatch |
+| `E0204` | wrong arity |
+| `E0206` | non-exhaustive `match` |
+| `E0207` | mutation through an immutable binding |
+| `E0208` | unknown field |
+| `E0209` | duplicate declaration |
+| `E0210` | pointer access outside `raw` |
+| `E0216` | value is not callable |
+| `E0218` | method does not exist |
+| `E0902` | unresolved native symbol |
+| `E0903` | native signature mismatch |
+
+Runtime failures (uncaught exceptions, revoked grants, unlinked externs) are
+reported through the VM error sink. A Gills limit breach reports the required
+and used bytes, then aborts the host process; it is not a recoverable VM
+exception yet.
+
+---
+
+## Testing and quality gates
+
+```sh
+make test
+make test-asan
+```
+
+The suite is split by concern:
+
+| Suite | Checks |
+|---|---|
+| lexer | 4 |
+| parser + parser errors | 9 |
+| verifier + verifier errors | 22 |
+| `tests/lang` programs | 37 |
+| inlining | 9 |
+| optimizations | 12 |
+| `.neb` + runner | 4 |
+| native C extraction + link | 5 |
+| MCU core profile | 2 |
+| Gills memory trace | 1 |
+| C embedding | 1 |
+| **Total** | **106** |
+
+Quality gates for every change:
+
+- clean build with `-Wall -Wextra -Werror`;
+- no source file over 200 lines;
+- English comments and diagnostics;
+- ASan + UBSan + LeakSanitizer clean;
+- deterministic `.neb` (source and built bytecode produce the same output);
+- new behavior has a test, or the README says it is not there.
+
+The suite also verifies that native extraction/linking succeeds and fails for
+the right reasons, the runner rejects source files, and the freestanding MCU
+image rejects excluded opcodes cleanly.
+
+---
+
+## Contributing
+
+The project is intentionally small and strict. A change is ready when:
+
+- it builds with `-Wall -Wextra -Werror`;
+- every source file stays at or below 200 lines;
+- comments and diagnostics are in English;
+- `make test` passes (106 checks) and `make test-asan` is clean;
+- new behavior has a golden test or a documented reason why it does not;
+- `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
+
+There are no third-party dependencies. Do not add a build system, a package
+manager or a runtime library without a design discussion first.
+
+---
 
 ## Repository layout
 
 ```
-src/lexer/     tokens, scanner
-src/ast/       node arena + dump
-src/parser/    recursive descent
-src/verify/    types, interfaces, mutability, returns
-src/value/     runtime values
-src/bytecode/  opcodes, chunks, `.neb`
-src/lower/     AST -> bytecode + inlining
-src/opt/       Convolutions
-src/vm/        execution, GC, collections, classes, enums
-src/cli/       lex, parse, check, run, build
-tests/         lexer, parser, verify, lang, opt, inline, neb
+include/          blow.h, blow_mcu.h
+src/lexer/        tokens, scanner, numbers, strings, native blocks
+src/ast/          arena AST, node kinds, dumps
+src/parser/       recursive descent, split by grammar area
+src/verify/       names, types, interfaces, mutability, returns
+src/value/        runtime values
+src/bytecode/     opcodes, chunks, .neb reader/writer
+src/lower/        AST -> bytecode, inlining
+src/opt/          Convolutions: fold, propagate, DCE, jump threading
+src/gills/        size-tracked heap and grants
+src/vm/           execution, GC, classes, enums, scheduler, threads
+src/embed/        public C API, grants, host functions
+src/cli/          lex, parse, check, run, build, native linking
+src/mcu/          freestanding runtime, allocator, formatter, startup
+tests/            lexer, parser, verify, lang, opt, inline, neb, native, mcu
+examples/         small runnable programs
+scripts/          host-sync and repository helpers
 ```
-
-## Status
-
-- **v0 / MVP**: functional, tested, still before the first MCU profile.
-- Classes currently have reference semantics; value semantics are on the list.
-- `spawn` defers a named function until `await`; repeated `await` returns the
-  cached result. Each task has its own VM stack and frames. A deterministic
-  instruction quantum (1000 by default, `BLOW_QUANTUM`) preempts running tasks,
-  and `yield()` gives up the rest of the timeslice; the scheduler is FIFO
-  round-robin. `thread f(args)` runs on a real POSIX thread with its own VM and
-  Gills heap; arguments and results are primitives and globals are isolated.
-  `channel(cap)` gives threads a buffered channel of primitives with blocking
-  `send`/`recv`. `Shared(v)` is a mutex-protected cell (`get`/`set`/`add`) that
-  deep-copies primitives, strings, lists and maps/classes across threads, and
-  `atom(v)` is a C11 atomic (`load`/`store` with explicit `relaxed`, `acquire`,
-  `release`, `seqcst`). `extern func f(...)`
-  declares a C symbol resolved against `blow_register` at run time; a missing
-  symbol is a runtime error. `native c { ... }` blocks are extracted verbatim
-  to `<out>.native.c`; `blow build --link` generates a C bridge from the
-  `extern` declarations (primitives, `string`, and `slice`/`ptr` parameters),
-  builds `<out>.native.so` with `cc`, and both `blow run` and `blow-runner`
-  load that sidecar next to the `.neb`. The bridge includes
-  the native source, so mismatched signatures fail with `E0903` and missing
-  symbols with `E0902`; `--no-undefined` keeps the sidecar honest. `func(x) {
-  ... }` creates a first-class closure; captures are copied by value, calls go
-  through
-  `OP_CALL_VALUE`, and nested captures more than one level deep are rejected.
-  `s.lock(f)` holds the mutex while `f(current)` runs, stores a primitive
-  result of the same type back, and returns the new value (a `nil` result keeps
-  the old value). Named functions can be used as values. `Shared` values are
-  deep-copied in and out, so a class instance can live there; map keys must be
-  strings, cycles are rejected at depth 32, and mutating a `lock` argument
-  needs a local `var` because callback parameters are immutable bindings. A
-  `lock` callback is a non-preemptible critical section (yield/await are also
-  rejected), so another task cannot deadlock on the same mutex. Gills tracks
-  every heap block with its size,
-  peak and optional limit; host grants expose bounds-checked byte pointers,
-  arithmetic and slices, and pointer dereference requires an explicit
-  `raw { }` block (`E0210` otherwise).
-- `.neb` v14 uses FNV-1a; cryptographic signing arrives with the embedded profile.
-
-Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
-[`STATUS.md`](./STATUS.md).
-
-## Documentation
-
-- [`SPEC.md`](./SPEC.md) — the full specification, source of truth
-- [`REVIEW.md`](./REVIEW.md) — review guide: architecture, invariants, deviations
-- [`STATUS.md`](./STATUS.md) — what is delivered and what comes next
-- [`BENCHMARKS.md`](./BENCHMARKS.md) — what we measure
-- [`COMPARISON.md`](./COMPARISON.md) — against Rust, Zig, Go
-- [`PRACTICES.md`](./PRACTICES.md) — implementation practices
-
-## Roadmap
-
-1. Gills: grants, arithmetic, slices and `raw` blocks exist; next are
-   revocation inside a run, layout intrinsics, and per-thread heaps.
-2. A real MCU profile: linker script, startup, UART and a board port of the
-   memory/logging hooks.
-3. Value-semantics object model for classes.
-4. Cubes: manifest, dependencies, capabilities, `cube build/audit/size`.
-5. Execution limits and JSON errors on top of the minimal embedding API.
-
-## License
-
-TBD. Probably something permissive. The fish agrees.
 
 ---
 
-**Blowfish v0** — small enough for an MCU, stubborn enough for a serious review.
+## Limitations and non-goals
+
+These are current limits, not hidden surprises.
+
+### Language
+
+- Classes have reference semantics, not value semantics.
+- No inheritance.
+- `as` conversions are parsed but not applied.
+- `size_of`, `align_of` and `offset_of` are declared but not lowered.
+- Nested `match` patterns are not executed.
+- `wait until` parses but is not executed.
+- No generics or traits.
+- No preprocessor, macros or `goto`.
+
+### Runtime
+
+- The `raw` gate is name-based, so user methods named `read`, `write` or
+  `ptr` also require a `raw { }` block in v0.
+- Host globals do not persist between `blow_run_source` calls.
+- `Shared` performs deep copies; it is not a zero-copy shared-memory model.
+- `Shared` map keys must be strings; cycles are rejected at depth 32.
+- Channels are buffered primitives with no `close`, `select` or timeout.
+- `yield`/`await` inside a lock callback are rejected.
+- The GC is stop-the-world; the core profile keeps it over a static arena.
+- Closures cannot cross thread boundaries.
+
+### Native boundary
+
+- Inline C is not executed directly; it is extracted and linked as a sidecar.
+- Only primitive, string and slice/pointer parameters are bridged.
+- Slice/pointer results are rejected.
+- C signature checks rely on the C compiler; they are mapped to `E0902`/
+  `E0903` but are not a semantic type checker.
+
+### Platform
+
+- `thread`, channels, `Shared` and `atom` are host features; the core profile
+  excludes them.
+- The freestanding image targets x86-64 Linux, not a real MCU.
+- No linker script, startup for a board, UART driver or interrupt support.
+- No package manager, manifest or capabilities yet.
+- No `.neb` signing or sandbox profile.
+
+### Stability
+
+- `.neb` v14 is not a stable ABI.
+- The embedding API is v0 and may change.
+- No compatibility promise before v1.0.
+
+---
+
+## Roadmap
+
+1. **Value semantics for classes**, then layout intrinsics and real `as`
+   conversions.
+2. **Real MCU port**: linker script, startup, UART, board hooks for the memory
+   and output interfaces.
+3. **Cubes**: manifest, dependencies, capabilities, `cube build/audit/size`.
+4. **Native ABI**: slice/pointer results, richer types, semantic signature
+   manifests.
+5. **Embedding hardening**: execution limits, JSON errors, stable error
+   surface.
+6. **Bytecode integrity**: signatures and bytecode capabilities for embedded
+   profiles.
+
+---
+
+## Documentation
+
+- [`SPEC.md`](./SPEC.md) — language specification, source of truth
+- [`STATUS.md`](./STATUS.md) — delivered slices and current gaps
+- [`REVIEW.md`](./REVIEW.md) — architecture, invariants, deviations, risks
+- [`TESTING.md`](./TESTING.md) — test log and host workflow
+- [`BENCHMARKS.md`](./BENCHMARKS.md) — what is measured
+- [`COMPARISON.md`](./COMPARISON.md) — design comparison
+- [`PRACTICES.md`](./PRACTICES.md) — implementation practices
+
+The README is an overview, not the specification. When they disagree,
+`SPEC.md` and the tests win.
+
+---
+
+## Name and license
+
+The name comes from the fish, not the cipher. The cipher was invented in 1993;
+this language is from 2026 and does not need a KDF.
+
+License: **TBD**, intended to be permissive. Until a license file is added,
+treat the repository as all rights reserved.
+
+---
+
+**Blowfish v0** — small enough for a device, explicit enough for a serious
+review.
