@@ -87,6 +87,9 @@ static void mark_roots(VM *vm) {
     for (uint32_t i = 0; i < vm->sp; i++) {
         mark_value(vm, vm->stack[i]);
     }
+    for (uint32_t i = 0; i < vm->qcount; i++) {
+        mark_value(vm, value_task(vm->runq[vm->qhead + i]));
+    }
 }
 
 void vm_gc_collect(VM *vm) {

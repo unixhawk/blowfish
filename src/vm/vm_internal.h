@@ -25,6 +25,9 @@ bool     vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
 bool     vm_op_spawn(VM *vm, uint32_t chunk, uint32_t argc,
                      const char **err);
 bool     vm_task_await(VM *vm, Task *t, Value *result, const char **err);
+void     vm_task_enqueue(VM *vm, Task *t);
+Task    *vm_task_next(VM *vm);
+bool     vm_task_yield(VM *vm);
 bool     vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                        Value arg, Value *result, bool *handled,
                        const char **err);

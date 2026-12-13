@@ -109,6 +109,9 @@ bool opt_propagate_chunk(Program *p, Chunk *c, uint32_t *propagated) {
         case OP_CALL:
         case OP_INVOKE:
         case OP_INVOKE_STATIC:
+        case OP_CALL_HOST:
+        case OP_SPAWN:
+        case OP_YIELD:
             reset_globals(&k);
             break;
         case OP_JUMP:

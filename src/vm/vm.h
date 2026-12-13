@@ -49,6 +49,11 @@ typedef struct {
 
     FILE *out;
 
+    Task   **runq;
+    uint32_t qhead;
+    uint32_t qcount;
+    uint32_t qcap;
+
     Gills gills;
 
     uint32_t gc_threshold;

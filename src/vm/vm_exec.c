@@ -1,14 +1,11 @@
 #include "vm_internal.h"
-
 #include <stdio.h>
 #include <stdlib.h>
-
 bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
     for (;;) {
         vm_maybe_gc(vm);
         Frame *f = &vm->frames[vm->fp - 1];
         Chunk *c = &vm->prog->chunks[f->chunk];
-
         if (f->ip >= c->count) {
             if (vm_do_return(vm, value_nil(), stop_fp, result)) {
                 return true;
@@ -155,6 +152,11 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             }
             break;
         }
+        case OP_YIELD:
+            if (!vm_task_yield(vm)) {
+                return false;
+            }
+            break;
         case OP_RETURN: {
             Value r = vm_pop(vm);
             if (vm_do_return(vm, r, stop_fp, result)) {

@@ -52,8 +52,9 @@ the local machine.
 | 39 | `raw { }` access control |
 | 40 | host functions (`blow_register`) |
 | 41 | `spawn` / `await` deferred tasks |
+| 42 | `yield()` queue scheduler step |
 
-**Total: 86 green checks, clean build with `-Werror`.**
+**Total: 87 green checks, clean build with `-Werror`.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
 control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
@@ -68,7 +69,7 @@ threads.
 | lexer | 4 |
 | parser + parser errors | 9 |
 | verify + verify errors | 22 |
-| `tests/lang` programs | 24 |
+| `tests/lang` programs | 25 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -146,7 +147,8 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   name with `blow_register`, exchanging nil/bool/int/float arguments and
   results;
 - `spawn f(args)` creates a deferred task; `task.await()` runs it and caches
-  the result; nested awaits work, but there is no `yield` or interleaving yet;
+  the result; `yield()` runs the next queued task to completion; nested awaits
+  work, but tasks do not suspend or interleave yet;
 - host grants: `blow_grant` / `blow_revoke`, language access via
   `grant("name")`, byte pointers with `read`, `write`, `offset`, pointer
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,
@@ -236,7 +238,7 @@ print("total:", total)
 
 - nested patterns in `match` (`Variant(Other(x))`);
 - `native c` / `extern`;
-- task scheduling (`yield`), threads, channels;
+- task suspension/interleaving, threads, channels;
 - cryptographic signatures and embedded profiles for `.neb`.
 
 ## What is not verified yet

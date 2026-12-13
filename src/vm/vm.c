@@ -39,6 +39,7 @@ void vm_free(VM *vm) {
     free(vm->stack);
     free(vm->frames);
     free(vm->handlers);
+    free(vm->runq);
     memset(vm, 0, sizeof(*vm));
 }
 

@@ -69,6 +69,7 @@ typedef enum {
     OP_GRANT,
     OP_CALL_HOST,
     OP_SPAWN,
+    OP_YIELD,
     OP_HALT
 } OpCode;
 
