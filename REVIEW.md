@@ -50,7 +50,7 @@ locally.
 | `src/vm` | execution, frames, collections, classes, enums, GC |
 | `src/cli` | `lex`, `parse`, `check`, `run`, `build` |
 | `include/blow.h` | public C surface: VM, config, run, last error |
-| `src/embed` | embedding API implementation |
+| `src/embed` | embedding API: VMs, grants, host functions |
 | `src/gills` | tracked VM heap |
 
 ## Invariants
@@ -130,14 +130,15 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 2. **Enums with a base are `V_ENUM`**, not raw integers; `as u8` and the C
    layout are missing.
 3. **No threads/tasks/native**; `spawn`, `thread` and `ref` have no execution
-   yet. Host-grant byte pointers, arithmetic, slices and `raw` blocks work.
-   The raw gate is name-based (`read`/`write`/`ptr`), so user methods with
-   those names also require a `raw` block in v0.
+   yet. Host-grant byte pointers, arithmetic, slices, `raw` blocks and host
+   functions work. The raw gate is name-based (`read`/`write`/`ptr`), so user
+   methods with those names also require a `raw` block in v0. Host functions
+   exchange primitives only.
 4. **Gills partial**: one size-tracked heap per VM, host grants with
    read/write/offset and revocation between runs; no per-thread heaps yet.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v6** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v7** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or

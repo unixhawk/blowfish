@@ -50,6 +50,7 @@ the local machine.
 | 37 | Gills v1: host grants + byte pointers |
 | 38 | pointer arithmetic + slices |
 | 39 | `raw { }` access control |
+| 40 | host functions (`blow_register`) |
 
 **Total: 85 green checks, clean build with `-Werror`.**
 
@@ -139,7 +140,9 @@ The folders for the next steps (`verify`, `lower`, `bytecode`, `vm`, `gills`,
   initialization, assignment, parameters and returns; violations throw a
   catchable `E0304`-style error;
 - C embedding API: `blow_vm_new`, `blow_run_source`, `blow_last_error`, each VM
-  with its own Gills heap and optional byte limit;
+  with its own Gills heap and optional byte limit; host functions registered by
+  name with `blow_register`, exchanging nil/bool/int/float arguments and
+  results;
 - host grants: `blow_grant` / `blow_revoke`, language access via
   `grant("name")`, byte pointers with `read`, `write`, `offset`, pointer
   arithmetic (`p + n`), slices (`p.as_slice(n)`) with `len/read/write/ptr`,

@@ -12,6 +12,13 @@
 
 int cli_compile_buffer(const char *name, const char *src, size_t len,
                        CliCompiled *c) {
+    return cli_compile_buffer_hosts(name, src, len, NULL, NULL, 0, c);
+}
+
+int cli_compile_buffer_hosts(const char *name, const char *src, size_t len,
+                             const char *const *host_names,
+                             const uint32_t *host_arities,
+                             size_t host_count, CliCompiled *c) {
     memset(c, 0, sizeof(*c));
     program_init(&c->prog);
 
@@ -39,6 +46,9 @@ int cli_compile_buffer(const char *name, const char *src, size_t len,
         verifier.ast = &c->ast;
         verifier.diags = &c->diags;
         verifier.max_errors = 20;
+        verifier.host_names = host_names;
+        verifier.host_arities = host_arities;
+        verifier.host_count = host_count;
         verified = verify_program(&verifier, program);
     }
 
@@ -49,6 +59,9 @@ int cli_compile_buffer(const char *name, const char *src, size_t len,
         lowerer.diags = &c->diags;
         lowerer.prog = &c->prog;
         lowerer.max_errors = 20;
+        lowerer.host_names = host_names;
+        lowerer.host_arities = host_arities;
+        lowerer.host_count = host_count;
         lowered = lower_program(&lowerer, program);
     }
 

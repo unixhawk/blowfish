@@ -1,6 +1,9 @@
 from host 42
 bad=3
 code=E0201
+42
+host_fn=0
+host_err=4
 65 66 0
 grant=0
 buf=65,66,0

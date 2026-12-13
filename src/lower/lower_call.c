@@ -2,6 +2,15 @@
 
 #include "lower_internal.h"
 
+static int host_find(L *l, StrId name) {
+    for (size_t i = 0; i < l->host_count; i++) {
+        if (lower_name_is(l, name, l->host_names[i])) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
 static void compile_args(L *l, AstNode *n) {
     for (uint32_t i = 0; i < n->as.call.args.count; i++) {
         NodeId aid = l->ast->extra[n->as.call.args.start + i];
@@ -146,6 +155,13 @@ void compile_call(L *l, AstNode *n) {
         }
         compile_args(l, n);
         emit_op(l, OP_STR);
+        return;
+    }
+    if (host_find(l, callee->as.ident.name) >= 0) {
+        compile_args(l, n);
+        emit_op(l, OP_CALL_HOST);
+        emit_u32(l, lower_name_id(l, callee->as.ident.name));
+        emit_u32(l, argc);
         return;
     }
     int fi = func_find(l, callee->as.ident.name);

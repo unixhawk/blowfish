@@ -3,11 +3,34 @@
 
 #include "blow.h"
 
+static BlowfishStatus host_add(const BlowfishValue *args, uint32_t argc,
+                               BlowfishValue *result, void *user) {
+    (void)user;
+    if (argc != 2 || args[0].kind != BLOW_VAL_INT ||
+        args[1].kind != BLOW_VAL_INT) {
+        return BLOW_ERR_HOST;
+    }
+    result->kind = BLOW_VAL_INT;
+    result->as.i = args[0].as.i + args[1].as.i;
+    return BLOW_OK;
+}
+
+static BlowfishStatus host_fail(const BlowfishValue *args, uint32_t argc,
+                                BlowfishValue *result, void *user) {
+    (void)args;
+    (void)argc;
+    (void)result;
+    (void)user;
+    return BLOW_ERR_HOST;
+}
+
 int main(void) {
     BlowfishVM *vm = blow_vm_new(NULL);
     if (!vm) {
         return 2;
     }
+    blow_register(vm, "add", host_add, 2, NULL);
+    blow_register(vm, "fail", host_fail, 0, NULL);
 
     const char *good = "print(\"from host\", 6 * 7)\n";
     BlowfishStatus st = blow_run_source(vm, good, strlen(good), "embed.x");
@@ -24,6 +47,14 @@ int main(void) {
     if (e) {
         printf("code=%s\n", e->code ? e->code : "?");
     }
+
+    const char *hsrc = "print(add(20, 22))\n";
+    st = blow_run_source(vm, hsrc, strlen(hsrc), "host.x");
+    printf("host_fn=%d\n", (int)st);
+
+    const char *fsrc = "print(fail())\n";
+    st = blow_run_source(vm, fsrc, strlen(fsrc), "host.x");
+    printf("host_err=%d\n", (int)st);
 
     unsigned char buf[4] = {0};
     BlowfishGrant grant = {"uart0", buf, sizeof(buf),

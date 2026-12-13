@@ -68,6 +68,10 @@ void blow_vm_free(BlowfishVM *vm) {
         free(vm->grants[i].name);
     }
     free(vm->grants);
+    for (size_t i = 0; i < vm->hcount; i++) {
+        free((char *)vm->hosts[i].name);
+    }
+    free(vm->hosts);
     clear_error(vm);
     free(vm);
 }
@@ -81,8 +85,27 @@ BlowfishStatus blow_run_source(BlowfishVM *vm, const char *src, size_t len,
     }
     const char *file = name ? name : "<source>";
 
+    const char **hnames = NULL;
+    uint32_t *harities = NULL;
+    if (vm->hcount) {
+        hnames = (const char **)malloc(vm->hcount * sizeof(char *));
+        harities = (uint32_t *)malloc(vm->hcount * sizeof(uint32_t));
+        if (!hnames || !harities) {
+            free(hnames);
+            free(harities);
+            return BLOW_ERR_NOMEM;
+        }
+        for (size_t i = 0; i < vm->hcount; i++) {
+            hnames[i] = vm->hosts[i].name;
+            harities[i] = vm->hosts[i].arity;
+        }
+    }
+
     CliCompiled compiled;
-    int st = cli_compile_buffer(file, src, len, &compiled);
+    int st = cli_compile_buffer_hosts(file, src, len, hnames, harities,
+                                      vm->hcount, &compiled);
+    free(hnames);
+    free(harities);
     if (st != 0) {
         BlowfishStatus status = st == 2 ? BLOW_ERR_NOMEM : BLOW_ERR_VERIFY;
         if (compiled.diags.count > 0) {
@@ -108,6 +131,8 @@ BlowfishStatus blow_run_source(BlowfishVM *vm, const char *src, size_t len,
         gills_grant(&machine.gills, g->name, (uint32_t)strlen(g->name),
                     g->base, g->len, g->perms);
     }
+    machine.hosts = vm->hosts;
+    machine.host_count = (uint32_t)vm->hcount;
     bool ok = vm_run(&machine, vm->cfg.out);
     vm_free(&machine);
     cli_compiled_free(&compiled);

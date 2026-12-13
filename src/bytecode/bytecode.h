@@ -67,6 +67,7 @@ typedef enum {
     OP_BNOT,
     OP_RANGE,
     OP_GRANT,
+    OP_CALL_HOST,
     OP_HALT
 } OpCode;
 

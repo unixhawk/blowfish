@@ -4,8 +4,16 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#include "blow.h"
 #include "bytecode.h"
 #include "gills.h"
+
+typedef struct {
+    const char    *name;
+    BlowfishHostFn fn;
+    uint32_t       arity;
+    void          *user;
+} BlowHostEntry;
 
 typedef struct {
     uint32_t chunk;
@@ -35,6 +43,9 @@ typedef struct {
     Handler *handlers;
     uint32_t hcount;
     uint32_t hcap;
+
+    const BlowHostEntry *hosts;
+    uint32_t             host_count;
 
     Gills gills;
 

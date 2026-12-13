@@ -16,6 +16,14 @@ bool verify_program(Verifier *verifier, NodeId program) {
     Scope global;
     scope_push(&v, &global);
     declare_builtins(&v);
+    size_t host_count =
+        verifier->host_names ? verifier->host_count : 0;
+    for (size_t i = 0; i < host_count; i++) {
+        const char *hn = verifier->host_names[i];
+        StrId id = ast_str_add(v.ast, hn, (uint32_t)strlen(hn));
+        declare(&v, id, SYM_FUNC, (int)verifier->host_arities[i],
+                (BlowfishSpan){0});
+    }
 
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         declare_top(&v, v.ast->extra[prog->as.program.decls.start + i]);

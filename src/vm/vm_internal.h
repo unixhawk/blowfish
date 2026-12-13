@@ -20,6 +20,8 @@ bool     vm_op_bit_not(Value a, Value *out, const char **err);
 bool     vm_op_range(VM *vm, Chunk *c, uint32_t min_k, uint32_t max_k,
                      uint32_t name_id, bool *thrown, const char **err);
 bool     vm_op_grant(VM *vm, const char **err);
+bool     vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
+                         const char **err);
 bool     vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                        Value arg, Value *result, bool *handled,
                        const char **err);

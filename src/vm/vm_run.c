@@ -148,6 +148,15 @@ bool vm_run(VM *vm, FILE *out) {
             vm_call_stack(vm, chunk, argc);
             break;
         }
+        case OP_CALL_HOST: {
+            uint32_t name = vm_read_u32(c, &f->ip);
+            uint32_t argc = vm_read_u32(c, &f->ip);
+            const char *err = NULL;
+            if (!vm_op_call_host(vm, name, argc, &err)) {
+                return vm_runtime_error(err);
+            }
+            break;
+        }
         case OP_RETURN: {
             Value r = vm_pop(vm);
             if (vm_do_return(vm, r)) {

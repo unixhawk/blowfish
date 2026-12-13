@@ -62,6 +62,29 @@ typedef struct {
 BlowfishStatus blow_grant(BlowfishVM *vm, const BlowfishGrant *grant);
 BlowfishStatus blow_revoke(BlowfishVM *vm, const char *name);
 
+typedef enum {
+    BLOW_VAL_NIL = 0,
+    BLOW_VAL_BOOL,
+    BLOW_VAL_INT,
+    BLOW_VAL_FLOAT
+} BlowfishValueKind;
+
+typedef struct {
+    BlowfishValueKind kind;
+    union {
+        int     b;
+        int64_t i;
+        double  f;
+    } as;
+} BlowfishValue;
+
+typedef BlowfishStatus (*BlowfishHostFn)(const BlowfishValue *args,
+                                         uint32_t argc,
+                                         BlowfishValue *result, void *user);
+
+BlowfishStatus blow_register(BlowfishVM *vm, const char *name,
+                             BlowfishHostFn fn, uint32_t arity, void *user);
+
 BlowfishVM *blow_vm_new(const BlowfishConfig *cfg);
 void        blow_vm_free(BlowfishVM *vm);
 

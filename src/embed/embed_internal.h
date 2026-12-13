@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "blow.h"
+#include "vm.h"
 
 typedef struct {
     char    *name;
@@ -24,6 +25,10 @@ struct BlowfishVM {
     HostGrant *grants;
     size_t     gcount;
     size_t     gcap;
+
+    BlowHostEntry *hosts;
+    size_t         hcount;
+    size_t         hcap;
 };
 
 #endif /* BLOW_EMBED_INTERNAL_H */

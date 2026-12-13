@@ -60,6 +60,7 @@ This is not a mockup. It is a working MVP with **85 automated checks**.
 | bitwise `& | ^ << >> ~` + compound forms | ✅ |
 | fixed-width integer ranges (`u8`…`i64`) | ✅ |
 | C embedding API (`blow.h`) | ✅ minimal |
+| host functions (`blow_register`) | ✅ primitives only |
 | host grants + byte pointer `read`/`write`/`offset` | ✅ v0 |
 | pointer arithmetic + slices (`p + n`, `p.as_slice(n)`) | ✅ v0 |
 | `raw { }` access control for pointer dereference | ✅ v0 |
@@ -192,9 +193,26 @@ p.offset(1).write(66)
 print(p.read(), p.offset(1).read())
 ```
 
-v0 runs one source per call; globals do not persist between calls yet. Host
-function registration, layout intrinsics, and a freestanding MCU profile are
-next.
+Host functions are registered by name and called from scripts:
+
+```c
+static BlowfishStatus add(const BlowfishValue *args, uint32_t argc,
+                          BlowfishValue *result, void *user) {
+    result->kind = BLOW_VAL_INT;
+    result->as.i = args[0].as.i + args[1].as.i;
+    return BLOW_OK;
+}
+
+blow_register(vm, "add", add, 2, NULL);
+```
+
+```neura
+print(add(20, 22))   // 42
+```
+
+v0 host functions exchange only `nil`, `bool`, `int` and `float`. Strings,
+containers and pointers stay inside the VM for now. Globals do not persist
+between calls yet; layout intrinsics and a freestanding MCU profile are next.
 
 ## How a program flows
 
@@ -261,7 +279,7 @@ tests/         lexer, parser, verify, lang, opt, inline, neb
   peak and optional limit; host grants expose bounds-checked byte pointers,
   arithmetic and slices, and pointer dereference requires an explicit
   `raw { }` block (`E0210` otherwise).
-- `.neb` v6 uses FNV-1a; cryptographic signing arrives with the embedded profile.
+- `.neb` v7 uses FNV-1a; cryptographic signing arrives with the embedded profile.
 
 Honest details, no marketing: [`REVIEW.md`](./REVIEW.md) and
 [`STATUS.md`](./STATUS.md).

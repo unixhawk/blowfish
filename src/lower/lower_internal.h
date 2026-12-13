@@ -113,6 +113,10 @@ typedef struct {
     LoopCtx *loops;
     size_t   loop_count;
     size_t   loop_cap;
+
+    const char *const *host_names;
+    const uint32_t    *host_arities;
+    size_t             host_count;
 } L;
 
 void l_scope_push(L *l, Scope *s);

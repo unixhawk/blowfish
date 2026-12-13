@@ -49,8 +49,8 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
-        src/vm/vm_stackops.c \
-        src/embed/blow_vm.c src/embed/blow_grant.c \
+        src/vm/vm_stackops.c src/vm/vm_host.c \
+        src/embed/blow_vm.c src/embed/blow_grant.c src/embed/blow_host.c \
         src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
         src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
         src/cli/cli_compile.c src/cli/build_cmd.c src/main.c
@@ -81,7 +81,8 @@ RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
-        src/vm/vm_stackops.c src/cli/run_neb.c src/main.c
+        src/vm/vm_stackops.c src/vm/vm_host.c src/cli/run_neb.c \
+        src/main.c
 
 all: $(BIN) $(RUNNER)
 

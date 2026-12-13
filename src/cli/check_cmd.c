@@ -35,6 +35,9 @@ int cli_check(const char *path) {
         verifier.ast = &ast;
         verifier.diags = &diags;
         verifier.max_errors = 20;
+        verifier.host_names = NULL;
+        verifier.host_arities = NULL;
+        verifier.host_count = 0;
         verified = verify_program(&verifier, program);
     }
 

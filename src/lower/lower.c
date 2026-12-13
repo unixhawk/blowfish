@@ -115,7 +115,9 @@ bool lower_program(Lowerer *lowerer, NodeId program) {
     l.diags = lowerer->diags;
     l.prog = lowerer->prog;
     l.max_errors = lowerer->max_errors > 0 ? lowerer->max_errors : 20;
-
+    l.host_names = lowerer->host_names;
+    l.host_arities = lowerer->host_arities;
+    l.host_count = lowerer->host_names ? lowerer->host_count : 0;
     AstNode *prog = &l.ast->nodes[program];
 
     uint32_t main_chunk = program_new_chunk(l.prog);
