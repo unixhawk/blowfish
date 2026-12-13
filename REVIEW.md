@@ -72,8 +72,9 @@ locally.
 - Mark-and-sweep GC on the host: roots = globals + stack; threshold 1024, then
   `2 × live`. `BLOW_GC_TRACE=1` shows the cycles.
 - Gills tracks every VM heap block with its size, peak and an optional
-  `BLOW_MAX_BYTES` limit. Host grants add bounds-checked byte pointers with
-  permissions and generation checks; arithmetic, `slice` and `raw` are missing.
+  `BLOW_MAX_BYTES` limit. Host grants add bounds-checked byte pointers,
+  pointer arithmetic and slices with permissions and generation checks; `raw`
+  and revocation inside a run are missing.
 
 ## Bytecode
 
@@ -127,8 +128,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    copying on assignment; v0 uses shared maps.
 2. **Enums with a base are `V_ENUM`**, not raw integers; `as u8` and the C
    layout are missing.
-3. **No threads/tasks/native**; `spawn`, `thread`, `raw`, `ref`, `slice` and
-   pointer arithmetic have no execution yet. Host-grant byte pointers work.
+3. **No threads/tasks/native**; `spawn`, `thread`, `raw` and `ref` have no
+   execution yet. Host-grant byte pointers, arithmetic and slices work.
 4. **Gills partial**: one size-tracked heap per VM, host grants with
    read/write/offset and revocation between runs; no per-thread heaps yet.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
@@ -157,8 +158,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Major remaining steps
 
-1. **Gills**: host grants and byte pointers exist; next are arithmetic,
-   `slice`, `raw`, and per-thread heaps.
+1. **Gills**: host grants, pointer arithmetic and slices exist; next are
+   `raw`, revocation inside a run, and per-thread heaps.
 2. **Tasks and threads**: `spawn`/`await`, `thread`, channels, `Shared`/`atom`.
 3. **Object model with value semantics** for classes.
 4. **`native c` + `extern`** and the runner profile without libc.

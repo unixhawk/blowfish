@@ -27,7 +27,8 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/verify/verify_match.c src/verify/verify_infer.c \
         src/verify/verify_member.c src/verify/verify_iface.c \
         src/verify/verify_ret.c src/verify/verify_ret_scan.c \
-        src/value/value.c src/gills/gills.c src/bytecode/bytecode.c \
+        src/value/value.c src/value/value_print.c src/gills/gills.c \
+        src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_write.c \
         src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
         src/lower/lower.c src/lower/lower_expr.c src/lower/lower_stmt.c \
@@ -47,7 +48,8 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_obj.c src/vm/vm_enum.c src/vm/vm_gc.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
-        src/vm/vm_ptr.c \
+        src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
+        src/vm/vm_stackops.c \
         src/embed/blow_vm.c src/embed/blow_grant.c \
         src/cli/cli_common.c src/cli/lex_cmd.c src/cli/parse_cmd.c \
         src/cli/check_cmd.c src/cli/run_cmd.c src/cli/run_neb.c \
@@ -68,7 +70,8 @@ BIN       := blow
 RUNNER    := blow-runner
 EMBED_BIN := blow-embed-test
 
-RUNNER_SRCS := src/value/value.c src/gills/gills.c src/bytecode/bytecode.c \
+RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
+        src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_read.c \
         src/bytecode/neb_read_tables.c \
         src/vm/vm.c src/vm/vm_ops.c src/vm/vm_run.c src/vm/vm_list.c \
@@ -77,7 +80,8 @@ RUNNER_SRCS := src/value/value.c src/gills/gills.c src/bytecode/bytecode.c \
         src/vm/vm_obj.c src/vm/vm_enum.c src/vm/vm_gc.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
-        src/vm/vm_ptr.c src/cli/run_neb.c src/main.c
+        src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
+        src/vm/vm_stackops.c src/cli/run_neb.c src/main.c
 
 all: $(BIN) $(RUNNER)
 

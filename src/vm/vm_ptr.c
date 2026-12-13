@@ -3,15 +3,25 @@
 #define PERM_READ 1u
 #define PERM_WRITE 2u
 
-static GillsGrant *grant_at(VM *vm, Value p, const char **err) {
+static GillsGrant *grant_for(VM *vm, uint32_t id, uint32_t gen,
+                             const char **err) {
     Gills *g = &vm->gills;
-    if (p.as.ptr.grant >= g->gcount) {
+    if (id >= g->gcount) {
         *err = "pointer has an invalid grant";
         return NULL;
     }
-    GillsGrant *gr = &g->grants[p.as.ptr.grant];
-    if (!gr->alive || gr->gen != p.as.ptr.gen) {
+    GillsGrant *gr = &g->grants[id];
+    if (!gr->alive || gr->gen != gen) {
         *err = "pointer refers to a revoked grant";
+        return NULL;
+    }
+    return gr;
+}
+
+static GillsGrant *grant_at(VM *vm, Value p, const char **err) {
+    GillsGrant *gr =
+        grant_for(vm, p.as.ptr.grant, p.as.ptr.gen, err);
+    if (!gr) {
         return NULL;
     }
     if (p.as.ptr.offset >= gr->len) {
@@ -19,6 +29,21 @@ static GillsGrant *grant_at(VM *vm, Value p, const char **err) {
         return NULL;
     }
     return gr;
+}
+
+bool vm_ptr_arith(VM *vm, Value p, int64_t delta, Value *out,
+                  const char **err) {
+    GillsGrant *gr = grant_for(vm, p.as.ptr.grant, p.as.ptr.gen, err);
+    if (!gr) {
+        return false;
+    }
+    int64_t off = (int64_t)p.as.ptr.offset + delta;
+    if (off < 0 || (uint64_t)off > gr->len) {
+        *err = "pointer is outside the granted region";
+        return false;
+    }
+    *out = value_ptr(p.as.ptr.grant, (uint32_t)off, p.as.ptr.gen);
+    return true;
 }
 
 bool vm_op_grant(VM *vm, const char **err) {
@@ -81,12 +106,25 @@ bool vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             *err = "offset expects a non-negative integer";
             return false;
         }
-        uint64_t off = (uint64_t)obj.as.ptr.offset + (uint64_t)arg.as.i;
-        if (off > gr->len) {
-            *err = "pointer is outside the granted region";
+        return vm_ptr_arith(vm, obj, arg.as.i, result, err);
+    }
+    case M_SLICE: {
+        if (argc != 1) {
+            *err = "slice expects one argument";
             return false;
         }
-        *result = value_ptr(obj.as.ptr.grant, (uint32_t)off, obj.as.ptr.gen);
+        if (arg.kind != V_INT || arg.as.i < 0) {
+            *err = "slice expects a non-negative length";
+            return false;
+        }
+        uint64_t end =
+            (uint64_t)obj.as.ptr.offset + (uint64_t)arg.as.i;
+        if (end > gr->len) {
+            *err = "slice exceeds the granted region";
+            return false;
+        }
+        *result = value_slice(obj.as.ptr.grant, obj.as.ptr.offset,
+                              (uint32_t)arg.as.i, obj.as.ptr.gen);
         return true;
     }
     default:

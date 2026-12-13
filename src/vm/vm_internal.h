@@ -23,6 +23,14 @@ bool     vm_op_grant(VM *vm, const char **err);
 bool     vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                        Value arg, Value *result, bool *handled,
                        const char **err);
+bool     vm_slice_method(VM *vm, MethodId m, Value obj, uint32_t argc,
+                         Value arg, Value arg2, Value *result, bool *handled,
+                         const char **err);
+bool     vm_ptr_arith(VM *vm, Value p, int64_t delta, Value *out,
+                      const char **err);
+bool     vm_special_method(VM *vm, MethodId m, Value obj, uint32_t argc,
+                           Value arg, Value arg2, Value *result,
+                           bool *handled, const char **err);
 bool vm_string_method(VM *vm, MethodId m, Value obj, uint32_t argc,
                       Value arg, Value *result, bool *handled,
                       const char **err);

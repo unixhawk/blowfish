@@ -122,46 +122,6 @@ bool vm_op_binary(OpCode op, Value a, Value b, Value *out, const char **err) {
     }
 }
 
-bool vm_add_stack(VM *vm, const char **err) {
-    Value b = vm_pop(vm);
-    Value a = vm_pop(vm);
-    if (a.kind == V_STR && b.kind == V_STR) {
-        uint32_t n = a.as.str.len + b.as.str.len;
-        char *s = (char *)vm_alloc(vm, n ? n : 1);
-        memcpy(s, a.as.str.s, a.as.str.len);
-        memcpy(s + a.as.str.len, b.as.str.s, b.as.str.len);
-        vm_push(vm, value_str(s, n));
-        return true;
-    }
-    Value r;
-    if (!vm_op_binary(OP_ADD, a, b, &r, err)) {
-        return false;
-    }
-    vm_push(vm, r);
-    return true;
-}
-
-bool vm_unary_stack(VM *vm, OpCode op, const char **err) {
-    Value a = vm_pop(vm);
-    Value r;
-    if (!vm_op_unary(op, a, &r, err)) {
-        return false;
-    }
-    vm_push(vm, r);
-    return true;
-}
-
-bool vm_binary_pop(VM *vm, OpCode op, const char **err) {
-    Value b = vm_pop(vm);
-    Value a = vm_pop(vm);
-    Value r;
-    if (!vm_op_binary(op, a, b, &r, err)) {
-        return false;
-    }
-    vm_push(vm, r);
-    return true;
-}
-
 bool vm_op_unary(OpCode op, Value a, Value *out, const char **err) {
     if (op == OP_NEG) {
         if (a.kind == V_INT) {

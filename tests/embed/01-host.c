@@ -47,6 +47,22 @@ int main(void) {
     st = blow_run_source(vm, src, strlen(src), "grant.x");
     printf("revoked=%d\n", (int)st);
 
+    unsigned char mem[4] = {0};
+    BlowfishGrant gm = {"mem", mem, sizeof(mem),
+                        BLOW_PERM_READ | BLOW_PERM_WRITE};
+    blow_grant(vm, &gm);
+    const char *psrc =
+        "val m = grant(\"mem\")\n"
+        "m.write(10)\n"
+        "(m + 1).write(20)\n"
+        "val s = m.as_slice(3)\n"
+        "print(s.len(), s.read(0), s.read(1), s.read(2))\n"
+        "s.write(2, 30)\n"
+        "print(m.read(), (m + 2).read())\n";
+    st = blow_run_source(vm, psrc, strlen(psrc), "arith.x");
+    printf("arith=%d\n", (int)st);
+    printf("mem=%u,%u,%u\n", mem[0], mem[1], mem[2]);
+
     blow_vm_free(vm);
     return 0;
 }

@@ -22,49 +22,26 @@ static bool method_push(VM *vm, Value obj, Value arg, const char **err) {
 }
 
 static bool method_call(VM *vm, MethodId m, uint32_t argc, const char **err) {
-    if (argc > 1) {
-        *err = "too many arguments for collection method";
+    if (argc > 2) {
+        *err = "too many arguments for method";
         return false;
     }
 
     uint32_t base = vm->sp - argc - 1;
     Value obj = vm->stack[base];
-    Value arg = argc == 1 ? vm->stack[base + 1] : value_nil();
+    Value arg = argc >= 1 ? vm->stack[base + 1] : value_nil();
+    Value arg2 = argc == 2 ? vm->stack[base + 2] : value_nil();
     Value result = value_nil();
 
-    if (obj.kind == V_STR) {
-        bool handled = false;
-        if (!vm_string_method(vm, m, obj, argc, arg, &result, &handled,
-                              err)) {
-            return false;
-        }
-        if (handled) {
-            vm->sp = base;
-            vm_push(vm, result);
-            return true;
-        }
+    bool handled = false;
+    if (!vm_special_method(vm, m, obj, argc, arg, arg2, &result, &handled,
+                           err)) {
+        return false;
     }
-    if (obj.kind == V_LIST) {
-        bool handled = false;
-        if (!vm_list_method(vm, m, obj, argc, arg, &result, &handled, err)) {
-            return false;
-        }
-        if (handled) {
-            vm->sp = base;
-            vm_push(vm, result);
-            return true;
-        }
-    }
-    if (obj.kind == V_PTR) {
-        bool handled = false;
-        if (!vm_ptr_method(vm, m, obj, argc, arg, &result, &handled, err)) {
-            return false;
-        }
-        if (handled) {
-            vm->sp = base;
-            vm_push(vm, result);
-            return true;
-        }
+    if (handled) {
+        vm->sp = base;
+        vm_push(vm, result);
+        return true;
     }
 
     switch (m) {

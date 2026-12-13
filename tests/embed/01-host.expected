@@ -5,3 +5,7 @@ code=E0201
 grant=0
 buf=65,66,0
 revoked=4
+3 10 20 0
+10 30
+arith=0
+mem=10,20,30

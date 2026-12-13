@@ -93,7 +93,9 @@ typedef enum {
     M_LAST,
     M_READ,
     M_WRITE,
-    M_OFFSET
+    M_OFFSET,
+    M_SLICE,
+    M_PTR
 } MethodId;
 
 typedef struct {
