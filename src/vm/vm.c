@@ -52,12 +52,12 @@ static void free_task_mem(VM *vm, Task *t) {
     if (t->frames && t->frames != vm->frames) free(t->frames);
     if (t->handlers && t->handlers != vm->handlers) free(t->handlers);
     t->stack = NULL;
-    t->frames = NULL;
-    t->handlers = NULL;
+    t->frames = NULL; t->handlers = NULL;
 }
 void vm_free(VM *vm) {
     vm_locks_unlock_all(vm);
     vm_threads_join_all(vm);
+    vm_sharedbuf_free_all(vm);
     vm_locks_free(vm);
     vm_channels_free_all(vm);
     vm_shared_free_all(vm);

@@ -20,7 +20,8 @@ static SV *slice_from_value(VM *vm, Value v, SV *sv, const char **err) {
     uint64_t bytes = v.kind == V_PTR
                          ? (uint64_t)(gr->len - offset)
                          : (uint64_t)v.as.slice.len *
-                               slice_elem_width(v.as.slice.elem);
+                               (gr->agg_size ? gr->agg_size
+                                             : slice_elem_width(v.as.slice.elem));
     if (offset > gr->len || bytes > gr->len - offset) {
         *err = "Shared pointer is outside the granted region";
         return NULL;
@@ -30,14 +31,14 @@ static SV *slice_from_value(VM *vm, Value v, SV *sv, const char **err) {
         return NULL;
     }
     sv->kind = SV_SLICE;
-    sv->as.slice.len = (uint32_t)bytes;
-    sv->as.slice.elem = v.kind == V_PTR ? SLICE_U8 : v.as.slice.elem;
-    sv->as.slice.data = (uint8_t *)malloc(bytes ? (size_t)bytes : 1);
-    if (!sv->as.slice.data) {
+    sv->as.slice.buf = shared_buffer_new(
+        gr->base + offset, (uint32_t)bytes,
+        v.kind == V_PTR ? SLICE_U8 : v.as.slice.elem,
+        v.kind == V_PTR ? UINT32_MAX : gr->agg_name, gr->agg_size);
+    if (!sv->as.slice.buf) {
         *err = "out of memory";
         return NULL;
     }
-    if (bytes) memcpy(sv->as.slice.data, gr->base + offset, (size_t)bytes);
     return sv;
 }
 

@@ -12,12 +12,14 @@
 /* v2 added slice/ptr (`BlowSlice`) results. v3 adds the element kind of a
  * sliced result, so a `slice u16` is exposed with its width. Older sidecars
  * have a different table layout, hence the rebuild requirement. */
-#define BLOW_NATIVE_ABI 3u
+#define BLOW_NATIVE_ABI 4u
 
 typedef struct {
     const char       *name;
     uint32_t          arity;
     uint32_t          ret_elem;
+    uint32_t          ret_size;
+    const char       *ret_class;
     BlowfishHostFn    fn;
 } NativeEntry;
 
@@ -145,6 +147,8 @@ bool native_lib_open(NativeLib *lib, const char *neb_path) {
         lib->hosts[i].fn = entries[i].fn;
         lib->hosts[i].arity = entries[i].arity;
         lib->hosts[i].ret_elem = (uint8_t)entries[i].ret_elem;
+        lib->hosts[i].ret_size = entries[i].ret_size;
+        lib->hosts[i].ret_class = entries[i].ret_class;
         lib->hosts[i].user = NULL;
     }
     lib->handle = handle;

@@ -99,17 +99,17 @@ uint32_t program_add_method(Program *p, uint32_t class_name,
     return p->method_count++;
 }
 
-void program_add_field(Program *p, uint32_t class_name, uint32_t field_name) {
+void program_add_field(Program *p, uint32_t cname, uint32_t fname, uint32_t off,
+                       uint32_t size, uint32_t csize, uint32_t kind) {
     if (p->field_count == p->field_cap) {
         uint32_t cap = p->field_cap ? p->field_cap * 2 : 16;
-        p->fields = (FieldDesc *)xrealloc(p->fields, cap * sizeof(FieldDesc));
-        p->field_cap = cap;
+        p->fields = (FieldDesc *)xrealloc(p->fields, cap * sizeof(FieldDesc)); p->field_cap = cap;
     }
     FieldDesc *f = &p->fields[p->field_count++];
-    f->class_name = class_name;
-    f->field_name = field_name;
+    f->class_name = cname; f->field_name = fname;
+    f->offset = off; f->size = size;
+    f->class_size = csize; f->kind = kind;
 }
-
 uint32_t program_new_chunk(Program *p) {
     if (p->count == p->cap) {
         uint32_t cap = p->cap ? p->cap * 2 : 8;
@@ -153,6 +153,8 @@ int bytecode_instr_len(OpCode op) {
         return 9;
     case OP_ENUM_IS:
         return 9;
+    case OP_SELECT:
+        return 5;
     case OP_INVOKE_STATIC:
     case OP_NEW_ENUM:
     case OP_RANGE:

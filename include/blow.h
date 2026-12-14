@@ -94,10 +94,11 @@ typedef struct {
  *
  * A host may also return BLOW_VAL_SLICE. The bytes are copied into VM-owned
  * storage before the call returns, so the pointer is only read during the
- * call and must not be retained; the result is exposed as a read-only slice
- * (perms must include BLOW_PERM_READ and is otherwise informational). Results
- * longer than BLOW_MAX_RESULT_SLICE, or a null pointer with a non-zero length,
- * fail the host call with a runtime error. */
+ * call and must not be retained; the result is exposed as a slice (perms must
+ * include BLOW_PERM_READ and is otherwise informational). A native `slice T`
+ * result can be numeric or a fixed-layout class; the sidecar table carries the
+ * element kind or field layout. Results longer than BLOW_MAX_RESULT_SLICE, a
+ * null pointer with a non-zero length, or a partial element fail the call. */
 #define BLOW_MAX_RESULT_SLICE (16u * 1024u * 1024u)
 
 typedef BlowfishStatus (*BlowfishHostFn)(const BlowfishValue *args,

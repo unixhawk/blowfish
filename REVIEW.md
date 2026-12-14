@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 216 checks: 170 golden + 46 scripts
+make test            # 222 checks: 174 golden + 48 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -117,15 +117,15 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 170 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 174 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
-- Ten standalone negative scripts add 46 assertions: malformed `.neb`
+- Ten standalone negative scripts add 48 assertions: malformed `.neb`
   fixtures, native cwd/quoted-path/nil/libc/slice cases, MCU input/runtime
   errors, the thread-budget check and the closed-channel send check.
   `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
   environment and a timeout; stderr and exit codes are preserved.
-- `as` casts, nested `match`, enum identity, channel strings/close/select, typed native slices, Shared views, thread
+- `as` casts, nested `match`, enum identity, channel strings/close/select (send/default/timeout), typed/aggregate native slices, zero-copy Shared views, thread
   failure reporting, the shared thread budget and `u8` slice returns each have
   tests in this total.
 - Suite code lives in `tests/suites/*.sh`; `tests/run.sh` is only the driver
@@ -153,7 +153,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    channel. `Shared(v)` is a mutex-protected cell with `get`/`set`/`add`; it
    deep-copies primitives, strings, lists and maps/classes into host memory so
    another thread's heap never sees a foreign pointer; pointer and slice views
-   are copied as byte snapshots. Map keys must be
+   become reference-counted zero-copy buffers with their own lock. `select`
+   supports receive cases, send cases, a default arm and a timeout. Map keys must be
    strings and cycles are rejected at depth 32; a lock callback is a
    non-preemptible critical section, so tasks on the same VM cannot deadlock on
    the mutex. `atom(v)` is a C11 atomic with `load`/`store` and explicit
@@ -163,8 +164,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    one lexical level are rejected. `Shared.lock(f)` runs `f(current)` under the
    mutex and stores a primitive result of the same kind; `yield`/`await` while
    holding a lock are rejected, and exceptions release locks during unwinding.
-   `Shared` deep-copies classes, containers and pointer/slice views; views
-   become byte snapshots rather than shared memory. `extern func` resolves to a
+   `Shared` deep-copies classes and containers; pointer/slice views become
+   reference-counted zero-copy buffers with their own lock. `extern func` resolves to a
    `blow_register` host function by name at run time; an unlinked symbol is a
    runtime error. `native c { ... }` blocks are extracted verbatim to
    `<out>.native.c`; `blow build --link` generates a bridge from primitive,
@@ -174,8 +175,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    in one translation unit and links with `--no-undefined`, so conflicting
    signatures fail as `E0903` and missing symbols as `E0902`. Only primitive,
    `string` and slice/pointer parameter types are bridged; `slice u8`/`ptr u8`
-   results are copied during the call with their element width (sidecar ABI
-   v3); aggregate element types are rejected. `blow_mcu.h` runs memory bytecode against an output sink; the
+   results are copied during the call with their element width or field layout
+   (sidecar ABI v4); only fixed-layout numeric/bool class elements are accepted. `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,
    channels, `Shared`, atomics and native code. `ports/cortex-m0` targets the
@@ -194,7 +195,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    so send/recv can cross threads.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v17** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v19** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or

@@ -4,6 +4,7 @@
 #include <string.h>
 #include "native_bridge.h"
 #include "native_emit.h"
+#include "native_table.h"
 static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
                     size_t errlen) {
     char nb[128];
@@ -16,11 +17,6 @@ static bool gen_one(const Ast *ast, AstNode *e, NBuf *b, char *err,
     if (e->as.extern_.has_ret &&
         !ntype_info(ast, e->as.extern_.ret, &rk, &rc)) {
         snprintf(err, errlen, "extern `%s`: unsupported return type", nb);
-        return false;
-    }
-    uint8_t ret_elem = 0;
-    if (rk == NK_SLICE && !ntype_slice_elem(ast, e->as.extern_.ret, &ret_elem)) {
-        snprintf(err, errlen, "extern `%s`: slice/ptr returns need a numeric element", nb);
         return false;
     }
     nbuff_addf(b, "extern %s %s(", rc, nb);
@@ -133,7 +129,7 @@ bool cli_native_diag(const Ast *ast, NodeId program, DiagList *diags,
     return false;
 }
 
-bool cli_bridge_generate(const Ast *ast, NodeId program,
+bool cli_bridge_generate(const Ast *ast, NodeId program, Program *prog,
                          const char *native_include, char **out,
                          size_t *out_len, char *err, size_t errlen) {
     NBuf b;
@@ -155,7 +151,8 @@ bool cli_bridge_generate(const Ast *ast, NodeId program,
                "typedef int (*BlowNativeFn)(const BlowValue *, uint32_t,\n"
                "    BlowValue *, void *);\n"
                "typedef struct { const char *name; uint32_t arity;\n"
-               "    uint32_t ret_elem; BlowNativeFn fn; } BlowNativeEntry;\n\n");
+               "    uint32_t ret_elem; uint32_t ret_size;\n"
+               "    const char *ret_class; BlowNativeFn fn; } BlowNativeEntry;\n\n");
     if (native_include && *native_include) {
         /* Header names do not process escapes; a double quote or newline
          * cannot be represented in #include "..." so reject it early. */
@@ -168,32 +165,20 @@ bool cli_bridge_generate(const Ast *ast, NodeId program,
         }
         nbuff_addf(&b, "#include \"%s\"\n\n", native_include);
     }
-    AstNode *prog = &ast->nodes[program];
-    for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
-        NodeId id = ast->extra[prog->as.program.decls.start + i];
+    AstNode *prog_node = &ast->nodes[program];
+    for (uint32_t i = 0; i < prog_node->as.program.decls.count; i++) {
+        NodeId id = ast->extra[prog_node->as.program.decls.start + i];
         AstNode *n = &ast->nodes[id];
         if (n->kind == N_EXTERN && !gen_one(ast, n, &b, err, errlen)) {
             free(b.s);
             return false;
         }
     }
-    nbuff_addf(&b, "uint32_t blow_native_abi(void) { return 3; }\n\n");
-    nbuff_addf(&b, "static BlowNativeEntry blow_entries[] = {\n");
-    for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
-        NodeId id = ast->extra[prog->as.program.decls.start + i];
-        AstNode *n = &ast->nodes[id];
-        char nb[128];
-        if (n->kind != N_EXTERN) continue;
-        if (!nname_of(ast, n->as.extern_.name, nb, sizeof(nb))) continue;
-        uint8_t re = 0;
-        if (n->as.extern_.has_ret) (void)ntype_slice_elem(ast, n->as.extern_.ret, &re);
-        nbuff_addf(&b, "    {\"%s\", %u, %u, blow_wrap_%s},\n", nb, n->as.extern_.params.count, re, nb);
+    nbuff_addf(&b, "uint32_t blow_native_abi(void) { return 4; }\n\n");
+    if (!cli_native_table(&b, ast, program, prog, err, errlen)) {
+        free(b.s);
+        return false;
     }
-    nbuff_addf(&b, "    {0, 0, 0, 0}\n};\n"
-                    "BlowNativeEntry *blow_native_table(void) {\n"
-                    "    return blow_entries;\n}\n");
-
-    if (!b.s) { snprintf(err, errlen, "out of memory"); return false; }
     *out = b.s;
     *out_len = b.n;
     return true;

@@ -17,7 +17,8 @@ typedef enum {
     SLICE_I64,
     SLICE_USIZE,
     SLICE_F32,
-    SLICE_F64
+    SLICE_F64,
+    SLICE_BOOL
 } SliceElem;
 
 uint32_t slice_elem_width(uint8_t elem);

@@ -5,11 +5,12 @@
 #include <stddef.h>
 
 #include "ast.h"
+#include "bytecode.h"
 #include "diag.h"
 
 /* Builds a C bridge exposing every extern declaration through a uniform
  * BlowfishValue ABI. Returns false and fills err on unsupported types. */
-bool cli_bridge_generate(const Ast *ast, NodeId program,
+bool cli_bridge_generate(const Ast *ast, NodeId program, Program *prog,
                          const char *native_include, char **out,
                          size_t *out_len, char *err, size_t errlen);
 

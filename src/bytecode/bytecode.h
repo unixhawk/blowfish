@@ -134,20 +134,18 @@ typedef struct {
     int arity;
     int local_count;
 } Chunk;
-typedef struct {
-    const char *s;
-    uint32_t    len;
-} BlowName;
+typedef struct { const char *s; uint32_t len; } BlowName;
 
 typedef struct {
-    uint32_t class_name;
-    uint32_t method_name;
-    uint32_t chunk;
-    int      arity;
+    uint32_t class_name, method_name, chunk; int arity;
 } MethodDesc;
 typedef struct {
     uint32_t class_name;
     uint32_t field_name;
+    uint32_t offset;     /* byte offset inside the element */
+    uint32_t size;       /* field width */
+    uint32_t class_size; /* element stride; 0 = no fixed layout */
+    uint32_t kind;       /* SliceElem code */
 } FieldDesc;
 
 typedef struct {
@@ -182,7 +180,9 @@ const char *program_name(Program *p, uint32_t id, uint32_t *len);
 uint32_t    program_add_method(Program *p, uint32_t class_name,
                                uint32_t method_name, uint32_t chunk, int arity);
 void        program_add_field(Program *p, uint32_t class_name,
-                              uint32_t field_name);
+                              uint32_t field_name, uint32_t offset,
+                              uint32_t size, uint32_t class_size,
+                              uint32_t kind);
 
 void program_init(Program *p);
 void program_free(Program *p);

@@ -83,7 +83,13 @@ bool vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             *err = "grant is not readable";
             return false;
         }
+#ifndef BLOW_PROFILE_MCU
+        if (gr->shared_lock) pthread_mutex_lock(gr->shared_lock);
+#endif
         *result = value_int(gr->base[obj.as.ptr.offset]);
+#ifndef BLOW_PROFILE_MCU
+        if (gr->shared_lock) pthread_mutex_unlock(gr->shared_lock);
+#endif
         return true;
     case M_WRITE:
         if (argc != 1) {
@@ -98,7 +104,13 @@ bool vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             *err = "write expects a byte value";
             return false;
         }
+#ifndef BLOW_PROFILE_MCU
+        if (gr->shared_lock) pthread_mutex_lock(gr->shared_lock);
+#endif
         gr->base[obj.as.ptr.offset] = (uint8_t)arg.as.i;
+#ifndef BLOW_PROFILE_MCU
+        if (gr->shared_lock) pthread_mutex_unlock(gr->shared_lock);
+#endif
         *result = value_bool(true);
         return true;
     case M_OFFSET: {
@@ -121,8 +133,9 @@ bool vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             *err = "slice expects a non-negative length";
             return false;
         }
-        uint64_t end =
-            (uint64_t)obj.as.ptr.offset + (uint64_t)arg.as.i;
+        uint64_t span = (uint64_t)arg.as.i *
+                        (gr->agg_size ? gr->agg_size : 1);
+        uint64_t end = (uint64_t)obj.as.ptr.offset + span;
         if (end > gr->len) {
             *err = "slice exceeds the granted region";
             return false;

@@ -26,7 +26,7 @@ Compiled and linked on the test host with `arm-none-eabi-gcc` 13.2.1:
 
 | Property | Value |
 |---|---|
-| text | 39,248 bytes |
+| text | 40,736 bytes |
 | data | 0 bytes (bytecode is read-only flash) |
 | bss | 131,088 bytes (128 KiB VM heap + statics) |
 | vector table | `0x10000000`, initial SP `0x20040000` |

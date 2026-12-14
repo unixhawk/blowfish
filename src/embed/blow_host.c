@@ -45,6 +45,8 @@ BlowfishStatus blow_register(BlowfishVM *vm, const char *name,
     e->fn = fn;
     e->arity = arity;
     e->ret_elem = 0;
+    e->ret_size = 0;
+    e->ret_class = NULL;
     e->user = user;
     return BLOW_OK;
 }

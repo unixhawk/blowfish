@@ -19,6 +19,7 @@ typedef struct VMCtx {
     uint32_t hcount;
     uint32_t hcap;
     uint32_t steps;
+    uint64_t select_deadline;
     Task    *self;
     Task    *wait_for;
 } VMCtx;
@@ -75,12 +76,26 @@ Value    vm_channel_dequeue(Channel *ch);
 Value    vm_channel_adopt(VM *vm, Value v);
 bool     vm_channel_try_recv(VM *vm, Channel *ch, Value *out, bool *ready,
                              bool *closed, const char **err);
+bool     vm_channel_try_send(Channel *ch, Value v, bool *ready,
+                             const char **err);
+bool     vm_sharedbuf_attach(VM *vm, SharedBuffer *buf);
+void     vm_sharedbuf_free_all(VM *vm);
 bool     vm_select(VM *vm, Value list, Value *out, bool *done,
                    const char **err);
 void     vm_select_pause(VM *vm);
 bool     vm_result_slice(VM *vm, BlowfishValue *in, uint8_t elem, Value *out,
                          const char **err);
-bool     vm_op_select(VM *vm, uint32_t *ip);
+Value    vm_slice_read_elem(const uint8_t *p, uint8_t elem);
+bool     vm_result_slice_agg(VM *vm, BlowfishValue *in, const char *cls,
+                             uint32_t clen, uint32_t size, Value *out,
+                             const char **err);
+bool     vm_slice_read_agg(VM *vm, GillsGrant *gr, uint32_t idx, Value *out,
+                           const char **err);
+bool     vm_slice_write_agg(VM *vm, GillsGrant *gr, uint32_t idx, Value src,
+                            const char **err);
+bool     vm_slice_write_elem(uint8_t *p, uint8_t elem, Value v,
+                             const char **err);
+bool     vm_op_select(VM *vm, uint32_t argc, uint32_t *ip);
 void     vm_channels_free_all(VM *vm);
 bool     vm_op_lock_begin(VM *vm, const char **err);
 bool     vm_op_lock_end(VM *vm, const char **err);

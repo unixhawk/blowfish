@@ -99,7 +99,7 @@ int cli_build(const char *in, const char *out_arg, bool link) {
             char *bc = with_suffix(out, ".native.bridge.c");
             const char *base = strrchr(nc, '/');
             base = base ? base + 1 : nc;
-            if (!cli_bridge_generate(&c.ast, c.program, base, &bridge, &blen,
+            if (!cli_bridge_generate(&c.ast, c.program, &c.prog, base, &bridge, &blen,
                                      berr, sizeof(berr))) {
                 fprintf(stderr, "blow: %s\n", berr);
                 ok = false;

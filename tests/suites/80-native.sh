@@ -60,3 +60,4 @@ run_script "tests/native/03-quoted-path.sh" tests/native/03-quoted-path.sh
 run_script "tests/native/04-nil-arg.sh" tests/native/04-nil-arg.sh
 run_script "tests/native/05-libc-extern.sh" tests/native/05-libc-extern.sh
 run_script "tests/native/06-slice-return.sh" tests/native/06-slice-return.sh
+run_script "tests/native/09-agg-layout.sh" tests/native/09-agg-layout.sh

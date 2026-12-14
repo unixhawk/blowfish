@@ -13,6 +13,8 @@ typedef struct {
     BlowfishHostFn fn;
     uint32_t       arity;
     uint8_t        ret_elem; /* SliceElem for a slice/ptr result */
+    uint32_t       ret_size; /* element stride for aggregate slices */
+    const char    *ret_class;
     void          *user;
 } BlowHostEntry;
 
@@ -77,6 +79,7 @@ typedef struct {
     bool  yielded;
     uint32_t quantum;
     uint32_t steps;
+    uint64_t select_deadline; /* ms, 0 = not waiting */
 
     struct VMCtx *susp;
     uint32_t susp_count;
@@ -96,6 +99,10 @@ typedef struct {
     Shared **shares;
     uint32_t shcount;
     uint32_t shcap;
+
+    SharedBuffer **sbufs;
+    uint32_t sbcount;
+    uint32_t sbcap;
 
     Atom **atoms;
     uint32_t atcount;

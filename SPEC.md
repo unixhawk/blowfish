@@ -196,13 +196,13 @@ runtime.
   this means the bytecode can sit directly in flash.
 - **Integrity**: hash at build time, optional signature, verification at load time.
 
-`.neb` header v17, implemented now (little-endian, no padding):
+`.neb` header v19, implemented now (little-endian, no padding):
 
 | Field | Bytes | Meaning |
 |---|---|---|
 | magic | 4 | `BLOW` |
-| version | 2 | `17` |
-| flags | 2 | `0` in v17 |
+| version | 2 | `19` |
+| flags | 2 | `0` in v19 |
 | hash | 4 | FNV-1a over the body |
 | main_chunk | 4 | the index of the start chunk |
 | global_count | 4 | the number of globals |
@@ -213,7 +213,7 @@ runtime.
 
 The body, in order: chunks (code, constant pool, arity, local_count),
 names, methods `(class, name, chunk, arity)`, fields `(class, name)`.
-Constants accepted in v17: `nil`, `bool`, `int`, `float`, `string`.
+Constants accepted in v19: `nil`, `bool`, `int`, `float`, `string`.
 
 `blow build file.x [file.neb]` produces the file; `blow run file.neb`
 loads it without the lexer/parser. The byte sequence is deterministic for the same
@@ -521,15 +521,16 @@ Rules:
 - `close()` lets the consumer drain what remains. In v0 the next `recv`
   returns `nil`, and a `send` on a closed channel is a runtime error. The
   catchable `E0606` exception is the v1 target.
-- `select([ch1, ch2])` is the v0 receive-side select: it blocks until one
-  channel is ready and returns `[index, value]`, or `nil` when every channel
-  is closed. Send cases, `default` and timeouts are not implemented yet.
+- `select(cases, [timeout_ms])` supports receive cases (a channel), send cases
+  (`{ch: c, send: v}`), a `{default: true}` arm and an optional timeout. It
+  returns `[index, value]` for a receive, `[index, nil]` for a send/default and
+  `nil` on timeout or when every receive case is closed.
 - **A single consumer** produces a deterministic message order. With more
   consumers, the order is nondeterministic.
 - The values sent follow the rules from "Memory boundary": primitives by
-  copy, containers by move. In v0 a `Shared` value may also contain a
-  `ref`/`ptr`/slice, but it is copied as a byte snapshot, not shared memory;
-  the v1 target is `E0801` for crossing views.
+  copy, containers by move. In v0 a `Shared` value may contain a
+  `ref`/`ptr`/slice: it becomes a reference-counted zero-copy buffer with its
+  own lock, shared by every thread that materialises a view.
 - `channel`, `Shared`, and `atom` handles **can** cross the boundary between
   threads. They are safe by construction, not by discipline.
 
@@ -2288,10 +2289,13 @@ externDecl ::= "extern" "func" IDENT "(" [ params ] ")" [ ":" type ]
 
 In the v0 ABI, `slice T` and `ptr T` arguments and results are exchanged as a
 `BlowSlice` (`data`, `len`, `perms`). `len` is always a byte count on the C
-side; on the Blow side the value carries the element kind of `T`, so `len()`
-and `read(i)` use elements. A returned slice is copied into VM memory during
-the call and must contain a whole number of elements; the native pointer is
-never stored. A `@repr(C) class` is passed as a pointer to the C layout.
+side; on the Blow side a numeric `T` carries its element kind and a class `T`
+carries a fixed field layout, so `len()`, `read(i)` and `write(i, obj)` use
+elements. A returned slice is copied into VM memory during the call and must
+contain a whole number of elements; the native pointer is never stored. A
+class `T` must have only fixed-width numeric/bool fields in declaration order;
+string, container and nested-class elements are rejected. A `@repr(C) class`
+is passed as a pointer to the C layout.
 
 ### 15.5 Pointer lifetime
 

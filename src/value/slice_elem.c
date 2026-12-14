@@ -4,6 +4,7 @@ uint32_t slice_elem_width(uint8_t elem) {
     switch (elem) {
     case SLICE_U8:
     case SLICE_I8:
+    case SLICE_BOOL:
         return 1;
     case SLICE_U16:
     case SLICE_I16:

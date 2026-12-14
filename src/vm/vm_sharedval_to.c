@@ -55,22 +55,25 @@ static bool to_value(VM *vm, SV *sv, Value *out, int depth,
         return true;
     }
     case SV_SLICE: {
-        uint32_t width = slice_elem_width(sv->as.slice.elem);
-        if (sv->as.slice.len % width != 0) {
+        SharedBuffer *b = sv->as.slice.buf;
+        uint32_t width = b->agg_size ? b->agg_size
+                                     : slice_elem_width(b->elem);
+        if (b->len % width != 0) {
             *err = "corrupt Shared slice length";
             return false;
         }
-        uint8_t *copy = (uint8_t *)vm_alloc(vm, (size_t)sv->as.slice.len + 1);
-        if (sv->as.slice.len) {
-            memcpy(copy, sv->as.slice.data, sv->as.slice.len);
+        if (!vm_sharedbuf_attach(vm, b)) {
+            *err = "out of memory";
+            return false;
         }
-        copy[sv->as.slice.len] = '\0';
-        uint32_t id = gills_grant(&vm->gills, "<shared>", 8, copy,
-                                  sv->as.slice.len,
+        uint32_t id = gills_grant(&vm->gills, "<shared>", 8, b->data, b->len,
                                   BLOW_PERM_READ | BLOW_PERM_WRITE);
         vm->gills.grants[id].reserved = true;
-        *out = value_slice(id, 0, sv->as.slice.len / width,
-                           vm->gills.grants[id].gen, sv->as.slice.elem);
+        vm->gills.grants[id].shared_lock = &b->lock;
+        vm->gills.grants[id].agg_name = b->agg_name;
+        vm->gills.grants[id].agg_size = b->agg_size;
+        *out = value_slice(id, 0, b->len / width,
+                           vm->gills.grants[id].gen, b->elem);
         return true;
     }
     case SV_MAP: {
@@ -118,7 +121,7 @@ void sv_free(SV *sv) {
             free(sv->as.list.items);
         }
     } else if (sv->kind == SV_SLICE) {
-        free(sv->as.slice.data);
+        shared_buffer_unref(sv->as.slice.buf);
     } else if (sv->kind == SV_MAP) {
         /* count is set before the arrays are allocated, so each array may
          * still be NULL after a partial allocation failure. */

@@ -32,4 +32,5 @@ void vm_locks_free(VM *vm) { (void)vm; }
 void vm_threads_join_all(VM *vm) { (void)vm; }
 void vm_channels_free_all(VM *vm) { (void)vm; }
 void vm_shared_free_all(VM *vm) { (void)vm; }
+void vm_sharedbuf_free_all(VM *vm) { (void)vm; }
 void vm_atom_free_all(VM *vm) { (void)vm; }

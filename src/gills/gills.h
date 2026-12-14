@@ -3,6 +3,9 @@
 
 #include <stdatomic.h>
 #include <stdbool.h>
+#ifndef BLOW_PROFILE_MCU
+#include <pthread.h>
+#endif
 #include <stddef.h>
 #include <stdint.h>
 
@@ -24,8 +27,13 @@ typedef struct {
     size_t      len;
     uint32_t    perms;
     uint32_t    gen;
+    uint32_t    agg_name; /* class name id for aggregate slices */
+    uint32_t    agg_size; /* element stride; 0 = numeric slice */
     bool        alive;
     bool        reserved; /* VM-owned (e.g. native slice results) */
+#ifndef BLOW_PROFILE_MCU
+    pthread_mutex_t *shared_lock; /* non-NULL for a Shared-backed view */
+#endif
 } GillsGrant;
 
 #ifdef BLOW_PROFILE_MCU

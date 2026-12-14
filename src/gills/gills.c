@@ -49,8 +49,13 @@ uint32_t gills_grant(Gills *g, const char *name, uint32_t name_len,
     gr->len = len;
     gr->perms = perms;
     gr->gen = g->next_gen++;
+    gr->agg_name = UINT32_MAX;
+    gr->agg_size = 0;
     gr->alive = true;
     gr->reserved = false;
+#ifndef BLOW_PROFILE_MCU
+    gr->shared_lock = NULL;
+#endif
     return g->gcount++;
 }
 

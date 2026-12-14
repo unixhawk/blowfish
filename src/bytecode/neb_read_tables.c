@@ -182,6 +182,10 @@ bool neb_read_fields(Program *p, NebRd *r, uint32_t count, char *err,
     for (uint32_t i = 0; i < count; i++) {
         p->fields[i].class_name = neb_get_u32(r);
         p->fields[i].field_name = neb_get_u32(r);
+        p->fields[i].offset = neb_get_u32(r);
+        p->fields[i].size = neb_get_u32(r);
+        p->fields[i].class_size = neb_get_u32(r);
+        p->fields[i].kind = neb_get_u32(r);
     }
     if (!r->ok) {
         set_err(err, errcap, "truncated field table");

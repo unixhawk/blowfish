@@ -57,7 +57,8 @@ static bool to_public(VM *vm, Value v, BlowfishValue *out) {
     case V_SLICE: {
         GillsGrant *gr = host_grant(vm, v.as.slice.grant, v.as.slice.gen);
         uint64_t bytes = (uint64_t)v.as.slice.len *
-                         slice_elem_width(v.as.slice.elem);
+                         (gr && gr->agg_size ? gr->agg_size
+                                             : slice_elem_width(v.as.slice.elem));
         if (!gr || v.as.slice.offset > gr->len ||
             bytes > gr->len - v.as.slice.offset || bytes > UINT32_MAX) {
             return false;
@@ -73,8 +74,8 @@ static bool to_public(VM *vm, Value v, BlowfishValue *out) {
     }
 }
 
-static bool from_public(VM *vm, BlowfishValue *in, uint8_t elem, Value *out,
-                        const char **err) {
+static bool from_public(VM *vm, BlowfishValue *in, const BlowHostEntry *e,
+                        Value *out, const char **err) {
     switch (in->kind) {
     case BLOW_VAL_NIL:
         *out = value_nil();
@@ -99,7 +100,12 @@ static bool from_public(VM *vm, BlowfishValue *in, uint8_t elem, Value *out,
         return true;
     }
     case BLOW_VAL_SLICE:
-        return vm_result_slice(vm, in, elem, out, err);
+        if (e->ret_elem == 255) {
+            return vm_result_slice_agg(vm, in, e->ret_class,
+                                       e->ret_class ? (uint32_t)strlen(e->ret_class) : 0,
+                                       e->ret_size, out, err);
+        }
+        return vm_result_slice(vm, in, e->ret_elem, out, err);
     default:
         return false;
     }
@@ -155,7 +161,7 @@ bool vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
         return false;
     }
     Value out;
-    if (!from_public(vm, &res, entry->ret_elem, &out, err)) {
+    if (!from_public(vm, &res, entry, &out, err)) {
         free_owned(owned, argc);
         if (!*err) *err = "host function returned an unsupported value";
         return false;

@@ -43,6 +43,7 @@ typedef struct Atom Atom;
 typedef struct Closure Closure;
 typedef struct SV SV;
 
+typedef struct SharedBuffer SharedBuffer;
 typedef struct Task Task;
 typedef struct Thread Thread;
 typedef struct Frame Frame;
@@ -66,11 +67,7 @@ typedef struct Value {
         List    *list;
         struct Map *map;
         EnumVal *enumv;
-        struct {
-            uint32_t grant;
-            uint32_t offset;
-            uint32_t gen;
-        } ptr;
+        struct { uint32_t grant, offset, gen; } ptr;
         struct {
             uint32_t grant;
             uint32_t offset;
@@ -146,6 +143,7 @@ struct Task {
     uint32_t hcount;
     uint32_t hcap;
     uint32_t steps;
+    uint64_t select_deadline;
 };
 
 struct EnumVal {

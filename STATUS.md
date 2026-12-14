@@ -72,8 +72,10 @@ the local machine.
 | 59 | portable MCU core profile (`blow_mcu.h`) |
 | 60 | freestanding static MCU image (no libc) |
 | 61 | Cortex-M0+ port: linker script, startup, UART0, embedded bytecode |
+| 62 | channel `select` with send cases, default and timeout |
+| 63 | zero-copy locked `Shared` views and fixed-layout aggregate slices |
 
-**Total: 170 golden checks + 46 standalone negative-script assertions, clean
+**Total: 174 golden checks + 48 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -92,18 +94,18 @@ intrinsics, native ABI types, value semantics and hardware validation of the Cor
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 14 |
+| native C extraction + link | 17 |
 | MCU core profile | 3 |
 | gills memory trace | 1 |
 | C embedding | 1 |
-| **Total** | **170** |
+| **Total** | **174** |
 
 The suite is split into `tests/suites/*.sh`, sourced by `tests/run.sh`. Ten
 standalone negative scripts run under the same driver with the same `BIN`,
 `RUNNER`, `MCU` and `ASAN` settings: malformed `.neb` fixtures (16 files,
 checked in both the VM and the runner), native cwd/quoted-path/nil/libc/slice
 cases, the MCU oversized-input/runtime-error cases, and the thread-budget and
-closed-channel checks. They add 46 assertions and their failures, timeouts and
+closed-channel checks. They add 48 assertions and their failures, timeouts and
 stderr are kept.
 
 ## `src/` structure
@@ -192,9 +194,10 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   tasks, threads, channels, `Shared`, atomics and native code; `make mcu-arm`
   builds the RP2040/Cortex-M0+ variant with UART0 output and bytecode embedded
   in flash (see `ports/cortex-m0/README.md`);
-- native results may be `slice T`/`ptr T` over any numeric element; the VM
-  copies the bytes and records the element width, so `len()` and `read(i)` use
-  elements while the C side still sees a byte length;
+- native results may be `slice T`/`ptr T` over numeric elements or over classes
+  with only fixed-width numeric/bool fields; the VM copies the bytes and the
+  element layout, so `len()`, `read(i)` and `write(i, obj)` use elements while
+  the C side still sees a byte length;
 - `extern func f(...)` calls a host function by name at run time; an unlinked
   symbol fails with a runtime error; `native c { ... }` blocks are extracted
   verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
@@ -216,15 +219,15 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 - `channel(cap)` creates a buffered channel of primitives and strings;
   `ch.send(v)` blocks when full and `ch.recv()` blocks when empty; `ch.close()`
   wakes waiters, rejects further sends, and lets receivers drain the buffer
-  before observing `nil`; `select([ch1, ch2])` blocks until one channel is
-  ready and returns `[index, value]`, or `nil` when all are closed; channels
-  may be passed to threads, are owned by the creating VM, and are freed after
-  threads join;
+  before observing `nil`; `select(cases, [timeout])` accepts receive cases
+  (a channel), send cases (`{ch: c, send: v}`), a `{default: true}` arm and an
+  optional millisecond timeout; channels may be passed to threads, are owned by
+  the creating VM, and are freed after threads join;
 - `Shared(v)` is a mutex-protected cell with `get`, `set` and `add`; it
-  deep-copies primitives, strings, lists, maps/classes and pointer/slice views
-  into host memory, so threads never share heap pointers; a view is copied as
-  bytes (a snapshot), map keys must be strings and cycles are rejected at
-  depth 32;
+  deep-copies primitives, strings, lists and maps/classes into host memory;
+  pointer/slice views become reference-counted zero-copy buffers with their own
+  lock, so writes are visible across thread heaps, map keys must be strings and
+  cycles are rejected at depth 32;
 - `atom(v)` is a C11 atomic with `load`/`store` and explicit `relaxed`,
   `acquire`, `release`, `seqcst`; both can cross threads;
 - `func(params) { ... }` creates a closure with by-value captures; function
@@ -333,8 +336,8 @@ print("total:", total)
 ## What does not run yet
 
 - channel send-select, `default` arms and timeouts;
-- aggregate types inside native slices;
-- aggregate types inside native slices;
+- string, container and nested-class elements in native slices;
+- string, container and nested-class elements in native slices;
 - on-hardware execution of the Cortex-M0+ image (it compiles, links and has a
   verified vector table, but the test host has no Pico or emulator);
 - cryptographic signatures and embedded profiles for `.neb`.

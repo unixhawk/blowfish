@@ -14,6 +14,7 @@ void vm_task_save(VM *vm, Task *t) {
     t->hcount = vm->hcount;
     t->hcap = vm->hcap;
     t->steps = vm->steps;
+    t->select_deadline = vm->select_deadline;
 }
 
 void vm_task_release(VM *vm, Task *t) {
@@ -46,6 +47,8 @@ void vm_task_start(VM *vm, Task *t) {
     vm->hcount = 0;
     vm->hcap = 0;
     vm->steps = vm->quantum;
+    vm->select_deadline = 0;
+    t->select_deadline = 0;
     t->handlers = NULL;
     t->hcount = 0;
     t->hcap = 0;
@@ -122,7 +125,7 @@ bool vm_task_yield(VM *vm) {
 bool vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f) {
     const char *err = NULL;
     bool ok;
-    if (op == OP_SELECT) return vm_op_select(vm, ip);
+    if (op == OP_SELECT) return vm_op_select(vm, vm_read_u32(c, ip), ip);
     if (op == OP_CHANNEL) {
         ok = vm_op_channel(vm, &err);
     } else if (op == OP_SHARED) {

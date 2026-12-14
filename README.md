@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **216 checks** (170 golden + 46 scripts) · `.neb` v17<br>
+> **Status:** v0.1 MVP · **222 checks** (174 golden + 48 scripts) · `.neb` v19<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -99,10 +99,10 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **170** golden + **46** script assertions |
+| Automated checks | **174** golden + **48** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
-| Bytecode | `.neb` **v17**, deterministic, FNV-1a checksum |
+| Bytecode | `.neb` **v19**, deterministic, FNV-1a checksum |
 | Host platform | Linux/POSIX (pthreads, `dlopen` for native sidecars) |
 | Core profile | freestanding static x86-64, no libc, no pthread |
 | Largest source file | **200 lines** |
@@ -115,9 +115,9 @@ atomics, closures, host functions, `extern func`, `native c` extraction and
 linking, the C embedding API, the freestanding core profile.
 
 **Not implemented yet:** value semantics for classes, layout intrinsics
-(`size_of`, `align_of`, `offset_of`), channel send-select, arbitrary C
-container types in the native ABI, on-hardware validation of the Cortex-M0+
-image, cubes, `.neb` signing, and embedding execution limits/JSON errors.
+(`size_of`, `align_of`, `offset_of`), nested/string/container elements in
+native slice types, on-hardware validation of the Cortex-M0+ image, cubes,
+`.neb` signing, and embedding execution limits/JSON errors.
 
 ---
 
@@ -179,7 +179,7 @@ limits · **❌** not implemented.
 | Slices | ✅ | byte views over a grant |
 | `raw { }` access gate | ✅ | `read`/`write`/`ptr` outside `raw` → `E0210` |
 | Per-thread Gills heaps | ✅ | `thread` gets its own VM+heap |
-| `Shared` of classes/containers | ✅ | deep copies; pointer/slice bytes snapshotted |
+| `Shared` of classes/containers | ✅ | deep copies; views are zero-copy and locked |
 
 ### Concurrency
 
@@ -189,8 +189,8 @@ limits · **❌** not implemented.
 | `yield()` | ✅ | gives up the remaining timeslice |
 | Preemption | ✅ | deterministic instruction quantum, FIFO |
 | `thread` / `join` | ✅ | POSIX, isolated VM/Gills |
-| Channels | 🟡 | primitives/strings, `close`, `select([...])`, blocking |
-| `Shared` | ✅ | mutex + deep copies, `lock(f)`; views copied as bytes |
+| Channels | ✅ | primitives/strings, `close`, `select` with send/default/timeout |
+| `Shared` | ✅ | mutex + deep copies, `lock(f)`; zero-copy locked views |
 | `atom` | 🟡 | bool/int/float `load`/`store`, explicit orderings |
 | Channels/Shared across threads | ✅ | handles are shareable; values are copied |
 
@@ -203,7 +203,7 @@ limits · **❌** not implemented.
 | `--link` bridge | ✅ | compiles `<out>.native.so`, loaded by run/runner |
 | Signature checks | 🟡 | compiler-based, mapped to `E0902`/`E0903` |
 | Primitive/string/slice parameters | ✅ | slices carry an element kind |
-| Slice/pointer returns | ✅ | numeric element slices, copied, ABI v3 |
+| Slice/pointer returns | ✅ | numeric and fixed-layout class slices, ABI v4 |
 | Arbitrary C containers/types | ❌ | not part of the ABI |
 
 ### Toolchain and quality
@@ -219,7 +219,7 @@ limits · **❌** not implemented.
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
 | Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
-| Test suite + sanitizers | ✅ | 170 golden + 46 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 174 golden + 48 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -239,7 +239,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 216 checks (170 golden + 46 scripts)
+make test               # builds the test binaries, runs 222 checks (174 golden + 48 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-asan          # the same suite with ASan + UBSan
 ```
@@ -568,13 +568,14 @@ print(counter.get())    // 2000
 - `join()` returns a primitive or string result; globals are isolated.
 - Channels carry primitives and strings with blocking `send`/`recv`; `close()`
   wakes waiters and lets receivers drain buffered values, then observe `nil`.
-- `select([ch1, ch2])` blocks until one channel has a value and returns
-  `[index, value]`, or `nil` once every channel is closed. It scans from a
-  rotating offset and yields between passes, so it works with `spawn` tasks and
-  OS threads.
+- `select(cases, [timeout_ms])` scans cases from a rotating offset and
+  returns `[index, value]` (receive), `[index, nil]` (send or default), or
+  `nil` on timeout/all-closed. A case is a channel or a map such as
+  `{ch: c, send: v}`; `{default: true}` is taken when nothing is ready.
+  It yields between passes, so it works with `spawn` tasks and OS threads.
 - `Shared` deep-copies primitives, strings, lists, maps/classes and pointer/
-  slice views, so no heap pointer crosses a thread boundary. A view is a
-  byte-for-byte snapshot, not shared memory. `s.lock(f)` holds the mutex while
+  slice views. A view is a zero-copy buffer with its own lock, so writes are
+  visible across threads and heaps; `s.lock(f)` holds the mutex while
   `f(current)` runs; the callback result is stored, or the mutated argument
   when it returns `nil`.
 - `atom` provides `load`/`store` with explicit `relaxed`, `acquire`, `release`
@@ -582,14 +583,13 @@ print(counter.get())    // 2000
 
 ### Concurrency limits
 
-- Channels are buffered (capacity ≥ 1); `close()` and receive-side `select`
-  are supported. There are no send cases, `default` arms or timeouts.
+- Channels are buffered (capacity ≥ 1); `close()` and `select` are supported.
 - `Shared` map keys must be strings; cycles are rejected at depth 32.
 - A `lock` callback parameter is an immutable binding; use `var y = x` to
   mutate fields of the copy.
 - A blocked `send`/`recv` parks the OS thread, so do not share a channel
   between cooperative tasks on the same VM unless you know it cannot block.
-- There is no channel send-select, timeout or cancellation.
+- There is no channel cancellation; `select` timeouts cover the waiting case.
 - Threads share one Gills budget, so the configured limit applies to the sum of
   all live thread heaps.
 - `thread` is POSIX-only; the core profile excludes concurrency.
@@ -652,10 +652,10 @@ native source in the same translation unit, and builds the shared object with
 | `slice T` / `ptr T` | `BlowSlice` (`data`, `len`, `perms`) |
 
 Strings and slices are borrowed for the duration of the call. Returned strings
-are copied into the VM heap. `slice T` and `ptr T` results over numeric
-elements are copied into VM-owned storage during the call; the element kind
-travels with the value, while `BlowSlice.len` stays a byte count. The sidecar
-ABI version is 3, so older sidecars are rebuilt.
+are copied into the VM heap. `slice T` and `ptr T` results are copied into
+VM-owned storage during the call; numeric elements carry their kind and
+fixed-layout class elements carry a field table, while `BlowSlice.len` stays a
+byte count. The sidecar ABI version is 4, so older sidecars are rebuilt.
 
 ---
 
@@ -831,13 +831,13 @@ The suite is split by concern:
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 14 |
+| native C extraction + link | 17 |
 | MCU core profile | 3 |
 | Gills memory trace | 1 |
 | C embedding | 1 |
-| **Total golden** | **170** |
+| **Total golden** | **174** |
 
-Ten standalone negative scripts run as part of the same target and add 46
+Ten standalone negative scripts run as part of the same target and add 48
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
 native cwd/quoted-path/nil/libc/slice cases, MCU oversized-input/runtime-error
 cases, and the thread-budget and closed-channel checks. They receive the same `BIN`, `RUNNER`, `MCU` and `ASAN` settings, keep
@@ -867,7 +867,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (216 checks: 170 golden + 46 scripts) and
+- `make test` passes (222 checks: 174 golden + 48 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
@@ -921,8 +921,8 @@ These are current limits, not hidden surprises.
 - The `raw` gate is name-based, so user methods named `read`, `write` or
   `ptr` also require a `raw { }` block in v0.
 - Host globals do not persist between `blow_run_source` calls.
-- `Shared` performs deep copies; it is not a zero-copy shared-memory model.
-- A `Shared` pointer/slice is a snapshot: writes to a copy do not propagate.
+- `Shared` views are zero-copy and guarded by a per-buffer lock; native calls
+  see the raw buffer without that lock, so synchronise at the FFI boundary.
 - `Shared` map keys must be strings; cycles are rejected at depth 32.
 - Channels are buffered primitives and strings; `close` and receive-side
   `select` are supported, but there are no send cases or timeouts.
@@ -934,10 +934,11 @@ These are current limits, not hidden surprises.
 
 - Inline C is not executed directly; it is extracted and linked as a sidecar.
 - Primitive, string and slice/pointer parameters are bridged, plus typed
-  `slice T`/`ptr T` returns over numeric elements (sidecar ABI v3).
+  `slice T`/`ptr T` returns over numeric elements or fixed-layout classes
+  (sidecar ABI v4).
 - A returned slice's `len` is bytes on the C side and elements on the Blow
-  side; the element width comes from `T`. Aggregate element types are not part
-  of the ABI yet.
+  side. Class elements must contain only fixed-width numeric/bool fields in
+  declaration order; string, container and nested-class elements are rejected.
 - C signature checks rely on the C compiler; they are mapped to `E0902`/
   `E0903` but are not a semantic type checker.
 
@@ -953,7 +954,7 @@ These are current limits, not hidden surprises.
 
 ### Stability
 
-- `.neb` v17 is not a stable ABI.
+- `.neb` v19 is not a stable ABI.
 - The embedding API is v0 and may change.
 - No compatibility promise before v1.0.
 

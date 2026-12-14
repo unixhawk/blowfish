@@ -13,6 +13,7 @@ static void ctx_save(VM *vm, VMCtx *c) {
     c->hcount = vm->hcount;
     c->hcap = vm->hcap;
     c->steps = vm->steps;
+    c->select_deadline = vm->select_deadline;
     c->self = vm->current_task;
     c->wait_for = NULL;
 }
@@ -28,6 +29,7 @@ void vm_ctx_load(VM *vm, VMCtx *c) {
     vm->hcount = c->hcount;
     vm->hcap = c->hcap;
     vm->steps = c->steps;
+    vm->select_deadline = c->select_deadline;
 }
 
 static void susp_push(VM *vm, VMCtx *c) {
@@ -54,7 +56,8 @@ static bool task_step(VM *vm, Task *t, const char **err) {
         vm_task_start(vm, t);
     } else {
         VMCtx c = {t->stack, t->sp, t->scap, t->frames, t->fp, t->fcap,
-                   t->handlers, t->hcount, t->hcap, t->steps, t, NULL};
+                   t->handlers, t->hcount, t->hcap, t->steps,
+                   t->select_deadline, t, NULL};
         vm_ctx_load(vm, &c);
         t->stack = NULL;
         t->frames = NULL;
