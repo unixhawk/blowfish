@@ -25,7 +25,8 @@ renaming the CLI and ABI is a separate migration.
 
 > **Book:** [The X book](book/README.md) — 26 chapters from source to silicon,
 > from “what is a programming language” to assembly, bytecode, VMs, AOT,
-> hardware and operating systems.
+> hardware and operating systems. Run `make book` and open
+> `http://127.0.0.1:9797/`.
 
 ## Contents
 
@@ -259,6 +260,7 @@ make                    # blow + blow-runner
 make test               # builds the test binaries, runs 242 checks (182 golden + 60 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-qemu          # run the LM3S6965 image under QEMU
+make book               # build and serve the book on 127.0.0.1:9797
 blow aot program.x out.c # experimental native C subset
 blow aot --exe program.x app      # compile straight to a native binary
 make test-asan          # the same suite with ASan + UBSan

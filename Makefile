@@ -234,6 +234,12 @@ MCU_QEMU_NEB := $(MCU_QEMU_DIR)/app.neb
 MCU_QEMU_ELF := $(MCU_QEMU_DIR)/blow-mcu.elf
 MCU_QEMU_SRCS := $(filter-out ports/cortex-m0/board_pico.c,$(MCU_ARM_SRCS))
 
+book:
+	python3 scripts/book.py serve --port 9797
+
+book-build:
+	python3 scripts/book.py build
+
 test-qemu: mcu-qemu
 	sh ports/lm3s6965/run.sh
 
