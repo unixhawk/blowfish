@@ -29,7 +29,11 @@ bool aot_builtin_call(Aot *a, AstNode *n, AotType *type, bool *handled) {
     if (is_name(a, c->as.ident.name, "len")) {
         bool lok = false;
         AotType lt = aot_infer(a, eid, &lok);
-        if (lok && aot_is_list(lt)) {
+        if (lok && aot_is_map(lt)) {
+            fputs("((int64_t)(", a->out);
+            if (!aot_expr(a, eid, &at)) return false;
+            fputs(").len)", a->out);
+        } else if (lok && aot_is_list(lt)) {
             fputs("((int64_t)(", a->out);
             if (!aot_expr(a, eid, &at)) return false;
             fputs(").len)", a->out);

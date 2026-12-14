@@ -1,0 +1,16 @@
+len: 3
+bob: 20
+alice: 10
+has bob: true
+has dave: false
+len: 4
+bob: 25
+dave: 5
+len: 3 false
+values: 3 10 25 5
+on
+missing
+alpha beta
+keys: 2 a b
+float: 3.5 2.5
+absent: 0

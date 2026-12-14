@@ -141,7 +141,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
                  "    char *r = (char *)malloc((size_t)n + 1); memcpy(r, tmp, (size_t)n + 1); return r;\n"
                  "}\n"
                  "static char *aot_str_bool(bool v) { return (char *)(v ? \"true\" : \"false\"); }\n\n");
-    aot_emit_try_support(&a);
+    aot_emit_try_support(&a); aot_emit_map_support(&a);
     aot_emit_structs(&a); aot_emit_iface_structs(&a);
     if (!aot_collect_methods(&a)) { free(a.syms); return false; }
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {

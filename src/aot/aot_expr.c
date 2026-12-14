@@ -33,7 +33,7 @@ static bool bin_bool(TokenKind k) {
            k == TK_GT || k == TK_GE || k == TK_AND_AND || k == TK_OR_OR;
 }
 
-static void emit_string(Aot *a, StrId id) {
+void aot_emit_string(Aot *a, StrId id) {
     uint32_t len = 0;
     const char *s = ast_str(a->ast, id, &len);
     fputc('"', a->out);
@@ -65,7 +65,7 @@ static bool literal(Aot *a, AstNode *n, AotType *type) {
         fprintf(a->out, "((double)%s)", tmp);
         *type = AOT_FLOAT;
     } else {
-        emit_string(a, n->as.literal.text);
+        aot_emit_string(a, n->as.literal.text);
         *type = AOT_STRING;
     }
     return true;
@@ -122,9 +122,7 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
         fprintf(a->out, " %s ", opn);
         if (!aot_expr(a, n->as.binary.rhs, &r)) return false;
         fputc(')', a->out);
-        *type = bin_bool(op) ? AOT_BOOL
-                             : (l == AOT_FLOAT || r == AOT_FLOAT) ? AOT_FLOAT
-                                                                 : AOT_INT;
+        *type = bin_bool(op) ? AOT_BOOL : (l == AOT_FLOAT || r == AOT_FLOAT) ? AOT_FLOAT : AOT_INT;
         return true;
     }
     case N_MEMBER:
@@ -143,6 +141,9 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
         if (handled) return true;
         handled = false;
         if (!aot_class_method_call(a, n, type, &handled)) return false;
+        if (handled) return true;
+        handled = false;
+        if (!aot_map_call(a, n, type, &handled)) return false;
         if (handled) return true;
         if (c->kind != N_IDENT) {
             aot_error(a, n->span, "only named functions are supported");
@@ -176,7 +177,7 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
         *type = a->fret[fi];
         return true;
     }
-    case N_LIST:
+    case N_LIST: case N_MAP:
         return aot_list_literal(a, n, type);
     case N_INDEX:
         return aot_index_expr(a, n, type);
@@ -184,8 +185,7 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
         AotType target = aot_type(a, n->as.cast.type);
         AotType src;
         if (target != AOT_INT && target != AOT_FLOAT) {
-            aot_error(a, n->span, "AOT core supports numeric casts only");
-            return false;
+            aot_error(a, n->span, "AOT core supports numeric casts only"); return false;
         }
         fprintf(a->out, "((%s)", aot_ctype(a, target));
         if (!aot_expr(a, n->as.cast.value, &src)) return false;

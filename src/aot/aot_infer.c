@@ -35,9 +35,16 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
         }
         return lok ? aot_list_of(et) : AOT_BAD;
     }
+    case N_MAP: {
+        AotType vt;
+        if (!aot_map_literal_type(a, n, &vt)) { *ok = false; return AOT_BAD; }
+        return aot_map_of_value(vt);
+    }
     case N_INDEX: {
         AotType ot = aot_infer(a, n->as.index.object, ok);
-        if (!*ok || !aot_is_list(ot)) { *ok = false; return AOT_BAD; }
+        if (!*ok) { *ok = false; return AOT_BAD; }
+        if (aot_is_map(ot)) return aot_map_value(ot);
+        if (!aot_is_list(ot)) { *ok = false; return AOT_BAD; }
         return aot_list_elem(ot);
     }
     case N_BINARY: {
@@ -69,6 +76,9 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
             AotType et = aot_enum_call_type(a, n);
             if (et != AOT_BAD) return et;
             AotType ot = aot_infer(a, c->as.member.object, ok);
+            if (*ok && aot_is_map(ot)) {
+                return aot_map_method_type(a, n, ot, ok);
+            }
             if (*ok && aot_is_iface(ot)) {
                 AotIface *in = aot_iface(a, ot);
                 for (uint32_t i = 0; i < in->nmethods; i++) {

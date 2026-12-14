@@ -20,6 +20,10 @@ typedef enum {
     AOT_LIST_FLOAT,
     AOT_LIST_BOOL,
     AOT_LIST_STRING,
+    AOT_MAP_INT,
+    AOT_MAP_FLOAT,
+    AOT_MAP_BOOL,
+    AOT_MAP_STRING,
     AOT_BAD
 } AotType;
 
@@ -132,6 +136,17 @@ bool aot_list_literal(Aot *a, AstNode *n, AotType *type);
 bool aot_index_expr(Aot *a, AstNode *n, AotType *type);
 bool aot_list_push_call(Aot *a, AstNode *call, bool *handled);
 bool aot_index_assign(Aot *a, AstNode *assign, bool *handled);
+void aot_emit_string(Aot *a, StrId id);
+bool aot_is_map(AotType t);
+AotType aot_map_of_value(AotType v);
+AotType aot_map_value(AotType t);
+bool aot_map_literal_type(Aot *a, AstNode *n, AotType *vt);
+bool aot_map_literal(Aot *a, AstNode *n, AotType *type);
+bool aot_map_index_expr(Aot *a, AstNode *n, AotType ot, AotType *type);
+bool aot_map_index_assign(Aot *a, AstNode *assign, AotSym *s);
+bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled);
+AotType aot_map_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
+void aot_emit_map_support(Aot *a);
 bool aot_is_class(AotType t);
 bool aot_is_enum(AotType t);
 bool aot_is_payload_enum(Aot *a, AotType t);

@@ -72,6 +72,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/cli/native_bridge.c src/cli/native_table.c src/cli/native_emit.c \
         src/cli/aot_cmd.c src/aot/aot.c src/aot/aot_expr.c \
         src/aot/aot_infer.c src/aot/aot_stmt.c src/aot/aot_loop.c src/aot/aot_list.c src/aot/aot_class.c \
+        src/aot/aot_map.c src/aot/aot_map_call.c src/aot/aot_map_support.c \
         src/aot/aot_method.c src/aot/aot_enum.c \
         src/aot/aot_enum_payload.c src/aot/aot_match.c \
         src/aot/aot_iface.c src/aot/aot_iface_call.c \

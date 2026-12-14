@@ -3,14 +3,15 @@
 #include "aot.h"
 
 bool aot_list_literal(Aot *a, AstNode *n, AotType *type) {
+    if (n->kind == N_MAP) return aot_map_literal(a, n, type);
     if (n->as.list.items.count == 0) {
         aot_error(a, n->span, "empty list has no AOT element type");
         return false;
     }
     bool ok = true;
     AotType et = aot_infer(a, a->ast->extra[n->as.list.items.start], &ok);
-    if (!ok || aot_is_list(et) || aot_is_class(et) || aot_is_enum(et) ||
-        et == AOT_VOID || et == AOT_BAD) {
+    if (!ok || aot_is_list(et) || aot_is_map(et) || aot_is_class(et) ||
+        aot_is_enum(et) || et == AOT_VOID || et == AOT_BAD) {
         aot_error(a, n->span, "AOT lists require primitive or string elements");
         return false;
     }
@@ -34,8 +35,13 @@ bool aot_list_literal(Aot *a, AstNode *n, AotType *type) {
 bool aot_index_expr(Aot *a, AstNode *n, AotType *type) {
     bool ok = true;
     AotType ot = aot_infer(a, n->as.index.object, &ok);
-    if (!ok || !aot_is_list(ot)) {
-        aot_error(a, n->span, "AOT indexing supports lists only");
+    if (!ok) {
+        aot_error(a, n->span, "unsupported AOT index object");
+        return false;
+    }
+    if (aot_is_map(ot)) return aot_map_index_expr(a, n, ot, type);
+    if (!aot_is_list(ot)) {
+        aot_error(a, n->span, "AOT indexing supports lists and maps");
         return false;
     }
     AstNode *obj = &a->ast->nodes[n->as.index.object];
@@ -102,8 +108,13 @@ bool aot_index_assign(Aot *a, AstNode *assign, bool *handled) {
         return false;
     }
     AotSym *s = aot_find(a, obj->as.ident.name);
-    if (!s || !aot_is_list(s->type)) {
-        aot_error(a, t->span, "AOT index assignment supports lists only");
+    if (!s) {
+        aot_error(a, t->span, "unknown local in AOT core");
+        return false;
+    }
+    if (aot_is_map(s->type)) return aot_map_index_assign(a, assign, s);
+    if (!aot_is_list(s->type)) {
+        aot_error(a, t->span, "AOT index assignment supports lists and maps");
         return false;
     }
     AotType et = aot_list_elem(s->type);
