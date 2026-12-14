@@ -38,6 +38,7 @@ typedef enum {
 #define AOT_IFACE_BASE 3000
 #define AOT_FUNC_BASE 4000
 #define AOT_THREAD_BASE 4400
+#define AOT_TASK_BASE 4500
 #define AOT_MAX_CLASS 32
 #define AOT_MAX_FIELD 16
 #define AOT_MAX_METHOD 16
@@ -301,6 +302,15 @@ AotType aot_shared_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
 bool aot_shared_method_call(Aot *a, AstNode *call, AotType *type,
                             bool *handled);
 void aot_emit_shared_support(Aot *a);
+bool aot_is_task(AotType t);
+AotType aot_task_of(AotType ret);
+AotType aot_task_ret(AotType t);
+bool aot_task_expr(Aot *a, AstNode *n, AotType *type);
+void aot_emit_task_support(Aot *a);
+void aot_emit_task_wrappers(Aot *a);
+AotType aot_task_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
+bool aot_task_method_call(Aot *a, AstNode *call, AotType *type,
+                          bool *handled);
 
 /* Function values and closures (AOT-only subset). */
 bool aot_is_func(AotType t);

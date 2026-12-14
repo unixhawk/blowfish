@@ -12,6 +12,7 @@ const char *aot_ctype(Aot *a, AotType t) {
     if (aot_is_enum(t)) return aot_is_payload_enum(a, t) ? "AotEnumVal" : "int64_t";
     if (aot_is_iface(t)) return "AotIfaceVal";
     if (aot_is_thread(t)) return "AotThread *";
+    if (aot_is_task(t)) return "AotTask *";
     switch (t) {
     case AOT_INT: return "int64_t";
     case AOT_BOOL: return "bool";
@@ -59,7 +60,6 @@ AotType aot_list_of(AotType elem) {
 bool aot_is_class(AotType t) {
     return (int)t >= AOT_CLASS_BASE && (int)t < AOT_ENUM_BASE;
 }
-
 AotClass *aot_class(Aot *a, AotType t) {
     int i = (int)t - AOT_CLASS_BASE;
     return (i >= 0 && (uint32_t)i < a->nclasses) ? &a->classes[i] : NULL;

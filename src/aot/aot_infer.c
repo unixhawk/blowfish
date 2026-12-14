@@ -34,6 +34,10 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
             AotType t = aot_infer(a, n->as.unary.operand, ok);
             return *ok ? aot_thread_of(t) : AOT_BAD;
         }
+        if ((TokenKind)n->as.unary.op == TK_KW_SPAWN) {
+            AotType t = aot_infer(a, n->as.unary.operand, ok);
+            return *ok ? aot_task_of(t) : AOT_BAD;
+        }
         AotType t = aot_infer(a, n->as.unary.operand, ok);
         return (TokenKind)n->as.unary.op == TK_BANG ? AOT_BOOL : t;
     }
@@ -107,6 +111,9 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
             AotType ot = aot_infer(a, c->as.member.object, ok);
             if (*ok && aot_is_atom(ot)) {
                 return aot_atom_method_type(a, n, ot, ok);
+            }
+            if (*ok && aot_is_task(ot)) {
+                return aot_task_method_type(a, n, ot, ok);
             }
             if (*ok && aot_is_thread(ot)) {
                 return aot_thread_method_type(a, n, ot, ok);

@@ -95,11 +95,12 @@ the local machine.
 | 82 | AOT threads: pthread wrapper, typed args/results, idempotent join |
 | 83 | AOT channels: bounded FIFO, blocking send/recv, close, AotDyn payloads |
 | 84 | AOT Shared: mutex cell, get/set/add, exception-safe lock callback |
+| 85 | AOT tasks: spawn/await, cached result, no preemption |
 
 AOT runtime plan: [`docs/AOT-RUNTIME.md`](./docs/AOT-RUNTIME.md) — maps,
 closures, concurrency, FFI and ownership for the C99 backend.
 
-**Total: 182 golden checks + 74 standalone negative-script assertions, clean
+**Total: 182 golden checks + 75 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level

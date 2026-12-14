@@ -86,6 +86,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/aot/aot_channel.c \
         src/aot/aot_shared.c \
         src/aot/aot_shared_emit.c \
+        src/aot/aot_task.c src/aot/aot_task_call.c \
         src/aot/aot_builtin.c \
         src/aot/aot_prelude.c src/aot/aot_fn.c src/aot/aot_fn_emit.c \
         src/aot/aot_fn_call.c src/aot/aot_call.c src/aot/aot_lambda.c \

@@ -80,7 +80,6 @@ void aot_error(Aot *a, BlowfishSpan span, const char *msg) {
     snprintf(d->message, sizeof(d->message), "aot: %s", msg);
     a->errors++;
 }
-
 static bool emit_func(Aot *a, uint32_t i) {
     AstNode *f = &a->ast->nodes[a->funcs[i]];
     a->vcounter = 0; a->nsyms = 0; a->current_ret = a->fret[i];
@@ -112,7 +111,6 @@ static bool emit_func(Aot *a, uint32_t i) {
     fprintf(a->out, "}\n\n");
     return ok;
 }
-
 bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     Aot a;
     memset(&a, 0, sizeof(a));
@@ -144,6 +142,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     aot_emit_channel_support(&a);
     aot_emit_fn_support(&a);
     aot_emit_shared_support(&a);
+    aot_emit_task_support(&a);
     aot_emit_structs(&a); aot_emit_iface_structs(&a);
     aot_emit_ffi_protos(&a);
     aot_emit_native(&a, program);
@@ -165,6 +164,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     aot_emit_fn_protos(&a); fprintf(out, "\n");
     aot_emit_fn_wraps(&a);
     aot_emit_thread_wrappers(&a);
+    aot_emit_task_wrappers(&a);
     for (uint32_t i = 0; i < a.nfuncs; i++) {
         if (!emit_func(&a, i)) {
             free(a.syms);
