@@ -23,8 +23,13 @@ renaming the CLI and ABI is a separate migration.
 
 ---
 
+> **Book:** [The X book](book/README.md) — 26 chapters from source to silicon,
+> from “what is a programming language” to assembly, bytecode, VMs, AOT,
+> hardware and operating systems.
+
 ## Contents
 
+- [The X book](book/README.md)
 - [Overview](#overview)
 - [Status at a glance](#status-at-a-glance)
 - [Language at a glance](#language-at-a-glance)
@@ -934,11 +939,14 @@ src/opt/          Convolutions: fold, propagate, DCE, jump threading
 src/gills/        size-tracked heap and grants
 src/vm/           execution, GC, classes, enums, scheduler, threads
 src/embed/        public C API, grants, host functions
-src/cli/          lex, parse, check, run, build, native linking
+src/cli/          lex, parse, check, run, build, aot, native linking
+src/aot/          C99 backend: expressions, statements, lists, classes, enums
 src/mcu/          freestanding runtime, allocator, formatter, startup
-tests/            lexer, parser, verify, lang, opt, inline, neb, native, mcu
+ports/            Cortex-M0+ and LM3S6965/QEMU board ports
+tests/            lexer, parser, verify, lang, opt, inline, neb, native, mcu, aot
 tests/suites/     the harness split by suite, sourced by tests/run.sh
 examples/         small runnable programs
+book/             the 26-chapter X book
 scripts/          host-sync and repository helpers
 ```
 

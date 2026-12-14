@@ -1,0 +1,158 @@
+# 15. Native code and AOT
+
+The VM is portable and instrumented, but it is still an interpreter. X’s AOT
+backend removes the VM for a subset of the language: it emits C99, compiles it
+with the host `cc`, and produces a native executable.
+
+This chapter explains what the backend supports, how it lowers constructs, and
+where the boundary is.
+
+## 15.1 Why C99 first?
+
+A direct x86-64/ARM backend needs instruction selection, register allocation,
+calling conventions, object emission and a linker. A C99 backend delegates all
+of that to a mature compiler:
+
+- portability across CPUs;
+- optimization (`-O2`);
+- ABI correctness;
+- inline assembly and `volatile` when needed;
+- easier debugging with standard tools.
+
+The generated C is the IR. It is readable, inspectable and compilable anywhere.
+
+## 15.2 Commands
+
+```sh
+blow aot program.x program.c      # emit C99
+blow aot --exe program.x app      # emit C and compile with cc
+./app
+```
+
+`BLOW_CC` selects the compiler executable. `--exe` uses `cc -std=c11 -O2`.
+
+## 15.3 What the AOT core supports
+
+Values:
+
+- `i8`…`i64`, `u8`…`u64`, `usize`, `f32`/`f64`, `bool`, `string`;
+- lists of primitive or string elements;
+- classes with primitive/string fields;
+- simple enums (no payload).
+
+Statements/expressions:
+
+- locals (`val`/`var`/`const`), assignment;
+- arithmetic, comparison, bitwise, short-circuit logic;
+- `if`/`else`, `while`, `for i in a..b`, `repeat … until`;
+- `break`, `continue`, `return`;
+- `match` on primitive literals and simple enum variants;
+- named functions, recursion, methods;
+- `print`, `len`, `str`, string concatenation/equality.
+
+The backend emits a small C runtime for lists and strings:
+
+```c
+typedef struct { void *data; size_t len, cap, esz; } AotList;
+```
+
+List literals allocate, `push` grows, indexing casts to the element type, and
+`for` iterates by index.
+
+## 15.4 Classes
+
+A class becomes a C struct:
+
+```c
+typedef struct cls0 { int64_t f0; int64_t f1; } cls0;
+```
+
+- constructors become compound literals with designated fields;
+- field access becomes `obj.fN` or `self->fN`;
+- methods become static functions taking `clsN *self`;
+- method calls pass the receiver by address;
+- nested classes are not supported in AOT yet;
+- there is no inheritance (the language has none).
+
+## 15.5 Enums
+
+A simple enum becomes an integer:
+
+```c
+enum Color { Red, Green, Blue };
+```
+
+The AOT backend assigns tags and lowers `Color.Green` to an integer. `match`
+becomes an if/else chain. Payload enums are rejected.
+
+## 15.6 Strings and lists
+
+Strings are `const char *`. Concatenation and `str()` allocate with `malloc`;
+the generated program does not free them. This is acceptable for short-lived
+CLI tools and is documented as a limitation.
+
+Lists are generic arrays with an element size. Literals, `push`, indexing,
+assignment, `len` and `for` are supported. A list must have one element type;
+mixed or empty literals are rejected.
+
+## 15.7 Unsupported constructs
+
+The AOT backend reports `E0400` for:
+
+- payload enums;
+- interfaces/inheritance (inheritance does not exist in X);
+- tasks, channels, `Shared`, atoms;
+- exceptions;
+- FFI (`extern`, `native c`);
+- maps, closures, `any`-heavy code;
+- device classes, pointers, slices;
+- nested classes, string slices.
+
+The VM supports these; AOT is a subset. The book is explicit: a feature that
+works in `.neb` may not work in AOT.
+
+## 15.8 Limits and ownership
+
+The generated C does not free strings or list buffers. It is not a long-running
+service runtime. A future AOT runtime would need arenas or reference counting.
+
+Classes are value structs, not reference-counted objects. A list of classes is
+not supported yet; a class containing a list is not supported.
+
+## 15.9 The native path vs the VM path
+
+| Feature | VM | AOT |
+|---|---|---|
+| portability | high | requires cc |
+| full language | yes | subset |
+| GC | yes | no |
+| threads/channels | yes | no |
+| startup | load/verify | map/relocate |
+| speed | interpreter | native |
+| debugging | custom | gdb/standard |
+
+Use the VM for the full language, tests and hardware bytecode. Use AOT for
+short-lived native tools in the supported subset.
+
+## 15.10 Future: LLVM or direct
+
+A production native backend could:
+
+1. emit LLVM IR and use LLVM’s optimizer/backend;
+2. emit x86-64/ARM assembly with a register allocator;
+3. use a library such as Cranelift or QBE.
+
+The C99 backend is a deliberate bootstrap: it proves the front end and the
+semantics before investing in a machine-code backend. The book does not claim
+LLVM support today.
+
+## 15.11 What to remember
+
+- AOT emits C99 and uses `cc` for native code.
+- It supports primitives, strings, lists, classes and simple enums.
+- `--exe` produces a binary in one command.
+- Strings/lists allocate and are not freed.
+- Payload enums, exceptions, concurrency, FFI and pointers are VM-only today.
+- LLVM/direct codegen is future work.
+
+Next: [bare metal: MCU, MMIO, interrupts](16-x-hardware.md).
