@@ -27,16 +27,18 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
     }
     case N_LIST: {
         if (n->as.list.items.count == 0) { *ok = false; return AOT_BAD; }
-        for (uint32_t i = 0; i < n->as.list.items.count; i++) {
+        bool lok = true;
+        AotType et = aot_infer(a, a->ast->extra[n->as.list.items.start], &lok);
+        for (uint32_t i = 1; i < n->as.list.items.count; i++) {
             NodeId xid = a->ast->extra[n->as.list.items.start + i];
-            if (aot_infer(a, xid, ok) != AOT_INT) { *ok = false; return AOT_BAD; }
+            if (aot_infer(a, xid, &lok) != et) { *ok = false; return AOT_BAD; }
         }
-        return AOT_LIST_INT;
+        return lok ? aot_list_of(et) : AOT_BAD;
     }
     case N_INDEX: {
         AotType ot = aot_infer(a, n->as.index.object, ok);
-        if (!*ok || ot != AOT_LIST_INT) { *ok = false; return AOT_BAD; }
-        return AOT_INT;
+        if (!*ok || !aot_is_list(ot)) { *ok = false; return AOT_BAD; }
+        return aot_list_elem(ot);
     }
     case N_BINARY: {
         TokenKind op = (TokenKind)n->as.binary.op;

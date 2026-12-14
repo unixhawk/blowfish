@@ -11,7 +11,7 @@ bool aot_for(Aot *a, AstNode *n) {
     AstNode *r = &a->ast->nodes[n->as.for_.iterable];
     bool iok = true;
     AotType it = aot_infer(a, n->as.for_.iterable, &iok);
-    if (iok && it == AOT_LIST_INT) {
+    if (iok && aot_is_list(it)) {
         AstNode *obj = r;
         if (obj->kind != N_IDENT) {
             aot_error(a, n->span, "AOT list iteration requires a local list");
@@ -20,13 +20,14 @@ bool aot_for(Aot *a, AstNode *n) {
         AotSym *ls = aot_find(a, obj->as.ident.name);
         if (!ls) return false;
         size_t mark = aot_mark(a);
-        AotSym *s = aot_declare(a, n->as.for_.name, AOT_INT);
+        AotSym *s = aot_declare(a, n->as.for_.name, aot_list_elem(it));
         if (!s) return false;
         uint32_t ix = a->vcounter++;
         fprintf(a->out, "    for (size_t i%u = 0; i%u < %s.len; i%u++) {\n",
                 ix, ix, ls->cname, ix);
-        fprintf(a->out, "        int64_t %s = %s.data[i%u];\n", s->cname,
-                ls->cname, ix);
+        fprintf(a->out, "        %s %s = *(%s *)aot_list_at(&%s, i%u);\n",
+                aot_ctype(a, aot_list_elem(it)), s->cname,
+                aot_ctype(a, aot_list_elem(it)), ls->cname, ix);
         bool body = aot_block(a, n->as.for_.body);
         fputs("    }\n", a->out);
         aot_restore(a, mark);

@@ -17,6 +17,9 @@ typedef enum {
     AOT_STRING,
     AOT_VOID,
     AOT_LIST_INT,
+    AOT_LIST_FLOAT,
+    AOT_LIST_BOOL,
+    AOT_LIST_STRING,
     AOT_BAD
 } AotType;
 
@@ -81,7 +84,9 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags);
 
 AotType aot_type(Aot *a, TypeId t);
 const char *aot_ctype(Aot *a, AotType t);
-const char *aot_list_elem_ctype(AotType t);
+bool aot_is_list(AotType t);
+AotType aot_list_elem(AotType t);
+AotType aot_list_of(AotType elem);
 AotSym *aot_find(Aot *a, StrId name);
 AotSym *aot_declare(Aot *a, StrId name, AotType type);
 size_t aot_mark(Aot *a);

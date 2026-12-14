@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **241 checks** (182 golden + 59 scripts) · `.neb` v22<br>
+> **Status:** v0.1 MVP · **242 checks** (182 golden + 60 scripts) · `.neb` v22<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -105,7 +105,7 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **182** golden + **59** script assertions |
+| Automated checks | **182** golden + **60** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
 | Bytecode | `.neb` **v22**, deterministic, FNV-1a checksum |
@@ -231,7 +231,7 @@ limits · **❌** not implemented.
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
 | Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
 | LM3S6965 QEMU image | ✅ | VM + UART executed under qemu-system-arm |
-| Test suite + sanitizers | ✅ | 182 golden + 59 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 182 golden + 60 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -251,7 +251,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 241 checks (182 golden + 59 scripts)
+make test               # builds the test binaries, runs 242 checks (182 golden + 60 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-qemu          # run the LM3S6965 image under QEMU
 blow aot program.x out.c # experimental native C subset
@@ -683,7 +683,7 @@ the host `cc`, without the VM.
 
 - `i8`…`i64`, `u8`…`u64`, `usize`, `f32`/`f64`, `bool`, `string`;
 - string concatenation, `len`, `str(...)`, `==`/`!=` on strings;
-- integer lists: literals, indexing, `push`, `len`, `for x in xs`;
+- primitive/string lists: literals, indexing, `push`, `len`, `for x in xs`;
 - classes with primitive/string fields, constructors, field access and methods;
 - simple enums and `match` on variants;
 - locals, assignment, arithmetic/comparison/bitwise operators;
@@ -698,7 +698,7 @@ runs that final compile step for you. Class
 inheritance, non-integer collections, payload enums, tasks, channels, `Shared`,
 exceptions and FFI are rejected with an AOT diagnostic. Generated string and
 list helpers allocate and are not freed, so this path targets short-lived
-native tools rather than long-lived services. Ten native programs are compiled
+native tools rather than long-lived services. Eleven native programs are compiled
 and checked by the suite.
 
 ## Memory and Gills
@@ -879,7 +879,7 @@ The suite is split by concern:
 | C embedding | 1 |
 | **Total golden** | **182** |
 
-Twelve standalone scripts run as part of the same target and add 59
+Twelve standalone scripts run as part of the same target and add 60
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
 native cwd/quoted-path/nil/libc/slice cases, MCU oversized-input/runtime-error
 cases, and the thread-budget and closed-channel checks. They receive the same `BIN`, `RUNNER`, `MCU` and `ASAN` settings, keep
@@ -909,7 +909,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (241 checks: 182 golden + 59 scripts) and
+- `make test` passes (242 checks: 182 golden + 60 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.

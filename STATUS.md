@@ -83,7 +83,7 @@ the local machine.
 | 70 | LM3S6965 QEMU port: VM and UART executed on emulated Cortex-M3 |
 | 71 | experimental AOT core: strings, lists, classes, enums, loops, match |
 
-**Total: 182 golden checks + 59 standalone negative-script assertions, clean
+**Total: 182 golden checks + 60 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -113,7 +113,7 @@ standalone negative scripts run under the same driver with the same `BIN`,
 `RUNNER`, `MCU` and `ASAN` settings: malformed `.neb` fixtures (16 files,
 checked in both the VM and the runner), native cwd/quoted-path/nil/libc/slice
 cases, the MCU oversized-input/runtime-error cases, and the thread-budget and
-closed-channel checks. They add 59 assertions and their failures, timeouts and
+closed-channel checks. They add 60 assertions and their failures, timeouts and
 stderr are kept.
 
 ## `src/` structure

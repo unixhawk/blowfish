@@ -7,27 +7,35 @@ bool aot_list_literal(Aot *a, AstNode *n, AotType *type) {
         aot_error(a, n->span, "empty list has no AOT element type");
         return false;
     }
-    fputs("aot_list_lit((int64_t[]){", a->out);
+    bool ok = true;
+    AotType et = aot_infer(a, a->ast->extra[n->as.list.items.start], &ok);
+    if (!ok || aot_is_list(et) || aot_is_class(et) || aot_is_enum(et) ||
+        et == AOT_VOID || et == AOT_BAD) {
+        aot_error(a, n->span, "AOT lists require primitive or string elements");
+        return false;
+    }
+    fprintf(a->out, "aot_list_lit((%s[]){", aot_ctype(a, et));
     for (uint32_t i = 0; i < n->as.list.items.count; i++) {
         NodeId xid = a->ast->extra[n->as.list.items.start + i];
-        AotType et;
+        AotType xt;
         if (i) fputs(", ", a->out);
-        if (!aot_expr(a, xid, &et)) return false;
-        if (et != AOT_INT) {
-            aot_error(a, n->span, "AOT lists currently hold integers only");
+        if (!aot_expr(a, xid, &xt)) return false;
+        if (xt != et) {
+            aot_error(a, n->span, "AOT list elements must have one type");
             return false;
         }
     }
-    fprintf(a->out, "}, %u)", n->as.list.items.count);
-    *type = AOT_LIST_INT;
+    fprintf(a->out, "}, %u, sizeof(%s))", n->as.list.items.count,
+            aot_ctype(a, et));
+    *type = aot_list_of(et);
     return true;
 }
 
 bool aot_index_expr(Aot *a, AstNode *n, AotType *type) {
     bool ok = true;
     AotType ot = aot_infer(a, n->as.index.object, &ok);
-    if (!ok || ot != AOT_LIST_INT) {
-        aot_error(a, n->span, "AOT indexing supports integer lists only");
+    if (!ok || !aot_is_list(ot)) {
+        aot_error(a, n->span, "AOT indexing supports lists only");
         return false;
     }
     AstNode *obj = &a->ast->nodes[n->as.index.object];
@@ -37,11 +45,12 @@ bool aot_index_expr(Aot *a, AstNode *n, AotType *type) {
     }
     AotSym *s = aot_find(a, obj->as.ident.name);
     if (!s) return false;
-    fprintf(a->out, "(%s.data[", s->cname);
+    AotType et = aot_list_elem(ot);
+    fprintf(a->out, "(*(%s *)aot_list_at(&%s, ", aot_ctype(a, et), s->cname);
     AotType it;
     if (!aot_expr(a, n->as.index.index, &it)) return false;
-    fputs("])", a->out);
-    *type = AOT_INT;
+    fputs("))", a->out);
+    *type = et;
     return true;
 }
 
@@ -64,20 +73,21 @@ bool aot_list_push_call(Aot *a, AstNode *call, bool *handled) {
         return false;
     }
     AotSym *s = aot_find(a, obj->as.ident.name);
-    if (!s || s->type != AOT_LIST_INT || call->as.call.args.count != 1) {
-        aot_error(a, call->span, "AOT push expects list.push(int)");
+    if (!s || !aot_is_list(s->type) || call->as.call.args.count != 1) {
+        aot_error(a, call->span, "AOT push expects list.push(value)");
         return false;
     }
+    AotType et = aot_list_elem(s->type);
     NodeId aid = a->ast->extra[call->as.call.args.start];
     AstNode *arg = &a->ast->nodes[aid];
     AotType at;
-    fprintf(a->out, "    aot_list_push(&%s, ", s->cname);
+    fprintf(a->out, "    { %s pv = ", aot_ctype(a, et));
     if (!aot_expr(a, arg->as.arg.value, &at)) return false;
-    if (at != AOT_INT) {
-        aot_error(a, call->span, "AOT push expects an integer");
+    if (at != et) {
+        aot_error(a, call->span, "AOT push element type mismatch");
         return false;
     }
-    fputs(");\n", a->out);
+    fprintf(a->out, "; aot_list_push(&%s, &pv); }\n", s->cname);
     return true;
 }
 
@@ -92,16 +102,17 @@ bool aot_index_assign(Aot *a, AstNode *assign, bool *handled) {
         return false;
     }
     AotSym *s = aot_find(a, obj->as.ident.name);
-    if (!s || s->type != AOT_LIST_INT) {
-        aot_error(a, t->span, "AOT index assignment supports integer lists only");
+    if (!s || !aot_is_list(s->type)) {
+        aot_error(a, t->span, "AOT index assignment supports lists only");
         return false;
     }
-    fprintf(a->out, "    %s.data[", s->cname);
+    AotType et = aot_list_elem(s->type);
+    fprintf(a->out, "    *(%s *)aot_list_at(&%s, ", aot_ctype(a, et), s->cname);
     AotType it;
     if (!aot_expr(a, t->as.index.index, &it)) return false;
-    fputs("] = ", a->out);
+    fputs(") = ", a->out);
     AotType vt;
     if (!aot_expr(a, assign->as.assign.value, &vt)) return false;
     fputs(";\n", a->out);
-    return vt == AOT_INT;
+    return vt == et;
 }

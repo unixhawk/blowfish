@@ -15,13 +15,36 @@ const char *aot_ctype(Aot *a, AotType t) {
     case AOT_FLOAT: return "double";
     case AOT_STRING: return "const char *";
     case AOT_VOID: return "void";
-    case AOT_LIST_INT: return "AotList";
+    case AOT_LIST_INT:
+    case AOT_LIST_FLOAT:
+    case AOT_LIST_BOOL:
+    case AOT_LIST_STRING: return "AotList";
     default: return "int64_t";
     }
 }
 
-const char *aot_list_elem_ctype(AotType t) {
-    return t == AOT_LIST_INT ? "int64_t" : "int64_t";
+bool aot_is_list(AotType t) {
+    return (int)t >= AOT_LIST_INT && (int)t <= AOT_LIST_STRING;
+}
+
+AotType aot_list_elem(AotType t) {
+    switch (t) {
+    case AOT_LIST_INT: return AOT_INT;
+    case AOT_LIST_FLOAT: return AOT_FLOAT;
+    case AOT_LIST_BOOL: return AOT_BOOL;
+    case AOT_LIST_STRING: return AOT_STRING;
+    default: return AOT_BAD;
+    }
+}
+
+AotType aot_list_of(AotType elem) {
+    switch (elem) {
+    case AOT_INT: return AOT_LIST_INT;
+    case AOT_FLOAT: return AOT_LIST_FLOAT;
+    case AOT_BOOL: return AOT_LIST_BOOL;
+    case AOT_STRING: return AOT_LIST_STRING;
+    default: return AOT_BAD;
+    }
 }
 
 bool aot_is_class(AotType t) {
