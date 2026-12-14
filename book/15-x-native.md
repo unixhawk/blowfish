@@ -204,10 +204,11 @@ one name is visible through the other.
 
 Every map has one homogeneous value type: integer, float, bool or string. A map
 literal infers the type. Index reads and writes accept any string expression;
-`len(m)`, `m.has(k)`, `m.delete(k)`, `m.keys()` and `m.values()` are supported.
+`len(m)`, `m.has(k)`, `m.delete(k)`, `m.keys()`, `m.values()` and
+`for k, v in m` are supported.
 A missing key reads as the zero value (`0`, `0.0`, `false`, `NULL`), which is the
-AOT stand-in for `nil`. Map parameters, returns, class fields, iteration and
-non-string keys are not implemented in this slice.
+AOT stand-in for `nil`. Map parameters, returns, class fields and non-string keys are not implemented in
+this slice.
 
 ## 15.9 Function values and closures
 
@@ -251,7 +252,7 @@ The AOT backend reports `E0400` for:
 - payload enums with class or multi-value payloads;
 - tasks, channels, `Shared`, atoms;
 - non-string throw values;
-- map iteration, map parameters/returns/fields, non-string keys, nested maps;
+- map parameters/returns/fields, non-string keys, nested maps;
 - nested closures, captures of class/interface/list values, function-valued
   fields, more than four captures;
 - FFI (`extern`, `native c`);
@@ -312,7 +313,8 @@ LLVM support today.
 - `--exe` produces a binary in one command.
 - Strings, lists, maps and captures allocate from an arena freed at exit.
 - Lists are pointer handles and alias like VM lists.
-- Maps and closures have documented subsets; concurrency, FFI and pointers are
+- Maps support iteration but not parameters/returns/fields or non-string keys.
+- Closures have documented subset limits; concurrency, FFI and pointers are
   VM-only.
 - AOT interface values are copied unions; interface methods are primitive/string
   only.

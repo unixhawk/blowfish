@@ -4,14 +4,14 @@
 #include "aot.h"
 
 bool aot_for(Aot *a, AstNode *n) {
-    if (n->as.for_.has_second) {
-        aot_error(a, n->span, "for with two bindings is not supported");
-        return false;
-    }
     AstNode *r = &a->ast->nodes[n->as.for_.iterable];
     bool iok = true;
     AotType it = aot_infer(a, n->as.for_.iterable, &iok);
     if (iok && aot_is_list(it)) {
+        if (n->as.for_.has_second) {
+            aot_error(a, n->span, "list iteration takes one binding");
+            return false;
+        }
         AstNode *obj = r;
         if (obj->kind != N_IDENT) {
             aot_error(a, n->span, "AOT list iteration requires a local list");
@@ -35,8 +35,49 @@ bool aot_for(Aot *a, AstNode *n) {
         aot_restore(a, mark);
         return body;
     }
+    if (iok && aot_is_map(it)) {
+        AstNode *obj = r;
+        if (obj->kind != N_IDENT) {
+            aot_error(a, n->span, "AOT map iteration requires a local map");
+            return false;
+        }
+        AotSym *ms = aot_find(a, obj->as.ident.name);
+        if (!ms) return false;
+        size_t mark = aot_mark(a);
+        AotSym *ks = aot_declare(a, n->as.for_.name, AOT_STRING);
+        AotSym *vs = NULL;
+        AotType vt = aot_map_value(it);
+        if (n->as.for_.has_second) {
+            if (vt == AOT_BAD) {
+                aot_error(a, n->span, "unsupported AOT map value type");
+                return false;
+            }
+            vs = aot_declare(a, n->as.for_.name2, vt);
+        }
+        if (!ks || (n->as.for_.has_second && !vs)) return false;
+        uint32_t ix = a->vcounter++;
+        fprintf(a->out, "    for (size_t i%u = 0; i%u < %s->len; i%u++) {\n",
+                ix, ix, ms->cname, ix);
+        fprintf(a->out, "        const char *%s = %s->keys[i%u];\n",
+                ks->cname, ms->cname, ix);
+        if (vs) {
+            fprintf(a->out, "        %s %s = *(%s *)aot_map_slot(%s, i%u);\n",
+                    aot_ctype(a, vt), vs->cname, aot_ctype(a, vt),
+                    ms->cname, ix);
+        }
+        aot_loop_enter(a);
+        bool body = aot_block(a, n->as.for_.body);
+        aot_loop_leave(a);
+        fputs("    }\n", a->out);
+        aot_restore(a, mark);
+        return body;
+    }
     if (r->kind != N_RANGE) {
-        aot_error(a, n->span, "AOT for supports integer ranges and lists");
+        aot_error(a, n->span, "AOT for supports ranges, lists and maps");
+        return false;
+    }
+    if (n->as.for_.has_second) {
+        aot_error(a, n->span, "range iteration takes one binding");
         return false;
     }
     bool ok = true;
