@@ -185,7 +185,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    LM3S6965 QEMU port executes the VM and UART end to end (`make test-qemu`);
    the RP2040 image is linked but still not run on a board. `blow aot` emits
    standalone C99 for primitives, strings, integer lists, classes, simple enums,
-   loops, `match`, functions and `print`, without the VM.
+   loops, `match`, functions and `print`, without the VM; `--exe` invokes the
+   host `cc` to produce a native binary.
    `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,

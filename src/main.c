@@ -23,7 +23,7 @@ int main(int argc, char **argv) {
 static void usage(void) {
     fputs("usage: blow lex|parse|check|run <file>\n"
           "       blow build [--link] <file.x> [file.neb]\n"
-          "       blow aot <file.x> <out.c>\n",
+          "       blow aot [--exe] <file.x> <out>\n",
           stderr);
 }
 
@@ -46,11 +46,17 @@ int main(int argc, char **argv) {
         return cli_build(argv[i], i + 1 < argc ? argv[i + 1] : NULL, link);
     }
     if (strcmp(argv[1], "aot") == 0) {
-        if (argc != 4) {
+        int i = 2;
+        bool exe = false;
+        if (i < argc && strcmp(argv[i], "--exe") == 0) {
+            exe = true;
+            i++;
+        }
+        if (i + 1 >= argc) {
             usage();
             return 2;
         }
-        return cli_aot(argv[2], argv[3]);
+        return cli_aot(argv[i], argv[i + 1], exe);
     }
     if (strcmp(argv[1], "lex") == 0) {
         return cli_lex(argv[2]);

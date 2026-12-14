@@ -96,3 +96,33 @@ bool cli_native_link(const char *so_path, const char *bridge,
     unlink(tmp);
     return status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
+
+/* Compiles the generated AOT C file into a native executable. */
+bool cli_native_exe(const char *c_path, const char *exe_path,
+                    char **log_out) {
+    *log_out = NULL;
+    const char *cc = getenv("BLOW_CC");
+    if (!cc || !*cc) cc = "cc";
+    char tmp[] = "/tmp/blow-cc-XXXXXX";
+    int fd = mkstemp(tmp);
+    if (fd < 0) return false;
+    char *argv[] = {(char *)cc, "-std=c11", "-O2", "-x", "c", "-o",
+                    (char *)exe_path, (char *)c_path, "-lm", NULL};
+    pid_t pid = fork();
+    if (pid < 0) { close(fd); unlink(tmp); return false; }
+    if (pid == 0) {
+        if (dup2(fd, STDOUT_FILENO) < 0 || dup2(fd, STDERR_FILENO) < 0)
+            _exit(127);
+        if (fd != STDOUT_FILENO && fd != STDERR_FILENO) close(fd);
+        execvp(cc, argv);
+        _exit(127);
+    }
+    close(fd);
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) { status = -1; break; }
+    }
+    *log_out = read_all(tmp);
+    unlink(tmp);
+    return status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}

@@ -269,7 +269,8 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   (`make test-qemu`);
 - `blow aot file.x out.c` emits a standalone C99 program for primitive values,
   strings, integer lists, classes, simple enums, loops, `match`, functions and
-  `print`; the result runs without the VM;
+  `print`; `blow aot --exe file.x app` builds it into a native binary with the
+  host `cc`; neither path contains the VM;
 - the core/MCU profile disables the collector; the host can opt in with
   `BLOW_NO_GC=1`, so memory grows to the Gills limit and then stops
   deterministically;

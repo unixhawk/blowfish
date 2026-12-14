@@ -255,6 +255,7 @@ make test               # builds the test binaries, runs 241 checks (182 golden 
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-qemu          # run the LM3S6965 image under QEMU
 blow aot program.x out.c # experimental native C subset
+blow aot --exe program.x app      # compile straight to a native binary
 make test-asan          # the same suite with ASan + UBSan
 ```
 
@@ -676,7 +677,9 @@ byte count. The sidecar ABI version is 4, so older sidecars are rebuilt.
 
 ## AOT core (experimental)
 
-`blow aot program.x out.c` emits a standalone C99 program for a small subset:
+`blow aot program.x out.c` emits a standalone C99 program for a small subset;
+`blow aot --exe program.x app` compiles that C into a native executable with
+the host `cc`, without the VM.
 
 - `i8`…`i64`, `u8`…`u64`, `usize`, `f32`/`f64`, `bool`, `string`;
 - string concatenation, `len`, `str(...)`, `==`/`!=` on strings;
@@ -690,7 +693,8 @@ byte count. The sidecar ABI version is 4, so older sidecars are rebuilt.
 - named functions and recursion;
 - `print(...)`.
 
-The generated file is compiled with `cc` and does not contain the VM. Class
+The generated file is compiled with `cc` and does not contain the VM; `--exe`
+runs that final compile step for you. Class
 inheritance, non-integer collections, payload enums, tasks, channels, `Shared`,
 exceptions and FFI are rejected with an AOT diagnostic. Generated string and
 list helpers allocate and are not freed, so this path targets short-lived
