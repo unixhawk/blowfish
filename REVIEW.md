@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 231 checks: 182 golden + 49 scripts
+make test            # 234 checks: 182 golden + 52 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -120,7 +120,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 - 182 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
-- Eleven standalone scripts add 49 assertions: malformed `.neb`
+- Twelve standalone scripts add 52 assertions: malformed `.neb`
   fixtures, native cwd/quoted-path/nil/libc/slice cases, MCU input/runtime
   errors, the thread-budget check and the closed-channel send check.
   `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
@@ -183,7 +183,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    load/store and pointer arithmetic. The Cortex-M0+ port exposes a C-level
    IRQ install/enable API; the VM stays out of interrupt context. The
    LM3S6965 QEMU port executes the VM and UART end to end (`make test-qemu`);
-   the RP2040 image is linked but still not run on a board.
+   the RP2040 image is linked but still not run on a board. `blow aot` emits
+   standalone C99 for a primitive/control-flow subset, without the VM.
    `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,

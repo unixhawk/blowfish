@@ -1,0 +1,46 @@
+#include "aot.h"
+#include "token.h"
+
+static bool bin_bool(TokenKind k) {
+    return k == TK_EQ_EQ || k == TK_BANG_EQ || k == TK_LT || k == TK_LE ||
+           k == TK_GT || k == TK_GE || k == TK_AND_AND || k == TK_OR_OR;
+}
+
+AotType aot_infer(Aot *a, NodeId id, bool *ok) {
+    AstNode *n = &a->ast->nodes[id];
+    *ok = true;
+    switch (n->kind) {
+    case N_INT: return AOT_INT;
+    case N_FLOAT: return AOT_FLOAT;
+    case N_STRING: return AOT_STRING;
+    case N_BOOL: return AOT_BOOL;
+    case N_IDENT: {
+        AotSym *s = aot_find(a, n->as.ident.name);
+        if (!s) { *ok = false; return AOT_BAD; }
+        return s->type;
+    }
+    case N_UNARY: {
+        AotType t = aot_infer(a, n->as.unary.operand, ok);
+        return (TokenKind)n->as.unary.op == TK_BANG ? AOT_BOOL : t;
+    }
+    case N_BINARY: {
+        TokenKind op = (TokenKind)n->as.binary.op;
+        AotType l = aot_infer(a, n->as.binary.lhs, ok);
+        AotType r = aot_infer(a, n->as.binary.rhs, ok);
+        if (bin_bool(op)) return AOT_BOOL;
+        return (l == AOT_FLOAT || r == AOT_FLOAT) ? AOT_FLOAT : AOT_INT;
+    }
+    case N_CALL: {
+        AstNode *c = &a->ast->nodes[n->as.call.callee];
+        if (c->kind != N_IDENT) { *ok = false; return AOT_BAD; }
+        int fi = aot_find_func(a, c->as.ident.name);
+        if (fi < 0) { *ok = false; return AOT_BAD; }
+        return a->fret[fi];
+    }
+    case N_CAST:
+        return aot_type(a, n->as.cast.type);
+    default:
+        *ok = false;
+        return AOT_BAD;
+    }
+}

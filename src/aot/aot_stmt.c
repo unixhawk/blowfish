@@ -1,0 +1,179 @@
+#include <string.h>
+
+#include "aot.h"
+#include "token.h"
+
+static const char *assign_op(TokenKind k) {
+    switch (k) {
+    case TK_ASSIGN: return "=";
+    case TK_PLUS_EQ: return "+=";
+    case TK_MINUS_EQ: return "-=";
+    case TK_STAR_EQ: return "*=";
+    case TK_SLASH_EQ: return "/=";
+    case TK_PERCENT_EQ: return "%=";
+    case TK_AMP_EQ: return "&=";
+    case TK_PIPE_EQ: return "|=";
+    case TK_CARET_EQ: return "^=";
+    case TK_SHL_EQ: return "<<=";
+    case TK_SHR_EQ: return ">>=";
+    default: return NULL;
+    }
+}
+
+static bool name_is(Aot *a, StrId id, const char *s) {
+    uint32_t len = 0;
+    const char *n = ast_str(a->ast, id, &len);
+    size_t m = strlen(s);
+    return len == m && memcmp(n, s, m) == 0;
+}
+
+static bool is_print(Aot *a, NodeId expr) {
+    AstNode *n = &a->ast->nodes[expr];
+    if (n->kind != N_CALL) return false;
+    AstNode *c = &a->ast->nodes[n->as.call.callee];
+    return c->kind == N_IDENT && name_is(a, c->as.ident.name, "print");
+}
+
+static bool emit_print(Aot *a, AstNode *call) {
+    for (uint32_t i = 0; i < call->as.call.args.count; i++) {
+        NodeId aid = a->ast->extra[call->as.call.args.start + i];
+        NodeId eid = a->ast->nodes[aid].as.arg.value;
+        if (i) fputs("    putchar(' ');\n", a->out);
+        bool ok = false;
+        AotType t = aot_infer(a, eid, &ok);
+        if (!ok) {
+            aot_error(a, a->ast->nodes[eid].span, "unsupported print value");
+            return false;
+        }
+        if (t == AOT_INT) fputs("    printf(\"%lld\", (long long)(", a->out);
+        else if (t == AOT_FLOAT) fputs("    printf(\"%g\", (double)(", a->out);
+        else if (t == AOT_BOOL) fputs("    printf(\"%s\", (", a->out);
+        else if (t == AOT_STRING) fputs("    printf(\"%s\", ", a->out);
+        else {
+            aot_error(a, a->ast->nodes[eid].span, "unsupported print value");
+            return false;
+        }
+        AotType emitted;
+        if (!aot_expr(a, eid, &emitted)) return false;
+        if (t == AOT_INT || t == AOT_FLOAT) fputs("));\n", a->out);
+        else if (t == AOT_BOOL) fputs(") ? \"true\" : \"false\");\n", a->out);
+        else fputs(");\n", a->out);
+    }
+    fputs("    putchar('\\n');\n", a->out);
+    return true;
+}
+
+bool aot_block(Aot *a, NodeId id) {
+    AstNode *b = &a->ast->nodes[id];
+    if (b->kind != N_BLOCK) return false;
+    size_t mark = aot_mark(a);
+    fputs("    {\n", a->out);
+    for (uint32_t i = 0; i < b->as.block.stmts.count; i++) {
+        NodeId sid = a->ast->extra[b->as.block.stmts.start + i];
+        if (!aot_stmt(a, sid)) {
+            aot_restore(a, mark);
+            return false;
+        }
+    }
+    fputs("    }\n", a->out);
+    aot_restore(a, mark);
+    return true;
+}
+
+bool aot_stmt(Aot *a, NodeId id) {
+    AstNode *n = &a->ast->nodes[id];
+    switch (n->kind) {
+    case N_VAR: {
+        AotType t = n->as.var.has_type ? aot_type(a, n->as.var.type) : AOT_BAD;
+        AotType it = AOT_BAD;
+        bool iok = true;
+        if (n->as.var.init != BLOW_NONE) {
+            it = aot_infer(a, n->as.var.init, &iok);
+            if (!iok) {
+                aot_error(a, n->span, "cannot infer local type");
+                return false;
+            }
+        }
+        if (t == AOT_BAD) t = it;
+        if (t == AOT_BAD || t == AOT_VOID) {
+            aot_error(a, n->span, "cannot infer local type");
+            return false;
+        }
+        AotSym *s = aot_declare(a, n->as.var.name, t);
+        if (!s) return false;
+        fprintf(a->out, "    %s %s = ", aot_ctype(t), s->cname);
+        if (n->as.var.init != BLOW_NONE) {
+            if (!aot_expr(a, n->as.var.init, &it)) return false;
+        } else {
+            fputs(t == AOT_BOOL ? "false" : t == AOT_FLOAT ? "0.0"
+                  : t == AOT_STRING ? "NULL" : "0", a->out);
+        }
+        fputs(";\n", a->out);
+        return true;
+    }
+    case N_ASSIGN: {
+        AstNode *t = &a->ast->nodes[n->as.assign.target];
+        const char *op = assign_op((TokenKind)n->as.assign.op);
+        if (t->kind != N_IDENT || !op) {
+            aot_error(a, n->span, "only local assignment is supported");
+            return false;
+        }
+        AotSym *s = aot_find(a, t->as.ident.name);
+        if (!s) {
+            aot_error(a, t->span, "unknown local in AOT core");
+            return false;
+        }
+        AotType vt;
+        fprintf(a->out, "    %s %s ", s->cname, op);
+        if (!aot_expr(a, n->as.assign.value, &vt)) return false;
+        fputs(";\n", a->out);
+        return true;
+    }
+    case N_EXPR_STMT: {
+        NodeId eid = n->as.expr_stmt.expr;
+        if (is_print(a, eid)) return emit_print(a, &a->ast->nodes[eid]);
+        AotType t;
+        fputs("    ", a->out);
+        if (!aot_expr(a, eid, &t)) return false;
+        fputs(";\n", a->out);
+        return true;
+    }
+    case N_IF: {
+        AotType t;
+        fputs("    if (", a->out);
+        if (!aot_expr(a, n->as.if_.cond, &t)) return false;
+        fputs(") {\n", a->out);
+        if (!aot_block(a, n->as.if_.then_block)) return false;
+        fputs("    }", a->out);
+        if (n->as.if_.has_else) {
+            fputs(" else ", a->out);
+            if (!aot_stmt(a, n->as.if_.else_stmt)) return false;
+        }
+        fputs("\n", a->out);
+        return true;
+    }
+    case N_WHILE: {
+        AotType t;
+        fputs("    while (", a->out);
+        if (!aot_expr(a, n->as.while_.cond, &t)) return false;
+        fputs(") {\n", a->out);
+        if (!aot_block(a, n->as.while_.body)) return false;
+        fputs("    }\n", a->out);
+        return true;
+    }
+    case N_BLOCK:
+        return aot_block(a, id);
+    case N_RETURN:
+        fputs("    return", a->out);
+        if (n->as.ret.value != BLOW_NONE) {
+            AotType t;
+            fputc(' ', a->out);
+            if (!aot_expr(a, n->as.ret.value, &t)) return false;
+        }
+        fputs(";\n", a->out);
+        return true;
+    default:
+        aot_error(a, n->span, "statement not supported by the AOT core");
+        return false;
+    }
+}
