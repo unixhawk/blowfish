@@ -16,13 +16,13 @@ what would make X better rather than merely bigger.
 - Cortex-M0+ image (compiled) and LM3S6965 QEMU execution;
 - AOT C99 backend for primitives, strings, lists, classes, simple enums and
   payload enums;
-- 258 automated checks, ASan/UBSan/Leak clean;
+- 262 automated checks, ASan/UBSan/Leak clean;
 - this book.
 
 ## 26.2 What is missing in AOT
 
 - payload enums with class or multi-value payloads;
-- map parameters/returns/fields, closure nesting and larger captures;
+- nested maps, unannotated map boundary types, select send cases;
 - device classes, pointers, slices;
 - nested classes and string slices;
 - per-value ownership and freeing (the arena frees only at exit);

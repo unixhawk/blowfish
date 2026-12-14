@@ -97,11 +97,15 @@ the local machine.
 | 84 | AOT Shared: mutex cell, get/set/add, exception-safe lock callback |
 | 85 | AOT tasks: spawn/await, cached result, no preemption |
 | 86 | AOT map keys: string/int/bool keys, AotKey runtime, typed key lists/iteration |
+| 87 | AOT explicit Map_* types for params, returns and class fields |
+| 88 | AOT closures: 8 captures, nested closures, aggregate captures |
+| 89 | AOT thread-safe arena and join-all at exit |
+| 90 | AOT receive-side select with timeout/default and AotSelect |
 
 AOT runtime plan: [`docs/AOT-RUNTIME.md`](./docs/AOT-RUNTIME.md) — maps,
 closures, concurrency, FFI and ownership for the C99 backend.
 
-**Total: 182 golden checks + 76 standalone negative-script assertions, clean
+**Total: 182 golden checks + 80 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level

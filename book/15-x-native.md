@@ -218,30 +218,35 @@ types. Index reads and writes accept expressions of the key type;
 `len(m)`, `m.has(k)`, `m.delete(k)`, `m.keys()`, `m.values()` and
 `for k, v in m` are supported.
 A missing key reads as the zero value (`0`, `0.0`, `false`, `NULL`), which is the
-AOT stand-in for `nil`. Map parameters, returns and class fields are not
-implemented in this slice.
+AOT stand-in for `nil`. Explicit type names of the form `Map_<key>_<value>`
+(for example `Map_i64_string`, `Map_string_i64`, `Map_bool_string`) make maps
+usable as function parameters, returns, locals and class fields.
 
 ## 15.9 Function values and closures
 
-A function value is a signature tag, a code pointer and up to four inline
+A function value is a signature tag, a code pointer and up to eight inline
 captures:
 
 ```c
-typedef struct {
+typedef struct AotFn {
     int64_t sig;
     void (*fn)(void);
-    int64_t ci[4];
-    double cf[4];
-    const char *cs[4];
+    int64_t ci[8];
+    double cf[8];
+    const char *cs[8];
+    void *cp[8];
+    struct AotFn *af[8];
 } AotFn;
 ```
 
 AOT has no function-type syntax, so it reserves type names such as
 `Fn_i64_i64` and `Fn_string_string`. The VM treats these as opaque `any`-like
 types; only AOT gives them static meaning. Lambdas require an explicit return
-type, capture scalars/strings by value, and are called through a per-signature
-invoke helper that checks the tag at run time. Nested lambdas and captures of
-classes, interfaces, lists or other function values are rejected.
+type and are called through a per-signature invoke helper that checks the tag at
+run time. Closures capture scalars/strings by value, lists/maps by handle alias,
+classes/interfaces as arena snapshot copies, and function values by boxed copy.
+Nested lambdas propagate outer captures transitively. Function-valued class
+fields remain rejected.
 
 ## 15.10 FFI
 
@@ -296,8 +301,8 @@ AOT emits a typed wrapper per function, boxes primitive/string arguments into
 arena-allocated `AotThread`. `join()` calls `pthread_join` once, caches the
 result, and unboxes it to the function's return type. Arguments and results are
 limited to primitive and string values; `void` is allowed. Exceptions are not
-propagated across threads yet, and the arena has no mutex, so workers should not
-allocate concurrently in this slice.
+propagated across threads yet. The arena is mutex-protected, and a thread
+registry joins any still-running threads before the arena is destroyed at exit.
 
 ## 15.13 Channels
 
@@ -316,6 +321,10 @@ travel as `AotDyn` boxed primitives/strings/channels, and `recv` returns a
 dynamic value that can be printed, passed to a typed context, or used in a
 binary expression with a concrete numeric operand. `close` rejects further
 sends and wakes receivers; draining a closed channel returns `nil`.
+
+The AOT `select(cases, [timeout])` subset supports receive cases, `{ch: c}`,
+`{default: true}` and timeout/default semantics. It returns an `AotSelect` value
+with `r[0]` (index), `r[1]` (dynamic value), `r != nil`; send cases are rejected.
 
 ## 15.14 Shared
 
@@ -371,9 +380,9 @@ The AOT backend reports `E0400` for:
 - interface fields, non-local interface receivers, class/interface casts;
 - payload enums with class or multi-value payloads;
 - non-string throw values;
-- map parameters/returns/fields, nested maps;
-- nested closures, captures of class/interface/list values, function-valued
-  fields, more than four captures;
+- nested maps, unannotated map boundary types;
+- function-valued class fields, function types in list/map/class signatures;
+- select send cases and rotating fairness;
 - `any`-heavy dynamic code;
 - device classes, pointers, slices;
 - nested classes, string slices.
@@ -433,13 +442,16 @@ LLVM support today.
   interfaces, string exceptions, function values, C FFI, atoms, threads,
   channels, `Shared` and synchronous tasks.
 - `--exe` produces a binary in one command.
-- Strings, lists, maps and captures allocate from an arena freed at exit.
+- Strings, lists, maps and captures allocate from a mutex-protected arena freed
+  at exit; unjoined threads are joined before destruction.
 - Lists are pointer handles and alias like VM lists.
-- Maps support iteration but not parameters/returns/fields or non-string keys.
-- Closures have documented subset limits; concurrency and pointers are VM-only.
+- Maps support iteration, explicit `Map_*` boundary types and string/int/bool
+  keys; nested maps remain unsupported.
+- Closures have documented subset limits; pointers and device classes are
+  VM-only.
 - FFI is direct C; ABI mismatches surface through the host C compiler.
 - Atoms, threads, channels, `Shared` and synchronous tasks are implemented.
-  The arena has no mutex yet.
+  The arena is mutex-protected and unjoined threads are joined at exit.
 - AOT interface values are copied unions; interface methods are primitive/string
   only.
 - LLVM/direct codegen is future work.

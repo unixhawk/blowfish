@@ -7,7 +7,7 @@ func summarize(items: Map_i64_string): Map_string_i64 {
 }
 
 func get_one(m: Map_string_i64): i64 {
-    return m["one"] + m["two"]
+    return m["first"] + m["second"]
 }
 
 func make_counts(): Map_i64_string {
