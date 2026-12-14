@@ -188,7 +188,8 @@ not freed, which is consistent with the rest of the AOT ownership model.
 
 ## 15.8 Maps
 
-AOT maps are insertion-ordered arrays of string keys plus byte-copied values:
+AOT maps are insertion-ordered arrays of string keys plus byte-copied values.
+A map variable is a pointer to a shared header:
 
 ```c
 typedef struct {
@@ -197,6 +198,9 @@ typedef struct {
     size_t len, cap, vsz;
 } AotMap;
 ```
+
+`AotMap *` handles alias like VM maps, so assigning a map and mutating through
+one name is visible through the other.
 
 Every map has one homogeneous value type: integer, float, bool or string. A map
 literal infers the type. Index reads and writes accept any string expression;
@@ -267,10 +271,11 @@ would keep growing until exit. Reference counting or a real GC is future work.
 Classes are value structs, not reference-counted objects. A list of classes is
 not supported yet; a class containing a list is not supported.
 
-Functions containing `try` declare their scalar, string, list and interface
+Functions containing `try` declare scalar, string, list, map and interface
 locals `volatile`, because C does not guarantee the value of a local modified
-between `setjmp` and `longjmp` otherwise. Class locals are not promoted to
-arena pointers yet; that remains a documented limitation.
+between `setjmp` and `longjmp` otherwise. Class locals in such functions are
+promoted to arena pointers so the pointer variable can be volatile while the
+object stays ordinary memory.
 
 ## 15.13 The native path vs the VM path
 

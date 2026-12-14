@@ -113,7 +113,7 @@ bool aot_map_index_expr(Aot *a, AstNode *n, AotType ot, AotType *type) {
         aot_error(a, n->span, "AOT map keys must be strings");
         return false;
     }
-    fprintf(a->out, "(*(%s *)aot_map_ref(&%s, ", aot_ctype(a, vt), s->cname);
+    fprintf(a->out, "(*(%s *)aot_map_ref(%s, ", aot_ctype(a, vt), s->cname);
     AotType t;
     if (!aot_expr(a, n->as.index.index, &t)) return false;
     fputs("))", a->out);
@@ -149,6 +149,6 @@ bool aot_map_index_assign(Aot *a, AstNode *assign, AotSym *s) {
                   "AOT map value type does not match the map");
         return false;
     }
-    fprintf(a->out, "; aot_map_set(&%s, mk, &mv); }\n", s->cname);
+    fprintf(a->out, "; aot_map_set(%s, mk, &mv); }\n", s->cname);
     return true;
 }

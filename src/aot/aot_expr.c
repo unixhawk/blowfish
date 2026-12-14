@@ -90,7 +90,8 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
             aot_error(a, n->span, "unknown local in AOT core");
             return false;
         }
-        fputs(s->cname, a->out);
+        if (s->is_ptr && aot_is_class(s->type)) fprintf(a->out, "(*%s)", s->cname);
+        else fputs(s->cname, a->out);
         *type = s->type;
         return true;
     }

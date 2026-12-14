@@ -69,7 +69,7 @@ bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled) {
     *handled = true;
     StrId name = callee->as.member.name;
     if (name_is(a, name, "has") || name_is(a, name, "delete")) {
-        fprintf(a->out, "%s(&%s, ",
+        fprintf(a->out, "%s(%s, ",
                 name_is(a, name, "has") ? "aot_map_has" : "aot_map_del",
                 s->cname);
         if (!emit_key_arg(a, call)) return false;
@@ -82,7 +82,7 @@ bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled) {
         return false;
     }
     if (name_is(a, name, "keys")) {
-        fprintf(a->out, "aot_map_keys(&%s)", s->cname);
+        fprintf(a->out, "aot_map_keys(%s)", s->cname);
         *type = AOT_LIST_STRING;
         return true;
     }
@@ -92,7 +92,7 @@ bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled) {
             aot_error(a, call->span, "AOT values() needs a primitive map");
             return false;
         }
-        fprintf(a->out, "aot_map_values(&%s)", s->cname);
+        fprintf(a->out, "aot_map_values(%s)", s->cname);
         *type = lt;
         return true;
     }

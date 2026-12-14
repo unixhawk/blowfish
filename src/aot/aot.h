@@ -241,6 +241,7 @@ void aot_unwind_to(Aot *a, uint32_t depth);
 void aot_loop_enter(Aot *a);
 void aot_loop_leave(Aot *a);
 bool aot_has_try(Aot *a, NodeId id);
+bool aot_emit_class_local(Aot *a, AotSym *s, AotType t, NodeId init);
 
 /* Function values and closures (AOT-only subset). */
 bool aot_is_func(AotType t);

@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 248 checks: 182 golden + 66 scripts
+make test            # 250 checks: 182 golden + 68 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -117,7 +117,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 182 golden checks and 66 script assertions: lexer, parser, parser errors, verify, verify errors,
+- 182 golden checks and 68 script assertions: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
 - Twelve standalone scripts add 60 assertions: malformed `.neb`

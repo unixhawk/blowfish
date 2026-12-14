@@ -90,6 +90,9 @@ bool aot_stmt(Aot *a, NodeId id) {
         if (t == AOT_BAD || t == AOT_VOID) { aot_error(a, n->span, "cannot infer local type"); return false; }
         AotSym *s = aot_declare(a, n->as.var.name, t);
         if (!s) return false;
+        if (aot_is_class(t) && a->volatile_locals) {
+            return aot_emit_class_local(a, s, t, n->as.var.init);
+        }
         fprintf(a->out, "    %s%s %s = ", aot_ctype(a, t),
                 a->volatile_locals ? " volatile" : "", s->cname);
         if (n->as.var.init != BLOW_NONE) {
@@ -106,12 +109,8 @@ bool aot_stmt(Aot *a, NodeId id) {
         return true;
     }
     case N_ASSIGN: {
-        bool fieldset = false;
-        if (!aot_class_field_set(a, n, &fieldset)) return false;
-        if (fieldset) return true;
-        bool indexed = false;
-        if (!aot_index_assign(a, n, &indexed)) return false;
-        if (indexed) return true;
+        bool fieldset = false; if (!aot_class_field_set(a, n, &fieldset)) return false; if (fieldset) return true;
+        bool indexed = false; if (!aot_index_assign(a, n, &indexed)) return false; if (indexed) return true;
         AstNode *t = &a->ast->nodes[n->as.assign.target];
         const char *op = assign_op((TokenKind)n->as.assign.op);
         if (t->kind != N_IDENT || !op) { aot_error(a, n->span, "only local assignment is supported"); return false; }
@@ -121,7 +120,7 @@ bool aot_stmt(Aot *a, NodeId id) {
             return false;
         }
         AotType vt;
-        fprintf(a->out, "    %s %s ", s->cname, op);
+        fprintf(a->out, "    %s%s %s ", s->is_ptr ? "*" : "", s->cname, op);
         if (aot_is_iface(s->type) || aot_is_func(s->type)) {
             if (!aot_expr_as(a, n->as.assign.value, s->type, &vt)) return false;
         } else if (!aot_expr(a, n->as.assign.value, &vt)) return false;
