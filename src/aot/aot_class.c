@@ -134,20 +134,14 @@ bool aot_class_constructor(Aot *a, AstNode *call, AotType *type) {
     AotClass *c = aot_find_class(a, cal->as.ident.name);
     if (!c) return false;
     uint32_t argc = call->as.call.args.count;
-    if (argc > c->nfields) {
-        aot_error(a, call->span, "too many constructor arguments");
-        return false;
-    }
+    if (argc > c->nfields) { aot_error(a, call->span, "too many constructor arguments"); return false; }
     fprintf(a->out, "((%s){ ", c->cname);
     for (uint32_t i = 0; i < argc; i++) {
         NodeId aid = a->ast->extra[call->as.call.args.start + i];
         AstNode *arg = &a->ast->nodes[aid];
         int fi = arg->as.arg.has_name ? aot_find_field(c, arg->as.arg.name)
                                       : (int)i;
-        if (fi < 0 || (uint32_t)fi >= c->nfields) {
-            aot_error(a, arg->span, "unknown class field");
-            return false;
-        }
+        if (fi < 0 || (uint32_t)fi >= c->nfields) { aot_error(a, arg->span, "unknown class field"); return false; }
         fprintf(a->out, ".%s = ", c->fcname[fi]);
         AotType at;
         if (!aot_expr(a, arg->as.arg.value, &at)) return false;
@@ -164,15 +158,9 @@ bool aot_class_field(Aot *a, AstNode *member, AotType *type) {
     if (!ok || !aot_is_class(ot)) return false;
     AotClass *c = aot_class(a, ot);
     int fi = aot_find_field(c, member->as.member.name);
-    if (fi < 0) {
-        aot_error(a, member->span, "unknown class field");
-        return false;
-    }
+    if (fi < 0) { aot_error(a, member->span, "unknown class field"); return false; }
     AstNode *obj = &a->ast->nodes[member->as.member.object];
-    if (obj->kind != N_IDENT) {
-        aot_error(a, member->span, "AOT field access requires a local");
-        return false;
-    }
+    if (obj->kind != N_IDENT) { aot_error(a, member->span, "AOT field access requires a local"); return false; }
     AotSym *s = aot_find(a, obj->as.ident.name);
     if (!s) return false;
     fprintf(a->out, "(%s%s%s)", s->cname, s->is_ptr ? "->" : ".",
