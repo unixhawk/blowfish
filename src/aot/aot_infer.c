@@ -68,6 +68,15 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
         if (c->kind == N_MEMBER) {
             AotType et = aot_enum_call_type(a, n);
             if (et != AOT_BAD) return et;
+            AotType ot = aot_infer(a, c->as.member.object, ok);
+            if (*ok && aot_is_iface(ot)) {
+                AotIface *in = aot_iface(a, ot);
+                for (uint32_t i = 0; i < in->nmethods; i++) {
+                    if (in->mname[i] == c->as.member.name) return in->mret[i];
+                }
+                *ok = false;
+                return AOT_BAD;
+            }
         }
         if (c->kind == N_MEMBER) {
             AotType ot = aot_infer(a, c->as.member.object, ok);

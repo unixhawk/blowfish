@@ -39,6 +39,7 @@ Values:
 - lists of primitive or string elements;
 - classes with primitive/string fields;
 - simple enums and payload enums with one primitive/string payload;
+- interfaces with primitive/string methods and tag-based dispatch;
 
 Statements/expressions:
 
@@ -47,6 +48,7 @@ Statements/expressions:
 - `if`/`else`, `while`, `for i in a..b`, `repeat … until`;
 - `break`, `continue`, `return`;
 - `match` on primitive literals, simple variants and payload variants;
+- interface parameters, returns, locals and method calls;
 - named functions, recursion, methods;
 - `print`, `len`, `str`, string concatenation/equality.
 
@@ -123,7 +125,36 @@ Output:
 5
 ```
 
-## 15.6 Strings and lists
+## 15.6 Interfaces and dynamic dispatch
+
+An interface value carries a tag and one concrete class value:
+
+```c
+typedef struct {
+    int64_t tag;
+    union { cls0 c0; cls1 c1; } u;
+} AotIfaceVal;
+```
+
+A class-to-interface conversion copies the class into the union and sets its tag.
+An interface method call becomes a generated dispatch function:
+
+```c
+static int64_t if0m0(AotIfaceVal *self) {
+    switch (self->tag) {
+    case 1: return m0(&self->u.c0);
+    case 2: return m0(&self->u.c1);
+    default: return 0;
+    }
+}
+```
+
+This keeps interface values safe to assign and return by value. The limits are
+deliberate: interface methods take and return primitives or strings; the receiver
+must be a local; class fields cannot have interface type; there is no cast from an
+interface back to a concrete class.
+
+## 15.7 Strings and lists
 
 Strings are `const char *`. Concatenation and `str()` allocate with `malloc`;
 the generated program does not free them. This is acceptable for short-lived
@@ -133,11 +164,12 @@ Lists are generic arrays with an element size. Literals, `push`, indexing,
 assignment, `len` and `for` are supported. A list must have one element type;
 mixed or empty literals are rejected.
 
-## 15.7 Unsupported constructs
+## 15.8 Unsupported constructs
 
 The AOT backend reports `E0400` for:
 
-- interfaces/inheritance (inheritance does not exist in X);
+- inheritance (it does not exist in X);
+- interface fields, non-local interface receivers, class/interface casts;
 - payload enums with class or multi-value payloads;
 - tasks, channels, `Shared`, atoms;
 - exceptions;
@@ -149,7 +181,7 @@ The AOT backend reports `E0400` for:
 The VM supports these; AOT is a subset. The book is explicit: a feature that
 works in `.neb` may not work in AOT.
 
-## 15.8 Limits and ownership
+## 15.9 Limits and ownership
 
 The generated C does not free strings or list buffers. It is not a long-running
 service runtime. A future AOT runtime would need arenas or reference counting.
@@ -157,7 +189,7 @@ service runtime. A future AOT runtime would need arenas or reference counting.
 Classes are value structs, not reference-counted objects. A list of classes is
 not supported yet; a class containing a list is not supported.
 
-## 15.9 The native path vs the VM path
+## 15.10 The native path vs the VM path
 
 | Feature | VM | AOT |
 |---|---|---|
@@ -172,7 +204,7 @@ not supported yet; a class containing a list is not supported.
 Use the VM for the full language, tests and hardware bytecode. Use AOT for
 short-lived native tools in the supported subset.
 
-## 15.10 Future: LLVM or direct
+## 15.11 Future: LLVM or direct
 
 A production native backend could:
 
@@ -184,14 +216,16 @@ The C99 backend is a deliberate bootstrap: it proves the front end and the
 semantics before investing in a machine-code backend. The book does not claim
 LLVM support today.
 
-## 15.11 What to remember
+## 15.12 What to remember
 
 - AOT emits C99 and uses `cc` for native code.
-- It supports primitives, strings, lists, classes, simple enums and payload
-  enums with one primitive/string payload.
+- It supports primitives, strings, lists, classes, enums, payload enums and
+  interfaces with tag-based dispatch.
 - `--exe` produces a binary in one command.
 - Strings/lists allocate and are not freed.
 - Exceptions, concurrency, FFI and pointers are VM-only today.
+- AOT interface values are copied unions; interface methods are primitive/string
+  only.
 - LLVM/direct codegen is future work.
 
 Next: [bare metal: MCU, MMIO, interrupts](16-x-hardware.md).

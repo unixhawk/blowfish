@@ -25,8 +25,20 @@ typedef enum {
 
 #define AOT_CLASS_BASE 1000
 #define AOT_ENUM_BASE 2000
+#define AOT_IFACE_BASE 3000
 #define AOT_MAX_CLASS 32
 #define AOT_MAX_FIELD 16
+#define AOT_MAX_METHOD 16
+#define AOT_MAX_PARAM 8
+
+typedef struct {
+    StrId   name;
+    uint32_t nmethods;
+    StrId   mname[AOT_MAX_METHOD];
+    AotType mret[AOT_MAX_METHOD];
+    uint32_t nparams[AOT_MAX_METHOD];
+    AotType ptype[AOT_MAX_METHOD][AOT_MAX_PARAM];
+} AotIface;
 
 typedef struct {
     NodeId  node;
@@ -36,6 +48,8 @@ typedef struct {
     StrId   fname[AOT_MAX_FIELD];
     char    fcname[AOT_MAX_FIELD][8];
     AotType ftype[AOT_MAX_FIELD];
+    uint32_t nifaces;
+    StrId   ifaces[8];
 } AotClass;
 
 typedef struct {
@@ -80,6 +94,9 @@ typedef struct {
     uint32_t  nmethods;
     AotEnum   enums[32];
     uint32_t  nenums;
+    AotIface  ifaces[16];
+    uint32_t  nifaces;
+    AotType   current_ret;
     int        errors;
 } Aot;
 
@@ -138,5 +155,18 @@ bool aot_emit_methods(Aot *a);
 bool aot_class_method_call(Aot *a, AstNode *call, AotType *type,
                            bool *handled);
 AotMethod *aot_find_method(Aot *a, AotClass *c, StrId name);
+
+bool aot_collect_ifaces(Aot *a, NodeId program);
+AotIface *aot_find_iface(Aot *a, StrId name);
+AotIface *aot_iface(Aot *a, AotType t);
+AotType aot_iface_type(Aot *a, AotIface *i);
+bool aot_is_iface(AotType t);
+bool aot_class_implements(Aot *a, AotClass *c, AotIface *i);
+void aot_emit_iface_structs(Aot *a);
+void aot_emit_iface_protos(Aot *a);
+bool aot_emit_iface_defs(Aot *a);
+bool aot_iface_method_call(Aot *a, AstNode *call, AotType *type,
+                           bool *handled);
+bool aot_expr_as(Aot *a, NodeId id, AotType want, AotType *got);
 
 #endif /* BLOW_AOT_H */

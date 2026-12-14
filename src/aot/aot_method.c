@@ -59,6 +59,7 @@ static bool emit_method(Aot *a, AotMethod *m) {
     AstNode *f = &a->ast->nodes[m->node];
     a->vcounter = 0;
     a->nsyms = 0;
+    a->current_ret = m->ret;
     StrId self = ast_str_add(a->ast, "self", 4);
     AotSym *ss = aot_declare(a, self, (AotType)(AOT_CLASS_BASE + m->cls));
     if (!ss) return false;
@@ -124,11 +125,20 @@ bool aot_class_method_call(Aot *a, AstNode *call, AotType *type,
     if (s->is_ptr) fputs(s->cname, a->out);
     else fprintf(a->out, "&%s", s->cname);
     if (call->as.call.args.count) fputs(", ", a->out);
+    AstNode *fm = &a->ast->nodes[m->node];
     for (uint32_t i = 0; i < call->as.call.args.count; i++) {
         NodeId aid = a->ast->extra[call->as.call.args.start + i];
+        NodeId eid = a->ast->nodes[aid].as.arg.value;
         AotType at;
+        AotType want = AOT_BAD;
+        if (i < fm->as.func.params.count) {
+            NodeId pid = a->ast->extra[fm->as.func.params.start + i];
+            want = aot_type(a, a->ast->nodes[pid].as.param.type);
+        }
         if (i) fputs(", ", a->out);
-        if (!aot_expr(a, a->ast->nodes[aid].as.arg.value, &at)) return false;
+        if (want != AOT_BAD) {
+            if (!aot_expr_as(a, eid, want, &at)) return false;
+        } else if (!aot_expr(a, eid, &at)) return false;
     }
     fputc(')', a->out);
     *type = m->ret;

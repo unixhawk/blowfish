@@ -48,7 +48,6 @@ static void emit_string(Aot *a, StrId id) {
     }
     fputc('"', a->out);
 }
-
 static bool literal(Aot *a, AstNode *n, AotType *type) {
     char tmp[128];
     uint32_t len = 0;
@@ -71,7 +70,6 @@ static bool literal(Aot *a, AstNode *n, AotType *type) {
     }
     return true;
 }
-
 bool aot_expr(Aot *a, NodeId id, AotType *type) {
     AstNode *n = &a->ast->nodes[id];
     switch (n->kind) {
@@ -141,6 +139,9 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
         if (!aot_enum_construct(a, n, type, &handled)) return false;
         if (handled) return true;
         handled = false;
+        if (!aot_iface_method_call(a, n, type, &handled)) return false;
+        if (handled) return true;
+        handled = false;
         if (!aot_class_method_call(a, n, type, &handled)) return false;
         if (handled) return true;
         if (c->kind != N_IDENT) {
@@ -156,12 +157,20 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
             return false;
         }
         fprintf(a->out, "%s(", a->fname[fi]);
+        AstNode *fn = &a->ast->nodes[a->funcs[fi]];
         for (uint32_t i = 0; i < n->as.call.args.count; i++) {
             NodeId aid = a->ast->extra[n->as.call.args.start + i];
             AstNode *arg = &a->ast->nodes[aid];
             AotType t;
+            AotType want = AOT_BAD;
+            if (i < fn->as.func.params.count) {
+                NodeId pid = a->ast->extra[fn->as.func.params.start + i];
+                want = aot_type(a, a->ast->nodes[pid].as.param.type);
+            }
             if (i) fputs(", ", a->out);
-            if (!aot_expr(a, arg->as.arg.value, &t)) return false;
+            if (want != AOT_BAD) {
+                if (!aot_expr_as(a, arg->as.arg.value, want, &t)) return false;
+            } else if (!aot_expr(a, arg->as.arg.value, &t)) return false;
         }
         fputc(')', a->out);
         *type = a->fret[fi];

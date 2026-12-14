@@ -22,12 +22,13 @@ AotType aot_type(Aot *a, TypeId t) {
     if (c) return (AotType)(AOT_CLASS_BASE + (int)(c - a->classes));
     AotEnum *en = aot_find_enum(a, n->as.type.name);
     if (en) return aot_enum_type(a, en);
+    AotIface *in = aot_find_iface(a, n->as.type.name); if (in) return aot_iface_type(a, in);
     if (!strcmp(s, "i8") || !strcmp(s, "i16") || !strcmp(s, "i32") ||
         !strcmp(s, "i64") || !strcmp(s, "u8") || !strcmp(s, "u16") ||
         !strcmp(s, "u32") || !strcmp(s, "u64") || !strcmp(s, "usize")) {
         return AOT_INT;
     }
-    return t == BLOW_NONE ? AOT_VOID : AOT_BAD;
+    return AOT_BAD;
 }
 
 AotSym *aot_find(Aot *a, StrId name) {
@@ -74,7 +75,7 @@ static bool emit_func(Aot *a, uint32_t i) {
     AstNode *f = &a->ast->nodes[a->funcs[i]];
     a->vcounter = 0;
     a->nsyms = 0;
-    fprintf(a->out, "static %s %s(", aot_ctype(a, a->fret[i]), a->fname[i]);
+    a->current_ret = a->fret[i];    fprintf(a->out, "static %s %s(", aot_ctype(a, a->fret[i]), a->fname[i]);
     for (uint32_t k = 0; k < f->as.func.params.count; k++) {
         NodeId pid = a->ast->extra[f->as.func.params.start + k];
         AstNode *p = &a->ast->nodes[pid];
@@ -109,7 +110,8 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     a.diags = diags;
     AstNode *prog = &ast->nodes[program];
 
-    if (!aot_collect_enums(&a, program) || !aot_collect_classes(&a, program)) {
+    if (!aot_collect_enums(&a, program) || !aot_collect_classes(&a, program) ||
+        !aot_collect_ifaces(&a, program)) {
         free(a.syms); return false;
     }
 
@@ -141,8 +143,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
                  "    char *r = (char *)malloc((size_t)n + 1); memcpy(r, tmp, (size_t)n + 1); return r;\n"
                  "}\n"
                  "static char *aot_str_bool(bool v) { return (char *)(v ? \"true\" : \"false\"); }\n\n");
-
-    aot_emit_structs(&a);
+    aot_emit_structs(&a); aot_emit_iface_structs(&a);
     if (!aot_collect_methods(&a)) { free(a.syms); return false; }
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];
@@ -166,27 +167,26 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
         fprintf(out, ");\n");
     }
     fprintf(out, "\n");
-    aot_emit_method_protos(&a); fprintf(out, "\n");
-
+    aot_emit_method_protos(&a); aot_emit_iface_protos(&a); fprintf(out, "\n");
     for (uint32_t i = 0; i < a.nfuncs; i++) {
         if (!emit_func(&a, i)) {
             free(a.syms);
             return false;
         }
     }
-
-    if (!aot_emit_methods(&a)) { free(a.syms); return false; }
-
-    a.vcounter = 0;
-    a.nsyms = 0;
+    if (!aot_emit_methods(&a) || !aot_emit_iface_defs(&a)) {
+        free(a.syms);
+        return false;
+    }
+    a.vcounter = 0; a.nsyms = 0; a.current_ret = AOT_VOID;
     fprintf(out, "int main(void) {\n");
     bool ok = true;
     for (uint32_t i = 0; i < prog->as.program.decls.count && ok; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];
         AstNode *n = &ast->nodes[id];
-        if (n->kind == N_FUNC || n->kind == N_CLASS || n->kind == N_ENUM) continue;
-        if (n->kind == N_USE ||
-            n->kind == N_INTERFACE || n->kind == N_EXTERN ||
+        if (n->kind == N_FUNC || n->kind == N_CLASS || n->kind == N_ENUM ||
+            n->kind == N_INTERFACE) continue;
+        if (n->kind == N_USE || n->kind == N_EXTERN ||
             n->kind == N_NATIVE) {
             aot_error(&a, n->span, "declaration not supported by the AOT core");
             ok = false;

@@ -2,7 +2,6 @@
 
 #include "aot.h"
 #include "token.h"
-
 static const char *assign_op(TokenKind k) {
     switch (k) {
     case TK_ASSIGN: return "=";
@@ -19,21 +18,18 @@ static const char *assign_op(TokenKind k) {
     default: return NULL;
     }
 }
-
 static bool name_is(Aot *a, StrId id, const char *s) {
     uint32_t len = 0;
     const char *n = ast_str(a->ast, id, &len);
     size_t m = strlen(s);
     return len == m && memcmp(n, s, m) == 0;
 }
-
 static bool is_print(Aot *a, NodeId expr) {
     AstNode *n = &a->ast->nodes[expr];
     if (n->kind != N_CALL) return false;
     AstNode *c = &a->ast->nodes[n->as.call.callee];
     return c->kind == N_IDENT && name_is(a, c->as.ident.name, "print");
 }
-
 static bool emit_print(Aot *a, AstNode *call) {
     for (uint32_t i = 0; i < call->as.call.args.count; i++) {
         NodeId aid = a->ast->extra[call->as.call.args.start + i];
@@ -62,7 +58,6 @@ static bool emit_print(Aot *a, AstNode *call) {
     fputs("    putchar('\\n');\n", a->out);
     return true;
 }
-
 bool aot_block(Aot *a, NodeId id) {
     AstNode *b = &a->ast->nodes[id];
     if (b->kind != N_BLOCK) return false;
@@ -79,7 +74,6 @@ bool aot_block(Aot *a, NodeId id) {
     aot_restore(a, mark);
     return true;
 }
-
 bool aot_stmt(Aot *a, NodeId id) {
     AstNode *n = &a->ast->nodes[id];
     switch (n->kind) {
@@ -102,10 +96,13 @@ bool aot_stmt(Aot *a, NodeId id) {
         if (!s) return false;
         fprintf(a->out, "    %s %s = ", aot_ctype(a, t), s->cname);
         if (n->as.var.init != BLOW_NONE) {
-            if (!aot_expr(a, n->as.var.init, &it)) return false;
+            if (aot_is_iface(t)) {
+                if (!aot_expr_as(a, n->as.var.init, t, &it)) return false;
+            } else if (!aot_expr(a, n->as.var.init, &it)) return false;
         } else {
-            fputs(t == AOT_BOOL ? "false" : t == AOT_FLOAT ? "0.0"
-                  : t == AOT_STRING ? "NULL" : "0", a->out);
+            if (aot_is_iface(t)) fputs("((AotIfaceVal){0})", a->out);
+            else fputs(t == AOT_BOOL ? "false" : t == AOT_FLOAT ? "0.0"
+                      : t == AOT_STRING ? "NULL" : "0", a->out);
         }
         fputs(";\n", a->out);
         return true;
@@ -127,7 +124,9 @@ bool aot_stmt(Aot *a, NodeId id) {
         }
         AotType vt;
         fprintf(a->out, "    %s %s ", s->cname, op);
-        if (!aot_expr(a, n->as.assign.value, &vt)) return false;
+        if (aot_is_iface(s->type)) {
+            if (!aot_expr_as(a, n->as.assign.value, s->type, &vt)) return false;
+        } else if (!aot_expr(a, n->as.assign.value, &vt)) return false;
         fputs(";\n", a->out);
         return true;
     }
@@ -185,7 +184,9 @@ bool aot_stmt(Aot *a, NodeId id) {
         if (n->as.ret.value != BLOW_NONE) {
             AotType t;
             fputc(' ', a->out);
-            if (!aot_expr(a, n->as.ret.value, &t)) return false;
+            if (!aot_expr_as(a, n->as.ret.value, a->current_ret, &t)) {
+                return false;
+            }
         }
         fputs(";\n", a->out);
         return true;

@@ -83,8 +83,9 @@ the local machine.
 | 70 | LM3S6965 QEMU port: VM and UART executed on emulated Cortex-M3 |
 | 71 | experimental AOT core: strings, lists, classes, enums, loops, match |
 | 72 | AOT payload enums: primitive/string payloads, tagged C values, pattern binding |
+| 73 | AOT interfaces: tagged value union, dynamic dispatch, interface params/returns |
 
-**Total: 182 golden checks + 61 standalone negative-script assertions, clean
+**Total: 182 golden checks + 62 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
