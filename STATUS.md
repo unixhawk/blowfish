@@ -86,6 +86,9 @@ the local machine.
 | 73 | AOT interfaces: tagged value union, dynamic dispatch, interface params/returns |
 | 74 | AOT exceptions: string throws, nested try frames, return/break/continue unwinding |
 
+AOT runtime plan: [`docs/AOT-RUNTIME.md`](./docs/AOT-RUNTIME.md) — maps,
+closures, concurrency, FFI and ownership for the C99 backend.
+
 **Total: 182 golden checks + 63 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
