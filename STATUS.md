@@ -76,6 +76,7 @@ the local machine.
 | 63 | zero-copy locked `Shared` views and fixed-layout aggregate slices |
 | 64 | `size_of` / `align_of` / `offset_of` layout intrinsics |
 | 65 | nested fixed-layout classes and `string` elements in native slices |
+| 66 | `@device` classes: MMIO views, volatile field access, nested device views |
 
 **Total: 182 golden checks + 48 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
@@ -254,6 +255,9 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 - `size_of(T)`, `align_of(T)` and `offset_of(T, field)` are compile-time
   constants for fixed-layout classes and numeric types; they use the same
   field table as aggregate slices;
+- `@device` classes are views over a grant or a raw address. `raw { Uart(addr) }`
+  reads and writes fields directly at their offsets; every access is a
+  volatile-style load/store, and nested device fields become sub-views;
 - string-keyed maps use an open-addressed index while keeping insertion order;
   non-string keys use the linear path;
 - `&&` / `||` with short-circuit evaluation;

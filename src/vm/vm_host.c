@@ -142,14 +142,8 @@ bool vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
         *err = "unlinked extern or unknown host function";
         return false;
     }
-    if (entry->arity != argc) {
-        *err = "host function arity mismatch";
-        return false;
-    }
-    if (argc > 16) {
-        *err = "too many host function arguments";
-        return false;
-    }
+    if (entry->arity != argc) { *err = "host function arity mismatch"; return false; }
+    if (argc > 16) { *err = "too many host function arguments"; return false; }
 
     uint32_t start = vm->sp - argc;
     BlowfishValue args[16];

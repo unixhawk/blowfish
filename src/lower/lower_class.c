@@ -19,6 +19,7 @@ void lower_register_class(L *l, NodeId id) {
     memset(&c, 0, sizeof(c));
     c.name = n->as.class_.name;
     c.class_node = id;
+    c.device = n->as.class_.device;
 
     uint32_t len = 0;
     const char *s = ast_str(l->ast, c.name, &len);

@@ -33,7 +33,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_write.c \
         src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
-        src/lower/lower.c src/lower/lower_expr.c src/lower/lower_stmt.c src/lower/lower_select.c \
+        src/lower/lower.c src/lower/lower_expr.c src/lower/lower_stmt.c src/lower/lower_select.c src/lower/lower_new.c \
         src/lower/lower_layout.c \
         src/lower/lower_lit.c src/lower/lower_for.c src/lower/lower_control.c \
         src/lower/lower_names.c src/lower/lower_class.c \
@@ -54,6 +54,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_slice_elem.c src/vm/vm_slice_agg.c \
+        src/vm/vm_device.c \
         src/vm/vm_slice_str.c \
         src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
@@ -87,6 +88,7 @@ MCU_SRCS := src/value/value.c src/value/slice_elem.c src/gills/gills.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_slice_elem.c src/vm/vm_slice_agg.c \
+        src/vm/vm_device.c \
         src/vm/vm_slice_str.c \
         src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
@@ -107,6 +109,7 @@ RUNNER_SRCS := src/value/value.c src/value/value_print.c src/value/slice_elem.c 
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_slice_elem.c src/vm/vm_slice_agg.c \
+        src/vm/vm_device.c \
         src/vm/vm_slice_str.c \
         src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
@@ -191,6 +194,7 @@ MCU_ARM_SRCS := src/value/value.c src/value/slice_elem.c src/gills/gills.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_slice_elem.c src/vm/vm_slice_agg.c \
+        src/vm/vm_device.c \
         src/vm/vm_slice_str.c \
         src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \

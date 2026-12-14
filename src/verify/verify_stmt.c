@@ -150,7 +150,9 @@ void check_stmt(V *v, NodeId id) {
         check_condition(v, n->as.wait.cond, "wait until");
         break;
     case N_RAW:
+        v->raw_depth++;
         check_block(v, n->as.raw_.body);
+        v->raw_depth--;
         break;
     case N_TRY:
         check_block(v, n->as.try_.body);

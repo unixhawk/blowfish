@@ -75,6 +75,7 @@ typedef struct {
     TypeId    current_ret;
     StrId     current_class;
     int       loop_depth;
+    int       raw_depth;
     bool      quiet; /* no diagnostics in pre-passes */
 
     RetInfer *rets;

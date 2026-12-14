@@ -99,11 +99,11 @@ bool vm_op_new(VM *vm, uint32_t class_id, uint32_t argc, const char **err) {
 
 bool vm_field_get(VM *vm, uint32_t name_id, const char **err) {
     Value obj = vm_pop(vm);
-    if (obj.kind != V_MAP) {
-        *err = "field access requires a class instance";
-        return false;
-    }
+    if (obj.kind != V_MAP) { *err = "field access requires a class instance"; return false; }
     Value out;
+    bool dev = false;
+    if (!vm_device_get(vm, obj.as.map, name_id, &out, &dev, err)) return false;
+    if (dev) { vm_push(vm, out); return true; }
     if (!field_get(obj.as.map, name_value(vm->prog, name_id), &out)) {
         /* Dot access on a plain map is indexing: a missing key reads nil.
          * Class instances keep the stricter field error. */
@@ -119,10 +119,10 @@ bool vm_field_get(VM *vm, uint32_t name_id, const char **err) {
 bool vm_field_set(VM *vm, uint32_t name_id, const char **err) {
     Value val = vm_pop(vm);
     Value obj = vm_pop(vm);
-    if (obj.kind != V_MAP) {
-        *err = "field assignment requires a class instance";
-        return false;
-    }
+    if (obj.kind != V_MAP) { *err = "field assignment requires a class instance"; return false; }
+    bool dev = false;
+    if (!vm_device_set(vm, obj.as.map, name_id, val, &dev, err)) return false;
+    if (dev) return true;
     /* vm_map_set ignores writes to the hidden class tag. */
     vm_map_set(vm, obj.as.map, name_value(vm->prog, name_id), val);
     return true;

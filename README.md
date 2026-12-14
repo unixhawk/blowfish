@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **230 checks** (182 golden + 48 scripts) · `.neb` v20<br>
+> **Status:** v0.1 MVP · **230 checks** (182 golden + 48 scripts) · `.neb` v21<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -102,7 +102,7 @@ step in that direction; it is not yet a board port.
 | Automated checks | **182** golden + **48** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
-| Bytecode | `.neb` **v20**, deterministic, FNV-1a checksum |
+| Bytecode | `.neb` **v21**, deterministic, FNV-1a checksum |
 | Host platform | Linux/POSIX (pthreads, `dlopen` for native sidecars) |
 | Core profile | freestanding static x86-64, no libc, no pthread |
 | Largest source file | **200 lines** |
@@ -166,6 +166,8 @@ limits · **❌** not implemented.
 | Closures and function values | ✅ | by-value captures, one lexical level |
 | `as` conversions | ✅ | checked numeric casts, `OP_CAST` |
 | Layout intrinsics | ✅ | `size_of`/`align_of`/`offset_of` on fixed layouts |
+| `@device` / MMIO | ✅ | device classes over grants or raw addresses |
+| `volatile` device access | ✅ | every device field is a direct load/store |
 
 ### Memory and runtime
 
@@ -919,6 +921,23 @@ These are current limits, not hidden surprises.
 - The `raw` gate is name-based, so user methods named `read`, `write` or
   `ptr` also require a `raw { }` block in v0.
 - Host globals do not persist between `blow_run_source` calls.
+- `@device` classes are views over a grant or a raw address. Field reads and
+  writes become direct loads/stores at the field offset; nested device fields
+  become sub-views. Construction requires `raw`:
+
+  ```blow
+  @device class Uart {
+      dr: u32
+      fr: u32
+  }
+
+  raw {
+      val u = Uart(grant("uart0"))
+      u.dr = 65
+      while (u.fr & (1 << 5)) != 0 {}
+  }
+  ```
+
 - `Shared` views are zero-copy and guarded by a per-buffer lock; a native call
   locks every shared view it receives for the duration of the call. A string
   slice cannot be shared.
@@ -954,7 +973,7 @@ These are current limits, not hidden surprises.
 
 ### Stability
 
-- `.neb` v20 is not a stable ABI.
+- `.neb` v21 is not a stable ABI.
 - The embedding API is v0 and may change.
 - No compatibility promise before v1.0.
 

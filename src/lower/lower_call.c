@@ -18,47 +18,6 @@ static void compile_args(L *l, AstNode *n) {
     }
 }
 
-static int field_index(ClassEntry *c, StrId name) {
-    for (uint32_t i = 0; i < c->field_count; i++) {
-        if (c->fields[i] == name) {
-            return (int)i;
-        }
-    }
-    return -1;
-}
-
-static void compile_new(L *l, AstNode *n, ClassEntry *c) {
-    uint32_t argc = n->as.call.args.count;
-    if (argc > c->field_count) {
-        diag_l(l, "E0204", n->span,
-               "constructor takes at most %u argument(s), got %u",
-               c->field_count, argc);
-        return;
-    }
-    for (uint32_t i = 0; i < argc; i++) {
-        NodeId aid = l->ast->extra[n->as.call.args.start + i];
-        AstNode *arg = &l->ast->nodes[aid];
-        int fi = -1;
-        if (arg->as.arg.has_name) {
-            fi = field_index(c, arg->as.arg.name);
-            if (fi < 0) {
-                char nb[64];
-                lower_name_buf(l, arg->as.arg.name, nb, sizeof(nb));
-                diag_l(l, "E0208", arg->span, "class has no field `%s`", nb);
-                return;
-            }
-        } else {
-            fi = (int)i;
-        }
-        emit_op(l, OP_CONST);
-        emit_u32(l, add_const(l, value_int((int64_t)c->field_nids[fi])));
-        compile_expr(l, arg->as.arg.value);
-    }
-    emit_op(l, OP_NEW);
-    emit_u32(l, c->class_nid);
-    emit_u32(l, argc);
-}
-
 void compile_call(L *l, AstNode *n) {
     AstNode *callee = &l->ast->nodes[n->as.call.callee];
     uint32_t argc = n->as.call.args.count;

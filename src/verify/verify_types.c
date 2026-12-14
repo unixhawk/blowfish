@@ -132,6 +132,17 @@ void check_class_args(V *v, AstNode *call, Sym *sym) {
         return;
     }
     uint32_t given = call->as.call.args.count;
+    if (cls->as.class_.device) {
+        if (given != 1) {
+            diag(v, "E0204", call->span,
+                 "device constructor takes one pointer or address");
+        }
+        if (v->raw_depth == 0) {
+            diag(v, "E0210", call->span,
+                 "device construction requires `raw` context");
+        }
+        return;
+    }
     if (given > cls->as.class_.fields.count) {
         diag(v, "E0204", call->span,
              "constructor takes at most %u argument(s), got %u",

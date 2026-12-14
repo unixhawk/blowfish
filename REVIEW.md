@@ -178,7 +178,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    `string` and slice/pointer parameter types are bridged; `slice u8`/`ptr u8`
    results are copied during the call with their element width or field layout
    (sidecar ABI v4); numeric, `string` and fixed-layout class elements are
-   accepted, list/map elements are not. `blow_mcu.h` runs memory bytecode against an output sink; the
+   accepted, list/map elements are not. `@device` classes map fields directly
+   onto a grant or raw address. `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,
    channels, `Shared`, atomics and native code. `ports/cortex-m0` targets the
@@ -199,7 +200,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    same field layout used by aggregate slices.
 6. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-7. **`.neb` v20** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+7. **`.neb` v21** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 8. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 9. **The GC is stop-the-world on the host**; no write barriers, weak refs or

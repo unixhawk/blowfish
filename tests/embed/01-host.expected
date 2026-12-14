@@ -21,3 +21,7 @@ arith=0
 mem=10,20,30
 sum: 60
 host_slice=0
+dev: 7 8
+device=0
+regs=7,0,0,0,8,0,0,0
+device_bounds=4

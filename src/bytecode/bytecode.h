@@ -81,6 +81,7 @@ typedef enum {
     OP_LOCK_END,
     OP_CAST,
     OP_SELECT,
+    OP_DEVICE,
     OP_HALT
 } OpCode;
 
@@ -136,9 +137,7 @@ typedef struct {
 } Chunk;
 typedef struct { const char *s; uint32_t len; } BlowName;
 
-typedef struct {
-    uint32_t class_name, method_name, chunk; int arity;
-} MethodDesc;
+typedef struct { uint32_t class_name, method_name, chunk; int arity; } MethodDesc;
 typedef struct {
     uint32_t class_name;
     uint32_t field_name;

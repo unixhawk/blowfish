@@ -81,6 +81,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_FIELD_GET:
         case OP_FIELD_SET:
         case OP_NEW_ENUM:
+        case OP_DEVICE:
         case OP_ENUM_IS:
         case OP_ENUM_ARG: {
             const char *err = NULL;
@@ -174,9 +175,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             vm_handler_push(vm, vm_read_u32(c, &f->ip));
             break;
         case OP_END_TRY:
-            if (vm->hcount > 0) {
-                vm->hcount--;
-            }
+            if (vm->hcount > 0) vm->hcount--;
             break;
         case OP_STR:
             vm_push(vm, vm_value_str(vm, vm_pop(vm)));

@@ -102,7 +102,7 @@ static void simple(const char *dir, const char *name, const uint8_t *code,
     Buf b = {0};
     header(&b, globals, 1, names, 0, 0);
     chunk(&b, code, len, ccount, local);
-    write_neb(dir, name, "BLOW", 20, 0, b.p, b.n, 0);
+    write_neb(dir, name, "BLOW", 21, 0, b.p, b.n, 0);
     free(b.p);
 }
 
@@ -138,16 +138,16 @@ int main(int argc, char **argv) {
     chunk(&body, halt, 1, 0, 0);
     write_neb(dir, "bad-magic.neb", "BLAH", 14, 0, body.p, body.n, 0);
     write_neb(dir, "bad-version.neb", "BLOW", 13, 0, body.p, body.n, 0);
-    write_neb(dir, "bad-flags.neb", "BLOW", 20, 1, body.p, body.n, 0);
-    write_neb(dir, "bad-hash.neb", "BLOW", 20, 0, body.p, body.n, 1);
-    write_neb(dir, "truncated-body.neb", "BLOW", 20, 0, body.p, body.n - 3,
+    write_neb(dir, "bad-flags.neb", "BLOW", 21, 1, body.p, body.n, 0);
+    write_neb(dir, "bad-hash.neb", "BLOW", 21, 0, body.p, body.n, 1);
+    write_neb(dir, "truncated-body.neb", "BLOW", 21, 0, body.p, body.n - 3,
               0);
     u8(&body, 0xAA);
-    write_neb(dir, "trailing-data.neb", "BLOW", 20, 0, body.p, body.n, 0);
+    write_neb(dir, "trailing-data.neb", "BLOW", 21, 0, body.p, body.n, 0);
     free(body.p);
 
     put(&head, "BLOW", 4);
-    u16(&head, 20);
+    u16(&head, 21);
     u16(&head, 0);
     write_raw(dir, "truncated-header.neb", head.p, head.n);
     free(head.p);

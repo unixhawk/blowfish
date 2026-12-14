@@ -1,6 +1,14 @@
 #include "token.h"
 #include "verify_internal.h"
 
+static bool device_expr(V *v, NodeId expr) {
+    Ty t = infer_expr(v, expr);
+    if (t.kind != TY_CLASS || !t.sym || t.sym->node == BLOW_NONE) return false;
+    if (t.sym->node >= v->ast->node_count) return false;
+    AstNode *c = &v->ast->nodes[t.sym->node];
+    return c->kind == N_CLASS && c->as.class_.device;
+}
+
 void check_assign(V *v, AstNode *n) {
     check_expr(v, n->as.assign.target);
     check_expr(v, n->as.assign.value);
@@ -22,7 +30,8 @@ void check_assign(V *v, AstNode *n) {
         if (obj->kind == N_IDENT) {
             Sym *os = scope_find(v->scope, obj->as.ident.name);
             if (os && !os->is_mutable &&
-                (os->kind == SYM_VAR || os->kind == SYM_CONST)) {
+                (os->kind == SYM_VAR || os->kind == SYM_CONST) &&
+                !device_expr(v, target->as.member.object)) {
                 char ob[64], fb[64];
                 name_at(v->ast, obj->as.ident.name, ob, sizeof(ob));
                 name_at(v->ast, target->as.member.name, fb, sizeof(fb));

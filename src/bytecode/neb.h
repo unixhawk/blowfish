@@ -7,7 +7,7 @@
 #include "bytecode.h"
 
 /*
- * .neb v20 format — deterministic, little-endian, no padding.
+ * .neb v21 format — deterministic, little-endian, no padding.
  * magic "BLOW", version u16, flags u16, hash FNV-1a u32, then the body.
  */
 

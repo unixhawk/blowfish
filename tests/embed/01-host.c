@@ -157,6 +157,32 @@ int main(void) {
     st = blow_run_source(vm, sumsrc, strlen(sumsrc), "slice.x");
     printf("host_slice=%d\n", (int)st);
 
+    unsigned char regs[8] = {0};
+    BlowfishGrant gr = {"regs", regs, sizeof(regs),
+                        BLOW_PERM_READ | BLOW_PERM_WRITE};
+    blow_grant(vm, &gr);
+    const char *dsrc =
+        "@device class Regs {\n a: u32\n b: u32\n}\n"
+        "val p = grant(\"regs\")\n"
+        "raw {\n"
+        "    val r = Regs(p)\n"
+        "    r.a = 7\n"
+        "    r.b = r.a + 1\n"
+        "    print(\"dev:\", r.a, r.b)\n"
+        "}\n";
+    st = blow_run_source(vm, dsrc, strlen(dsrc), "device.x");
+    printf("device=%d\n", (int)st);
+    printf("regs=%u,%u,%u,%u,%u,%u,%u,%u\n",
+           regs[0], regs[1], regs[2], regs[3],
+           regs[4], regs[5], regs[6], regs[7]);
+
+    const char *dbad =
+        "@device class Regs {\n a: u32\n b: u32\n}\n"
+        "val p = grant(\"regs\")\n"
+        "raw { val r = Regs(p + 4) }\n";
+    st = blow_run_source(vm, dbad, strlen(dbad), "device-bounds.x");
+    printf("device_bounds=%d\n", (int)st);
+
     blow_vm_free(vm);
     return 0;
 }
