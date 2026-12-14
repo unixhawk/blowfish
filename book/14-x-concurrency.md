@@ -157,11 +157,11 @@ A string slice cannot be shared.
 
 ```x
 val a = atom(0)
-a.store(1, seq_cst)
+a.store(1, seqcst)
 print(a.load(acquire))
 ```
 
-Supported orderings: `relaxed`, `acquire`, `release`, `seq_cst`. `acqrel` is
+Supported orderings: `relaxed`, `acquire`, `release`, `seqcst`. `acqrel` is
 reserved for future read-modify-write operations and is rejected today.
 
 Atoms exist for simple flags and counters, not for replacing locks on complex

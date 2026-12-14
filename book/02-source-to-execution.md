@@ -64,8 +64,8 @@ The lexer answers questions such as:
 - Does a byte-order mark at the start matter?
 
 X supports decimal, hexadecimal, binary and octal integers, escaped strings,
-raw strings, comments, and Unicode source text. The lexer also handles `@`
-annotations, `..` ranges, `->`? and the rest of the punctuation.
+comments, and Unicode source text. The lexer also handles `@` annotations,
+`..` ranges, `->`? and the rest of the punctuation.
 
 > **Gotcha**
 > A lexer error must stop the pipeline with a real diagnostic. If the lexer

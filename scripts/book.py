@@ -56,11 +56,19 @@ aside {
 }
 aside .brand { font: 700 22px/1.2 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.02em; }
 aside .sub { color: var(--muted); font-size: 13px; margin: 6px 0 22px; }
-nav ol { list-style: none; margin: 0; padding: 0; }
+nav { margin-top: 8px; }
+nav ol { list-style: none; margin: 0 0 18px; padding: 0; }
 nav li { margin: 2px 0; }
 nav a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--ink); font: 13px/1.35 ui-sans-serif, system-ui, sans-serif; }
 nav a:hover { background: rgba(0,0,0,.05); text-decoration: none; }
 nav a.active { background: var(--ink); color: var(--bg); }
+nav .part {
+  margin: 20px 0 6px;
+  color: var(--muted);
+  font: 700 10px/1.3 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
 main { max-width: 860px; padding: 56px 48px 96px; }
 .page-meta { color: var(--muted); font: 12px/1.4 ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
 h1, h2, h3, h4 { font-family: ui-sans-serif, system-ui, sans-serif; line-height: 1.2; letter-spacing: -.02em; }
@@ -147,6 +155,33 @@ def inline(text):
     return re.sub(r"\x00(\d+)\x00", unstash, text)
 
 
+def split_row(line):
+    """Split a Markdown table row, honouring backslash-escaped pipes."""
+    line = line.strip()
+    if line.startswith("|"):
+        line = line[1:]
+    if line.endswith("|") and not line.endswith("\\|"):
+        line = line[:-1]
+    cells = []
+    cur = []
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if ch == "\\" and i + 1 < len(line) and line[i + 1] == "|":
+            cur.append("|")
+            i += 2
+            continue
+        if ch == "|":
+            cells.append("".join(cur).strip())
+            cur = []
+            i += 1
+            continue
+        cur.append(ch)
+        i += 1
+    cells.append("".join(cur).strip())
+    return cells
+
+
 def render(md):
     lines = md.splitlines()
     out = []
@@ -196,11 +231,11 @@ def render(md):
             continue
         # table
         if "|" in line and i + 1 < n and re.match(r"^\s*\|?[\s:|-]+\|?\s*$", lines[i + 1]):
-            header = [c.strip() for c in line.strip().strip("|").split("|")]
+            header = split_row(line)
             i += 2
             rows = []
             while i < n and "|" in lines[i] and lines[i].strip():
-                rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                rows.append(split_row(lines[i]))
                 i += 1
             out.append("<table><thead><tr>%s</tr></thead><tbody>" % "".join(
                 "<th>%s</th>" % inline(c) for c in header))
@@ -249,24 +284,60 @@ def title_of(path):
     return path.stem
 
 
-def pages():
+def structure():
+    """Return [(part_title, [paths])] from book/order.txt.
+
+    Unlisted Markdown files are appended under "More" so adding a file never
+    makes it silently disappear from the build.
+    """
+    listed = []
+    parts = []
+    current = "Contents"
+    manifest = BOOK / "order.txt"
+    if manifest.exists():
+        for raw in manifest.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            if line.startswith("#"):
+                current = line.lstrip("#").strip()
+                continue
+            path = BOOK / line
+            if path.exists():
+                if not parts or parts[-1][0] != current:
+                    parts.append((current, []))
+                parts[-1][1].append(path)
+                listed.append(path.name)
     files = sorted([p for p in BOOK.glob("*.md") if p.name != "README.md"],
                    key=lambda p: p.name)
+    extra = [p for p in files if p.name not in listed]
+    if extra:
+        parts.append(("More", extra))
+    return parts
+
+
+def pages():
     cover = BOOK / "README.md"
-    return ([cover] if cover.exists() else []) + files
+    flat = [p for _, group in structure() for p in group]
+    return ([cover] if cover.exists() else []) + flat
 
 
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     items = pages()
+    parts = structure()
     titles = {p.name: ("Cover" if p.name == "README.md" else title_of(p)) for p in items}
     for idx, src in enumerate(items):
-        nav = "".join(
-            '<li><a href="/%s"%s>%s</a></li>' % (
-                ("index.html" if p.name == "README.md" else p.stem + ".html"),
-                ' class="active"' if p == src else "",
-                esc(titles[p.name]))
-            for p in items)
+        nav = '<ol><li><a href="/index.html"%s>Cover</a></li></ol>' % (
+            ' class="active"' if src.name == "README.md" else "")
+        for part, group in parts:
+            nav += '<div class="part">%s</div><ol>' % esc(part)
+            for p in group:
+                nav += '<li><a href="/%s"%s>%s</a></li>' % (
+                    p.stem + ".html",
+                    ' class="active"' if p == src else "",
+                    esc(titles[p.name]))
+            nav += "</ol>"
         md = src.read_text(encoding="utf-8")
         body = render(md)
         name = "index.html" if src.name == "README.md" else src.stem + ".html"
@@ -287,8 +358,8 @@ def build():
 <title>{title} — The X book</title>
 <style>{css}</style></head>
 <body><div class="layout">
-<aside><div class="brand">X</div><div class="sub">the book · 26 chapters</div>
-<nav><ol>{nav}</ol></nav><div class="hint">j / k to turn pages</div></aside>
+<aside><div class="brand">X</div><div class="sub">the book · {count} pages</div>
+<nav>{nav}</nav><div class="hint">j / k to turn pages</div></aside>
 <main><div class="page-meta">The X book</div>
 {body}
 {pager}
@@ -302,7 +373,8 @@ addEventListener('keydown', e => {{
   if (e.key === 'k' && prev) location.href = prev.href;
 }});
 </script></body></html>""".format(title=esc(titles[src.name]), css=CSS, nav=nav,
-                               body=body, pager="\n".join(pager))
+                               body=body, pager="\n".join(pager),
+                               count=len(items) - 1)
         (OUT / name).write_text(page, encoding="utf-8")
     print("built %d pages in %s" % (len(items), OUT))
     return items

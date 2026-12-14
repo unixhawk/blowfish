@@ -61,14 +61,14 @@ class Point {
     y: i64
 }
 
-func distance(a: Point, b: Point): f64 {
-    val dx = (a.x - b.x) as f64
-    val dy = (a.y - b.y) as f64
-    return sqrt(dx * dx + dy * dy)
+func distance_squared(a: Point, b: Point): i64 {
+    val dx = a.x - b.x
+    val dy = a.y - b.y
+    return dx * dx + dy * dy
 }
 
 val p = Point(x: 3, y: 4)
-print("distance:", distance(p, Point(x: 0, y: 0)))
+print("distance squared:", distance_squared(p, Point(x: 0, y: 0)))
 ```
 
 A program is a sequence of declarations and top-level statements. Functions,

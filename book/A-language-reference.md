@@ -83,7 +83,7 @@ for in repeat until wait match try catch throw return break continue self raw`
 
 Types and values:
 
-`bool string list map any i8 i16 i32 i64 u8 u16 u32 u64 usize f32 f64
+`bool string list map any i8 i16 i32 i64 u8 u16 u32 u64 usize f32 f64`
 
 Concurrency:
 
@@ -121,7 +121,7 @@ Classes, enums and interfaces are named types.
 
 - integers: decimal, `0x`, `0b`, `0o`, `_` separators;
 - floats: decimal point and/or exponent;
-- strings: `"..."` with escapes, raw strings;
+- strings: `"..."` with escapes;
 - `true`, `false`, `nil`;
 - lists `[a, b]`;
 - maps `{ key: value }`; identifier keys become strings;
@@ -184,12 +184,12 @@ statement in X, not an expression.
 ### string
 
 `len()`, `trim()`, `upper()`, `lower()`, `contains(s)`, `starts_with(s)`,
-`ends_with(s)`, `split(sep)`, `index_of(s)`.
+`ends_with(s)`, `split(sep)`.
 
 ### list
 
-`len()`, `push(v)`, `pop()`, `has(v)`, `delete(v)`, `clear()`, `contains(v)`,
-`index_of(v)`, `join(sep)`, `reverse()`, `first()`, `last()`.
+`len()`, `push(v)`, `pop()`, `contains(v)`, `index_of(v)`, `join(sep)`,
+`reverse()`, `first()`, `last()`.
 
 ### map
 

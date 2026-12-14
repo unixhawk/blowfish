@@ -15,6 +15,8 @@ TESTING.md
 *.o
 *.d
 a.out
+__pycache__/
+*.pyc
 /blow
 /blow-asan
 /blow-runner

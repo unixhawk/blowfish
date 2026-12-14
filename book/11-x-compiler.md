@@ -57,7 +57,7 @@ The lexer is split by token family:
 
 - `lex_keywords.c` maps words to keywords;
 - `lex_num.c` handles decimal/hex/binary/octal and separators;
-- `lex_str.c` handles escapes and raw strings;
+- `lex_str.c` handles escapes and Unicode escapes;
 - `lex_raw.c` scans `native c { ... }` blocks without interpreting C;
 - `lex_ops.c` handles operators and punctuation.
 

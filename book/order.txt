@@ -1,0 +1,53 @@
+# Part 0 · From zero
+t00-how-computers-work.md
+t01-first-program.md
+t02-variables.md
+t03-numbers.md
+t04-strings.md
+t05-conditions.md
+t06-loops.md
+t07-functions.md
+t08-collections.md
+t09-classes.md
+t10-enums-match-interfaces.md
+t11-errors.md
+t12-concurrency.md
+t13-complete-program.md
+t14-debugging.md
+
+# Part I · Foundations
+01-what-is-a-language.md
+02-source-to-execution.md
+03-assembly.md
+04-memory.md
+05-types.md
+06-compilers.md
+07-bytecode.md
+08-virtual-machines.md
+
+# Part II · The X language
+09-x-language.md
+10-x-syntax.md
+11-x-compiler.md
+12-x-bytecode.md
+13-x-runtime.md
+14-x-concurrency.md
+15-x-native.md
+16-x-hardware.md
+
+# Part III · Engineering
+17-x-tooling.md
+18-x-testing.md
+19-x-performance.md
+20-x-ffi.md
+21-operating-systems.md
+22-security.md
+23-design.md
+24-glossary.md
+25-exercises.md
+26-future.md
+
+# Appendices
+A-language-reference.md
+B-bytecode-reference.md
+C-cli-and-environment.md

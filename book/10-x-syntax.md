@@ -12,7 +12,7 @@ X source is UTF-8. Tokens include:
 - identifiers and keywords;
 - integer literals: decimal, `0x`, `0b`, `0o`, with `_` separators;
 - float literals;
-- strings with escapes and raw strings;
+- strings with escapes;
 - comments: `//` to end of line, `/* ... */` block;
 - operators and punctuation: `+ - * / % & | ^ ~ << >> == != < <= > >= && ||`,
   `=`, `+=` and friends, `. , : ; ( ) [ ] { }`, `..`, `..=`, `->`, `@`.
@@ -165,8 +165,8 @@ class Point {
     x: i64
     y: i64
 
-    func length(): f64 {
-        return sqrt((self.x * self.x + self.y * self.y) as f64)
+    func length_squared(): i64 {
+        return self.x * self.x + self.y * self.y
     }
 }
 ```
@@ -315,7 +315,9 @@ raw {
 ## 10.15 Concurrency syntax
 
 ```x
-val t = task(): i64 { return 42 }
+func work(n: i64): i64 = n * 2
+
+val t = spawn work(21)
 print(t.await())
 
 val th = thread work(1)
@@ -326,10 +328,12 @@ ch.send(1)
 print(ch.recv())
 ch.close()
 
+val ch1 = channel(1)
+val ch2 = channel(1)
 val selected = select([ch1, {ch: ch2, send: 2}], 100)
 ```
 
-- `spawn`/`task` create cooperative tasks; `await` runs and caches.
+- `spawn` creates cooperative tasks; `await` runs and caches the result.
 - `thread` creates an OS thread; `join` returns a primitive/string result or an
   error.
 - `channel(cap)` is buffered; `close` drains; `select` supports receive, send,
