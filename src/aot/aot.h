@@ -118,6 +118,14 @@ typedef struct {
 } AotSym;
 
 typedef struct {
+    StrId   name;
+    uint32_t nparams;
+    TypeId ptype[AOT_MAX_PARAM];
+    TypeId ret;
+    bool   has_ret;
+} AotExtern;
+
+typedef struct {
     Ast       *ast;
     DiagList  *diags;
     FILE      *out;
@@ -137,6 +145,8 @@ typedef struct {
     uint32_t  nenums;
     AotIface  ifaces[16];
     uint32_t  nifaces;
+    AotExtern externs[32];
+    uint32_t  nexterns;
     AotSig    sigs[AOT_MAX_SIG];
     uint32_t  nsigs;
     AotLambda lambdas[AOT_MAX_LAMBDA];
@@ -242,6 +252,14 @@ void aot_loop_enter(Aot *a);
 void aot_loop_leave(Aot *a);
 bool aot_has_try(Aot *a, NodeId id);
 bool aot_emit_class_local(Aot *a, AotSym *s, AotType t, NodeId init);
+
+bool aot_collect_ffi(Aot *a, NodeId program);
+void aot_emit_ffi_protos(Aot *a);
+void aot_emit_native(Aot *a, NodeId program);
+AotExtern *aot_find_extern(Aot *a, StrId name);
+const char *aot_ffi_ctype(Aot *a, TypeId t);
+AotType aot_extern_type(Aot *a, AstNode *call, bool *handled);
+bool aot_extern_call(Aot *a, AstNode *call, AotType *type, bool *handled);
 
 /* Function values and closures (AOT-only subset). */
 bool aot_is_func(AotType t);

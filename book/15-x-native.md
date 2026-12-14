@@ -43,6 +43,7 @@ Values:
 - string `throw`/`try`/`catch` with nested handler unwinding;
 - string-keyed maps with one homogeneous value type;
 - function values and closures with scalar/string captures;
+- `extern func` declarations and `native c` blocks;
 
 Statements/expressions:
 
@@ -232,7 +233,30 @@ type, capture scalars/strings by value, and are called through a per-signature
 invoke helper that checks the tag at run time. Nested lambdas and captures of
 classes, interfaces, lists or other function values are rejected.
 
-## 15.10 Strings and lists
+## 15.10 FFI
+
+`extern func` declares a C function; `native c` embeds raw C in the generated
+translation unit:
+
+```x
+native c {
+int32_t aot_add(int32_t a, int32_t b) {
+    return a + b;
+}
+}
+
+extern func aot_add(a: i32, b: i32): i32
+
+print(aot_add(20, 22))
+```
+
+AOT emits an exact-width prototype (`int32_t`, `size_t`, `double`, `bool`,
+`const char *`) and then the raw block. Calls use the C ABI directly. There is no
+extra signature validation beyond what `cc` performs, so mismatched declarations
+are a link/compile error, not an AOT diagnostic. `extern` parameters and returns
+are limited to primitive and string types.
+
+## 15.11 Strings and lists
 
 Strings are `const char *`. Concatenation and `str()` allocate from the generated
 arena. The arena is destroyed at process exit; there is no per-value `free`.
@@ -243,7 +267,7 @@ indexing, assignment, `len` and `for` are supported. A list must have one elemen
 type; mixed or empty literals are rejected. Growth allocates a new arena block
 and copies the old buffer; the old block is reclaimed only at exit.
 
-## 15.11 Unsupported constructs
+## 15.12 Unsupported constructs
 
 The AOT backend reports `E0400` for:
 
@@ -255,7 +279,6 @@ The AOT backend reports `E0400` for:
 - map parameters/returns/fields, non-string keys, nested maps;
 - nested closures, captures of class/interface/list values, function-valued
   fields, more than four captures;
-- FFI (`extern`, `native c`);
 - `any`-heavy dynamic code;
 - device classes, pointers, slices;
 - nested classes, string slices.
@@ -263,7 +286,7 @@ The AOT backend reports `E0400` for:
 The VM supports these; AOT is a subset. The book is explicit: a feature that
 works in `.neb` may not work in AOT.
 
-## 15.12 Limits and ownership
+## 15.13 Limits and ownership
 
 The generated C uses one arena for strings, lists, maps and closure captures,
 and destroys it at exit. There is no per-value free, so a long-running process
@@ -278,7 +301,7 @@ between `setjmp` and `longjmp` otherwise. Class locals in such functions are
 promoted to arena pointers so the pointer variable can be volatile while the
 object stays ordinary memory.
 
-## 15.13 The native path vs the VM path
+## 15.14 The native path vs the VM path
 
 | Feature | VM | AOT |
 |---|---|---|
@@ -293,7 +316,7 @@ object stays ordinary memory.
 Use the VM for the full language, tests and hardware bytecode. Use AOT for
 short-lived native tools in the supported subset.
 
-## 15.14 Future: LLVM or direct
+## 15.15 Future: LLVM or direct
 
 A production native backend could:
 
@@ -305,17 +328,17 @@ The C99 backend is a deliberate bootstrap: it proves the front end and the
 semantics before investing in a machine-code backend. The book does not claim
 LLVM support today.
 
-## 15.15 What to remember
+## 15.16 What to remember
 
 - AOT emits C99 and uses `cc` for native code.
 - It supports primitives, strings, lists, maps, classes, enums, payload enums,
-  interfaces, string exceptions and function values.
+  interfaces, string exceptions, function values and a C FFI.
 - `--exe` produces a binary in one command.
 - Strings, lists, maps and captures allocate from an arena freed at exit.
 - Lists are pointer handles and alias like VM lists.
 - Maps support iteration but not parameters/returns/fields or non-string keys.
-- Closures have documented subset limits; concurrency, FFI and pointers are
-  VM-only.
+- Closures have documented subset limits; concurrency and pointers are VM-only.
+- FFI is direct C; ABI mismatches surface through the host C compiler.
 - AOT interface values are copied unions; interface methods are primitive/string
   only.
 - LLVM/direct codegen is future work.

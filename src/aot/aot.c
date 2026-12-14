@@ -116,7 +116,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     a.diags = diags;
     AstNode *prog = &ast->nodes[program];
     if (!aot_collect_enums(&a, program) || !aot_collect_classes(&a, program) ||
-        !aot_collect_ifaces(&a, program)) {
+        !aot_collect_ifaces(&a, program) || !aot_collect_ffi(&a, program)) {
         free(a.syms); return false;
     }
     if (!aot_collect_methods(&a)) { free(a.syms); return false; }
@@ -136,6 +136,9 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     aot_emit_map_support(&a);
     aot_emit_fn_support(&a);
     aot_emit_structs(&a); aot_emit_iface_structs(&a);
+    aot_emit_ffi_protos(&a);
+    aot_emit_native(&a, program);
+    fputc('\n', out);
     for (uint32_t i = 0; i < a.nfuncs; i++) {
         AstNode *f = &ast->nodes[a.funcs[i]];
         fprintf(out, "static %s %s(", aot_ctype(&a, a.fret[i]), a.fname[i]);
@@ -171,9 +174,9 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];
         AstNode *n = &ast->nodes[id];
         if (n->kind == N_FUNC || n->kind == N_CLASS || n->kind == N_ENUM ||
-            n->kind == N_INTERFACE) continue;
-        if (n->kind == N_USE || n->kind == N_EXTERN ||
-            n->kind == N_NATIVE) {
+            n->kind == N_INTERFACE || n->kind == N_EXTERN ||
+            n->kind == N_NATIVE) continue;
+        if (n->kind == N_USE) {
             aot_error(&a, n->span, "declaration not supported by the AOT core");
             ok = false;
             break;

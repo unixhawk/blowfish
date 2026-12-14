@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **251 checks** (182 golden + 69 scripts) · `.neb` v22<br>
+> **Status:** v0.1 MVP · **252 checks** (182 golden + 70 scripts) · `.neb` v22<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -237,7 +237,7 @@ limits · **❌** not implemented.
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
 | Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
 | LM3S6965 QEMU image | ✅ | VM + UART executed under qemu-system-arm |
-| Test suite + sanitizers | ✅ | 182 golden + 69 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 182 golden + 70 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -257,7 +257,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 251 checks (182 golden + 69 scripts)
+make test               # builds the test binaries, runs 252 checks (182 golden + 70 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-qemu          # run the LM3S6965 image under QEMU
 make book               # build and serve the book on 127.0.0.1:9797
@@ -697,6 +697,7 @@ the host `cc`, without the VM.
 - string-keyed maps with one homogeneous value type;
 - function values and closures with scalar/string captures;
 - arena allocation with pointer list/map handles and alias semantics;
+- `extern func` declarations and `native c` blocks;
 - simple enums and payload enums with one primitive/string payload, plus `match`;
 - locals, assignment, arithmetic/comparison/bitwise operators;
 - `if`/`else`, `while`, `for i in a..b`, `repeat … until`;
@@ -709,9 +710,9 @@ The generated file is compiled with `cc` and does not contain the VM; `--exe`
 runs that final compile step for you. Class
 inheritance, non-integer collections, payload enums with class or multi-value
 payloads, interface fields, map/function parameters and returns, tasks, channels,
-`Shared` and FFI are rejected with an AOT diagnostic. Generated strings, lists and maps allocate from an arena that
+and `Shared` are rejected with an AOT diagnostic. Generated strings, lists and maps allocate from an arena that
 is destroyed at exit; there is no per-value free, so this path targets
-short-lived native tools rather than long-lived services. Twenty native programs are compiled
+short-lived native tools rather than long-lived services. Twenty-one native programs are compiled
 and checked by the suite.
 
 ## Memory and Gills
@@ -892,7 +893,7 @@ The suite is split by concern:
 | C embedding | 1 |
 | **Total golden** | **182** |
 
-Twelve standalone scripts run as part of the same target and add 69
+Twelve standalone scripts run as part of the same target and add 70
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
 native cwd/quoted-path/nil/libc/slice cases, MCU oversized-input/runtime-error
 cases, and the thread-budget and closed-channel checks. They receive the same `BIN`, `RUNNER`, `MCU` and `ASAN` settings, keep
@@ -922,7 +923,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (251 checks: 182 golden + 69 scripts) and
+- `make test` passes (252 checks: 182 golden + 70 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.

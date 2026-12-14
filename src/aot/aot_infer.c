@@ -117,6 +117,9 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
         AotClass *cl = aot_find_class(a, c->as.ident.name);
         if (cl) return (AotType)(AOT_CLASS_BASE + (int)(cl - a->classes));
         uint32_t ln = 0;
+        bool eh = false;
+        AotType et = aot_extern_type(a, n, &eh);
+        if (eh) return et;
         const char *nm = ast_str(a->ast, c->as.ident.name, &ln);
         if (ln == 3 && memcmp(nm, "len", 3) == 0) return AOT_INT;
         if (ln == 3 && memcmp(nm, "str", 3) == 0) return AOT_STRING;

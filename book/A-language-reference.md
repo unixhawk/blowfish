@@ -276,14 +276,13 @@ Supported: primitives, strings, primitive/string lists, classes with
 primitive/string fields and methods, simple enums, payload enums with one
 primitive/string payload, interfaces with primitive/string methods, string
 `try`/`catch`/`throw`, string-keyed maps with one value type and key/value iteration, function values
-and closures with scalar/string captures, `if`, `while`, range/list `for`, `repeat`,
+and closures with scalar/string captures, `extern func` and `native c` FFI, `if`, `while`, range/list `for`, `repeat`,
 `break`, `continue`, primitive/enum `match`, functions, recursion, `print`, `len`,
 `str`, string concatenation/equality.
 
 Rejected: non-string throws, map parameters/returns/fields, nested maps,
 non-string map keys, nested closures, large/captured class/interface/list values,
-tasks, channels, `Shared`, atoms, FFI, pointers/slices/device classes, nested
-classes, interface fields, non-local interface receivers, payload enums with
+tasks, channels, `Shared`, atoms, pointers/slices/device classes, nested classes, interface fields, non-local interface receivers, payload enums with
 class or multi-value payloads.
 
 ## A.12 What to remember
