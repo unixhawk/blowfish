@@ -153,7 +153,9 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_CALL_VALUE:
         case OP_LOCK_BEGIN:
         case OP_LOCK_END:
+        case OP_SELECT:
             if (!vm_op_dynamic(vm, op, c, &f->ip, f)) return false;
+            if (vm->yielded) return true;
             break;
         case OP_YIELD:
             if (!vm_task_yield(vm)) return false;
@@ -167,9 +169,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
         case OP_PRINT:
             vm_print_stack(vm, vm_read_u32(c, &f->ip));
             break;
-        case OP_POP:
-            (void)vm_pop(vm);
-            break;
+        case OP_POP: (void)vm_pop(vm); break;
         case OP_TRY:
             vm_handler_push(vm, vm_read_u32(c, &f->ip));
             break;

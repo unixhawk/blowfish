@@ -71,6 +71,14 @@ void     vm_atom_free_all(VM *vm);
 bool     vm_channel_send(Channel *ch, Value v, const char **err);
 bool     vm_channel_recv(VM *vm, Channel *ch, Value *out, const char **err);
 bool     vm_channel_close(Channel *ch, const char **err);
+Value    vm_channel_dequeue(Channel *ch);
+Value    vm_channel_adopt(VM *vm, Value v);
+bool     vm_channel_try_recv(VM *vm, Channel *ch, Value *out, bool *ready,
+                             bool *closed, const char **err);
+bool     vm_select(VM *vm, Value list, Value *out, bool *done,
+                   const char **err);
+void     vm_select_pause(VM *vm);
+bool     vm_op_select(VM *vm, uint32_t *ip);
 void     vm_channels_free_all(VM *vm);
 bool     vm_op_lock_begin(VM *vm, const char **err);
 bool     vm_op_lock_end(VM *vm, const char **err);

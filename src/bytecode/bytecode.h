@@ -80,6 +80,7 @@ typedef enum {
     OP_LOCK_BEGIN,
     OP_LOCK_END,
     OP_CAST,
+    OP_SELECT,
     OP_HALT
 } OpCode;
 

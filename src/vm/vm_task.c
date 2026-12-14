@@ -122,6 +122,7 @@ bool vm_task_yield(VM *vm) {
 bool vm_op_dynamic(VM *vm, OpCode op, Chunk *c, uint32_t *ip, Frame *f) {
     const char *err = NULL;
     bool ok;
+    if (op == OP_SELECT) return vm_op_select(vm, ip);
     if (op == OP_CHANNEL) {
         ok = vm_op_channel(vm, &err);
     } else if (op == OP_SHARED) {

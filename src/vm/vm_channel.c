@@ -1,5 +1,6 @@
 #include <pthread.h>
 #include <stdlib.h>
+#include <time.h>
 #include <string.h>
 
 #include "vm_internal.h"
@@ -107,6 +108,26 @@ bool vm_channel_send(Channel *ch, Value v, const char **err) {
     return true;
 }
 
+/* Takes one value out of the ring. The caller holds the lock. */
+Value vm_channel_dequeue(Channel *ch) {
+    Value v = ch->buf[ch->head];
+    ch->buf[ch->head] = value_nil();
+    ch->head = (ch->head + 1) % ch->cap;
+    ch->count--;
+    pthread_cond_signal(&ch->not_full);
+    return v;
+}
+
+/* Moves a channel-owned string into the receiving VM heap. */
+Value vm_channel_adopt(VM *vm, Value v) {
+    if (v.kind != V_STR) return v;
+    char *p = (char *)vm_alloc(vm, (size_t)v.as.str.len + 1);
+    if (v.as.str.len) memcpy(p, v.as.str.s, v.as.str.len);
+    p[v.as.str.len] = '\0';
+    free((void *)v.as.str.s);
+    return value_str(p, v.as.str.len);
+}
+
 bool vm_channel_recv(VM *vm, Channel *ch, Value *out, const char **err) {
     (void)err;
     pthread_mutex_lock(&ch->lock);
@@ -119,22 +140,9 @@ bool vm_channel_recv(VM *vm, Channel *ch, Value *out, const char **err) {
         *out = value_nil();
         return true;
     }
-    Value v = ch->buf[ch->head];
-    ch->buf[ch->head] = value_nil();
-    ch->head = (ch->head + 1) % ch->cap;
-    ch->count--;
-    pthread_cond_signal(&ch->not_full);
+    Value v = vm_channel_dequeue(ch);
     pthread_mutex_unlock(&ch->lock);
-
-    if (v.kind == V_STR) {
-        char *p = (char *)vm_alloc(vm, (size_t)v.as.str.len + 1);
-        if (v.as.str.len) memcpy(p, v.as.str.s, v.as.str.len);
-        p[v.as.str.len] = '\0';
-        free((void *)v.as.str.s);
-        *out = value_str(p, v.as.str.len);
-    } else {
-        *out = v;
-    }
+    *out = vm_channel_adopt(vm, v);
     return true;
 }
 

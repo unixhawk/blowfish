@@ -146,6 +146,15 @@ void compile_call(L *l, AstNode *n) {
         emit_u32(l, argc);
         return;
     }
+    if (lower_name_is(l, callee->as.ident.name, "select")) {
+        if (argc != 1) {
+            diag_l(l, "E0204", n->span, "`select` expects a list of channels");
+            return;
+        }
+        compile_args(l, n);
+        emit_op(l, OP_SELECT);
+        return;
+    }
     if (lower_name_is(l, callee->as.ident.name, "yield")) {
         if (argc != 0) {
             diag_l(l, "E0204", n->span, "`yield` expects no arguments");

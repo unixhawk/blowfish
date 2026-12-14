@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **208 checks** (163 golden + 45 scripts) · `.neb` v16<br>
+> **Status:** v0.1 MVP · **209 checks** (164 golden + 45 scripts) · `.neb` v17<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -98,10 +98,10 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **163** golden + **45** script assertions |
+| Automated checks | **164** golden + **45** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
-| Bytecode | `.neb` **v16**, deterministic, FNV-1a checksum |
+| Bytecode | `.neb` **v17**, deterministic, FNV-1a checksum |
 | Host platform | Linux/POSIX (pthreads, `dlopen` for native sidecars) |
 | Core profile | freestanding static x86-64, no libc, no pthread |
 | Largest source file | **200 lines** |
@@ -114,7 +114,7 @@ atomics, closures, host functions, `extern func`, `native c` extraction and
 linking, the C embedding API, the freestanding core profile.
 
 **Not implemented yet:** value semantics for classes, layout intrinsics
-(`size_of`, `align_of`, `offset_of`), channel `select`, `Shared` of
+(`size_of`, `align_of`, `offset_of`), channel send-select, `Shared` of
 `ref`/pointer values, native returns other than `u8` views, a real MCU board
 port, cubes, `.neb` signing, and embedding execution limits/JSON errors.
 
@@ -188,7 +188,7 @@ limits · **❌** not implemented.
 | `yield()` | ✅ | gives up the remaining timeslice |
 | Preemption | ✅ | deterministic instruction quantum, FIFO |
 | `thread` / `join` | ✅ | POSIX, isolated VM/Gills |
-| Channels | 🟡 | primitives/strings, `close`, blocking; no `select` |
+| Channels | 🟡 | primitives/strings, `close`, `select([...])`, blocking |
 | `Shared` | 🟡 | mutex + deep copies, `lock(f)`; no `ref` values |
 | `atom` | 🟡 | bool/int/float `load`/`store`, explicit orderings |
 | Channels/Shared across threads | ✅ | handles are shareable; values are copied |
@@ -217,7 +217,7 @@ limits · **❌** not implemented.
 | `blow` and `blow-runner` | ✅ | runner refuses `.x` |
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
-| Test suite + sanitizers | ✅ | 163 golden + 45 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 164 golden + 45 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -237,7 +237,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 208 checks (163 golden + 45 scripts)
+make test               # builds the test binaries, runs 209 checks (164 golden + 45 scripts)
 make test-asan          # the same suite with ASan + UBSan
 ```
 
@@ -563,6 +563,10 @@ print(counter.get())    // 2000
 - `join()` returns a primitive or string result; globals are isolated.
 - Channels carry primitives and strings with blocking `send`/`recv`; `close()`
   wakes waiters and lets receivers drain buffered values, then observe `nil`.
+- `select([ch1, ch2])` blocks until one channel has a value and returns
+  `[index, value]`, or `nil` once every channel is closed. It scans from a
+  rotating offset and yields between passes, so it works with `spawn` tasks and
+  OS threads.
 - `Shared` deep-copies primitives, strings, lists and maps/classes, so no heap
   pointer crosses a thread boundary. `s.lock(f)` holds the mutex while
   `f(current)` runs; the callback result is stored, or the mutated argument
@@ -572,13 +576,14 @@ print(counter.get())    // 2000
 
 ### Concurrency limits
 
-- Channels are buffered (capacity ≥ 1); `close()` is supported, `select` is not.
+- Channels are buffered (capacity ≥ 1); `close()` and receive-side `select`
+  are supported. There are no send cases, `default` arms or timeouts.
 - `Shared` map keys must be strings; cycles are rejected at depth 32.
 - A `lock` callback parameter is an immutable binding; use `var y = x` to
   mutate fields of the copy.
 - A blocked `send`/`recv` parks the OS thread, so do not share a channel
   between cooperative tasks on the same VM unless you know it cannot block.
-- There is no channel `select`, timeout or cancellation.
+- There is no channel send-select, timeout or cancellation.
 - Threads share one Gills budget, so the configured limit applies to the sum of
   all live thread heaps.
 - `thread` is POSIX-only; the core profile excludes concurrency.
@@ -815,7 +820,7 @@ The suite is split by concern:
 | lexer | 7 |
 | parser + parser errors | 20 |
 | verifier + verifier errors | 40 |
-| `tests/lang` programs | 58 |
+| `tests/lang` programs | 59 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -823,7 +828,7 @@ The suite is split by concern:
 | MCU core profile | 3 |
 | Gills memory trace | 1 |
 | C embedding | 1 |
-| **Total golden** | **163** |
+| **Total golden** | **164** |
 
 Ten standalone negative scripts run as part of the same target and add 45
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
@@ -855,7 +860,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (208 checks: 163 golden + 45 scripts) and
+- `make test` passes (209 checks: 164 golden + 45 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
@@ -911,8 +916,8 @@ These are current limits, not hidden surprises.
 - Host globals do not persist between `blow_run_source` calls.
 - `Shared` performs deep copies; it is not a zero-copy shared-memory model.
 - `Shared` map keys must be strings; cycles are rejected at depth 32.
-- Channels are buffered primitives and strings; `close` is supported, but
-  there is no `select` or timeout.
+- Channels are buffered primitives and strings; `close` and receive-side
+  `select` are supported, but there are no send cases or timeouts.
 - `yield`/`await` inside a lock callback are rejected.
 - The GC is stop-the-world; the core profile keeps it over a static arena.
 - Closures cannot cross thread boundaries.
@@ -938,7 +943,7 @@ These are current limits, not hidden surprises.
 
 ### Stability
 
-- `.neb` v16 is not a stable ABI.
+- `.neb` v17 is not a stable ABI.
 - The embedding API is v0 and may change.
 - No compatibility promise before v1.0.
 

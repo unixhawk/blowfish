@@ -196,13 +196,13 @@ runtime.
   this means the bytecode can sit directly in flash.
 - **Integrity**: hash at build time, optional signature, verification at load time.
 
-`.neb` header v16, implemented now (little-endian, no padding):
+`.neb` header v17, implemented now (little-endian, no padding):
 
 | Field | Bytes | Meaning |
 |---|---|---|
 | magic | 4 | `BLOW` |
-| version | 2 | `16` |
-| flags | 2 | `0` in v16 |
+| version | 2 | `17` |
+| flags | 2 | `0` in v17 |
 | hash | 4 | FNV-1a over the body |
 | main_chunk | 4 | the index of the start chunk |
 | global_count | 4 | the number of globals |
@@ -213,7 +213,7 @@ runtime.
 
 The body, in order: chunks (code, constant pool, arity, local_count),
 names, methods `(class, name, chunk, arity)`, fields `(class, name)`.
-Constants accepted in v16: `nil`, `bool`, `int`, `float`, `string`.
+Constants accepted in v17: `nil`, `bool`, `int`, `float`, `string`.
 
 `blow build file.x [file.neb]` produces the file; `blow run file.neb`
 loads it without the lexer/parser. The byte sequence is deterministic for the same
@@ -521,6 +521,9 @@ Rules:
 - `close()` lets the consumer drain what remains. In v0 the next `recv`
   returns `nil`, and a `send` on a closed channel is a runtime error. The
   catchable `E0606` exception is the v1 target.
+- `select([ch1, ch2])` is the v0 receive-side select: it blocks until one
+  channel is ready and returns `[index, value]`, or `nil` when every channel
+  is closed. Send cases, `default` and timeouts are not implemented yet.
 - **A single consumer** produces a deterministic message order. With more
   consumers, the order is nondeterministic.
 - The values sent follow the rules from "Memory boundary": primitives by

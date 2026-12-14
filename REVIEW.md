@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 208 checks: 163 golden + 45 scripts
+make test            # 209 checks: 164 golden + 45 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -117,7 +117,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 163 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 164 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
 - Ten standalone negative scripts add 45 assertions: malformed `.neb`
@@ -125,7 +125,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
   errors, the thread-budget check and the closed-channel send check.
   `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
   environment and a timeout; stderr and exit codes are preserved.
-- `as` casts, nested `match`, enum identity, channel strings/close, thread
+- `as` casts, nested `match`, enum identity, channel strings/close/select, thread
   failure reporting, the shared thread budget and `u8` slice returns each have
   tests in this total.
 - Suite code lives in `tests/suites/*.sh`; `tests/run.sh` is only the driver
@@ -192,7 +192,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    so send/recv can cross threads.
 5. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v16** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+6. **`.neb` v17** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 8. **The GC is stop-the-world on the host**; no write barriers, weak refs or
