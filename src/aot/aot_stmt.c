@@ -88,7 +88,7 @@ bool aot_stmt(Aot *a, NodeId id) {
             }
         }
         if (t == AOT_BAD) t = it;
-        if (t == AOT_BAD || t == AOT_VOID) { aot_error(a, n->span, "cannot infer local type"); return false; }
+        if (t == AOT_BAD || t == AOT_VOID || t == AOT_NIL) { aot_error(a, n->span, "cannot infer local type"); return false; }
         AotSym *s = aot_declare(a, n->as.var.name, t);
         if (!s) return false;
         if (aot_is_class(t) && a->volatile_locals) {
@@ -104,7 +104,8 @@ bool aot_stmt(Aot *a, NodeId id) {
             if (aot_is_iface(t)) fputs("((AotIfaceVal){0})", a->out);
             else if (aot_is_func(t)) fputs("((AotFn){0})", a->out);
             else fputs(t == AOT_BOOL ? "false" : t == AOT_FLOAT ? "0.0"
-                      : t == AOT_STRING ? "NULL" : "0", a->out);
+                      : t == AOT_STRING ? "NULL"
+                      : t == AOT_SELECT ? "((AotSelect){0})" : "0", a->out);
         }
         fputs(";\n", a->out);
         return true;

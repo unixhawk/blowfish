@@ -16,6 +16,7 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
     case N_FLOAT: return AOT_FLOAT;
     case N_STRING: return AOT_STRING;
     case N_BOOL: return AOT_BOOL;
+    case N_NIL: return AOT_NIL;
     case N_IDENT: {
         AotSym *s = aot_find(a, n->as.ident.name);
         if (s) return s->type;
@@ -59,6 +60,11 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
     case N_INDEX: {
         AotType ot = aot_infer(a, n->as.index.object, ok);
         if (!*ok) { *ok = false; return AOT_BAD; }
+        if (ot == AOT_SELECT) {
+            AotType et = aot_select_index_type(a, n->as.index.index);
+            if (et == AOT_BAD) { *ok = false; return AOT_BAD; }
+            return et;
+        }
         if (aot_is_map(ot)) return aot_map_value(ot);
         if (!aot_is_list(ot)) { *ok = false; return AOT_BAD; }
         return aot_list_elem(ot);
@@ -145,6 +151,7 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
             return m->ret;
         }
         if (c->kind != N_IDENT) { *ok = false; return AOT_BAD; }
+        if (aot_select_name(a, c->as.ident.name)) return AOT_SELECT;
         AotClass *cl = aot_find_class(a, c->as.ident.name);
         if (cl) return (AotType)(AOT_CLASS_BASE + (int)(cl - a->classes));
         uint32_t ln = 0;

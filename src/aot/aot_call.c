@@ -58,6 +58,9 @@ bool aot_call(Aot *a, NodeId id, AotType *type) {
     handled = false;
     if (!aot_extern_call(a, n, type, &handled)) return false;
     if (handled) return true;
+    handled = false;
+    if (!aot_select_call(a, n, type, &handled)) return false;
+    if (handled) return true;
     if (c->kind != N_IDENT) {
         aot_error(a, n->span, "only named functions are supported");
         return false;

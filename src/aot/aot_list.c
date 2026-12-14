@@ -39,6 +39,21 @@ bool aot_index_expr(Aot *a, AstNode *n, AotType *type) {
         aot_error(a, n->span, "unsupported AOT index object");
         return false;
     }
+    if (ot == AOT_SELECT) {
+        AotType et = aot_select_index_type(a, n->as.index.index);
+        if (et == AOT_BAD) {
+            aot_error(a, n->span,
+                      "AOT select result index must be 0 (index) or 1 (value)");
+            return false;
+        }
+        fprintf(a->out, et == AOT_INT ? "aot_select_index("
+                                      : "aot_select_value(");
+        AotType ot2;
+        if (!aot_expr(a, n->as.index.object, &ot2)) return false;
+        fputc(')', a->out);
+        *type = et;
+        return true;
+    }
     if (aot_is_map(ot)) return aot_map_index_expr(a, n, ot, type);
     if (!aot_is_list(ot)) {
         aot_error(a, n->span, "AOT indexing supports lists and maps");

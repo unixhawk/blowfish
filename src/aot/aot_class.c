@@ -21,6 +21,7 @@ const char *aot_ctype(Aot *a, AotType t) {
     case AOT_STRING: return "const char *";
     case AOT_VOID: return "void";
     case AOT_DYN: return "AotDyn";
+    case AOT_SELECT: return "AotSelect"; case AOT_NIL: return "void";
     case AOT_CHAN: return "AotChan *";
     case AOT_SHARED: return "AotShared *";
     case AOT_LIST_INT: case AOT_LIST_FLOAT:

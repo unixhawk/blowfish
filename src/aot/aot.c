@@ -139,7 +139,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     aot_emit_map_support(&a);
     aot_emit_atom_support(&a);
     aot_emit_thread_support(&a);
-    aot_emit_channel_support(&a);
+    aot_emit_channel_support(&a); aot_emit_select_support(&a);
     aot_emit_fn_support(&a);
     aot_emit_shared_support(&a);
     aot_emit_task_support(&a);

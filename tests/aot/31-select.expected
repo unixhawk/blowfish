@@ -1,0 +1,8 @@
+ready: 1 7
+nonnil: true
+timeout: true
+nonblock: true
+map: 0 hi
+value: 0 40 42
+closed: true
+default: 0 nil

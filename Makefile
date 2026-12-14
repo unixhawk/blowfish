@@ -84,6 +84,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/aot/aot_atom.c \
         src/aot/aot_thread.c src/aot/aot_thread_call.c \
         src/aot/aot_channel.c \
+        src/aot/aot_select.c src/aot/aot_select_emit.c \
         src/aot/aot_shared.c \
         src/aot/aot_shared_emit.c \
         src/aot/aot_task.c src/aot/aot_task_call.c \

@@ -38,6 +38,8 @@ typedef enum {
     AOT_ATOM_INT,
     AOT_ATOM_FLOAT,
     AOT_ATOM_BOOL,
+    AOT_SELECT,
+    AOT_NIL,
     AOT_BAD
 } AotType;
 
@@ -305,6 +307,10 @@ AotType aot_channel_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
 bool aot_channel_method_call(Aot *a, AstNode *call, AotType *type,
                              bool *handled);
 void aot_emit_channel_support(Aot *a);
+bool aot_select_name(Aot *a, StrId id);
+AotType aot_select_index_type(Aot *a, NodeId index);
+bool aot_select_call(Aot *a, AstNode *call, AotType *type, bool *handled);
+void aot_emit_select_support(Aot *a);
 bool aot_is_shared(AotType t);
 AotType aot_shared_type_of(Aot *a, AstNode *call);
 bool aot_shared_call(Aot *a, AstNode *call, AotType *type, bool *handled);

@@ -122,6 +122,18 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
             aot_error(a, n->span, "unsupported binary operator");
             return false;
         }
+        if ((op == TK_EQ_EQ || op == TK_BANG_EQ) &&
+            ((l == AOT_SELECT && r == AOT_NIL) ||
+             (l == AOT_NIL && r == AOT_SELECT))) {
+            NodeId sel = l == AOT_SELECT ? n->as.binary.lhs
+                                         : n->as.binary.rhs;
+            fputs(op == TK_EQ_EQ ? "(!(" : "((", a->out);
+            AotType st;
+            if (!aot_expr(a, sel, &st)) return false;
+            fputs(").ok)", a->out);
+            *type = AOT_BOOL;
+            return true;
+        }
         if (l == AOT_DYN || r == AOT_DYN) {
             AotType t = l == AOT_DYN ? r : l;
             if (t != AOT_INT && t != AOT_FLOAT && t != AOT_BOOL) {
