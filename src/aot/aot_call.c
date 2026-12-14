@@ -32,6 +32,12 @@ bool aot_call(Aot *a, NodeId id, AotType *type) {
     if (!aot_map_call(a, n, type, &handled)) return false;
     if (handled) return true;
     handled = false;
+    if (!aot_shared_call(a, n, type, &handled)) return false;
+    if (handled) return true;
+    handled = false;
+    if (!aot_shared_method_call(a, n, type, &handled)) return false;
+    if (handled) return true;
+    handled = false;
     if (!aot_channel_call(a, n, type, &handled)) return false;
     if (handled) return true;
     handled = false;

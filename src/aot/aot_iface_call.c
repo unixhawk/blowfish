@@ -112,6 +112,7 @@ bool aot_expr_as(Aot *a, NodeId id, AotType want, AotType *got) {
                           have == AOT_FLOAT ? "aot_box_f64" :
                           have == AOT_STRING ? "aot_box_str" :
                           have == AOT_CHAN ? "aot_box_chan" :
+                          have == AOT_SHARED ? "aot_box_shared" :
                           have == AOT_INT ? "aot_box_i64" : NULL;
         if (!box) {
             aot_error(a, a->ast->nodes[id].span,
@@ -129,6 +130,7 @@ bool aot_expr_as(Aot *a, NodeId id, AotType want, AotType *got) {
                             want == AOT_FLOAT ? "aot_unbox_f64" :
                             want == AOT_STRING ? "aot_unbox_str" :
                             want == AOT_CHAN ? "aot_unbox_chan" :
+                            want == AOT_SHARED ? "aot_unbox_shared" :
                             want == AOT_INT ? "aot_unbox_i64" : NULL;
         if (!unbox) {
             aot_error(a, a->ast->nodes[id].span,

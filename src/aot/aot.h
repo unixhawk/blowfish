@@ -26,6 +26,7 @@ typedef enum {
     AOT_MAP_BOOL,
     AOT_MAP_STRING,
     AOT_CHAN,
+    AOT_SHARED,
     AOT_ATOM_INT,
     AOT_ATOM_FLOAT,
     AOT_ATOM_BOOL,
@@ -293,6 +294,13 @@ AotType aot_channel_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
 bool aot_channel_method_call(Aot *a, AstNode *call, AotType *type,
                              bool *handled);
 void aot_emit_channel_support(Aot *a);
+bool aot_is_shared(AotType t);
+AotType aot_shared_type_of(Aot *a, AstNode *call);
+bool aot_shared_call(Aot *a, AstNode *call, AotType *type, bool *handled);
+AotType aot_shared_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
+bool aot_shared_method_call(Aot *a, AstNode *call, AotType *type,
+                            bool *handled);
+void aot_emit_shared_support(Aot *a);
 
 /* Function values and closures (AOT-only subset). */
 bool aot_is_func(AotType t);

@@ -47,6 +47,7 @@ Values:
 - atomics with int/float/bool payloads and explicit orderings;
 - POSIX threads with typed arguments, result values and `join`;
 - bounded channels with blocking send/recv, close and dynamic payloads;
+- `Shared` mutex cells with get/set/add/lock;
 
 Statements/expressions:
 
@@ -271,7 +272,7 @@ typedef struct { _Atomic bool v; } AotAtomBool;
 
 `load(order)` and `store(value, order)` accept `relaxed`, `acquire`, `release`
 and `seqcst`, mapped to the corresponding `memory_order_*` constants. Atoms are
-available now; `Shared` and tasks are the next concurrency slice.
+available now; tasks are the next concurrency slice.
 
 ## 15.12 Threads
 
@@ -310,7 +311,25 @@ dynamic value that can be printed, passed to a typed context, or used in a
 binary expression with a concrete numeric operand. `close` rejects further
 sends and wakes receivers; draining a closed channel returns `nil`.
 
-## 15.14 Strings and lists
+## 15.14 Shared
+
+`Shared(value)` is a mutex-protected `AotDyn` cell:
+
+```x
+val counter = Shared(0)
+counter.add(1)
+print(counter.get())
+```
+
+- `get()` locks, copies the dynamic value, unlocks;
+- `set(v)` replaces it;
+- `add(n)` adds int+int or float+float and throws on type mismatch;
+- `lock(f)` holds the mutex while a `(T)->T` callback runs, stores the result,
+  and unlocks on both normal return and a thrown exception via `setjmp`;
+- `Shared` values are primitive/string/channel/shared handles; class deep-copy
+  rules are not implemented in AOT yet.
+
+## 15.15 Strings and lists
 
 Strings are `const char *`. Concatenation and `str()` allocate from the generated
 arena. The arena is destroyed at process exit; there is no per-value `free`.
@@ -321,14 +340,14 @@ indexing, assignment, `len` and `for` are supported. A list must have one elemen
 type; mixed or empty literals are rejected. Growth allocates a new arena block
 and copies the old buffer; the old block is reclaimed only at exit.
 
-## 15.15 Unsupported constructs
+## 15.16 Unsupported constructs
 
 The AOT backend reports `E0400` for:
 
 - inheritance (it does not exist in X);
 - interface fields, non-local interface receivers, class/interface casts;
 - payload enums with class or multi-value payloads;
-- tasks and `Shared`;
+- tasks;
 - non-string throw values;
 - map parameters/returns/fields, non-string keys, nested maps;
 - nested closures, captures of class/interface/list values, function-valued
@@ -340,7 +359,7 @@ The AOT backend reports `E0400` for:
 The VM supports these; AOT is a subset. The book is explicit: a feature that
 works in `.neb` may not work in AOT.
 
-## 15.16 Limits and ownership
+## 15.17 Limits and ownership
 
 The generated C uses one arena for strings, lists, maps and closure captures,
 and destroys it at exit. There is no per-value free, so a long-running process
@@ -355,7 +374,7 @@ between `setjmp` and `longjmp` otherwise. Class locals in such functions are
 promoted to arena pointers so the pointer variable can be volatile while the
 object stays ordinary memory.
 
-## 15.17 The native path vs the VM path
+## 15.18 The native path vs the VM path
 
 | Feature | VM | AOT |
 |---|---|---|
@@ -364,7 +383,8 @@ object stays ordinary memory.
 | GC | yes | no |
 | threads | yes | yes (pthreads subset) |
 | channels | yes | yes (bounded FIFO) |
-| Shared/tasks | yes | no |
+| Shared | yes | yes (mutex cell) |
+| tasks | yes | no |
 | startup | load/verify | map/relocate |
 | speed | interpreter | native |
 | debugging | custom | gdb/standard |
@@ -372,7 +392,7 @@ object stays ordinary memory.
 Use the VM for the full language, tests and hardware bytecode. Use AOT for
 short-lived native tools in the supported subset.
 
-## 15.18 Future: LLVM or direct
+## 15.19 Future: LLVM or direct
 
 A production native backend could:
 
@@ -384,19 +404,19 @@ The C99 backend is a deliberate bootstrap: it proves the front end and the
 semantics before investing in a machine-code backend. The book does not claim
 LLVM support today.
 
-## 15.19 What to remember
+## 15.20 What to remember
 
 - AOT emits C99 and uses `cc` for native code.
 - It supports primitives, strings, lists, maps, classes, enums, payload enums,
-  interfaces, string exceptions, function values, C FFI, atoms, threads and
-  channels.
+  interfaces, string exceptions, function values, C FFI, atoms, threads,
+  channels and `Shared`.
 - `--exe` produces a binary in one command.
 - Strings, lists, maps and captures allocate from an arena freed at exit.
 - Lists are pointer handles and alias like VM lists.
 - Maps support iteration but not parameters/returns/fields or non-string keys.
 - Closures have documented subset limits; concurrency and pointers are VM-only.
 - FFI is direct C; ABI mismatches surface through the host C compiler.
-- Atoms, threads and channels are implemented; `Shared` and tasks are still
+- Atoms, threads, channels and `Shared` are implemented; tasks are still
   VM-only. The arena has no mutex yet.
 - AOT interface values are copied unions; interface methods are primitive/string
   only.

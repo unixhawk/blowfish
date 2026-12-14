@@ -20,6 +20,7 @@ const char *aot_ctype(Aot *a, AotType t) {
     case AOT_VOID: return "void";
     case AOT_DYN: return "AotDyn";
     case AOT_CHAN: return "AotChan *";
+    case AOT_SHARED: return "AotShared *";
     case AOT_LIST_INT: case AOT_LIST_FLOAT:
     case AOT_LIST_BOOL: case AOT_LIST_STRING: return "AotList *";
     case AOT_MAP_INT: case AOT_MAP_FLOAT:
@@ -63,7 +64,6 @@ AotClass *aot_class(Aot *a, AotType t) {
     int i = (int)t - AOT_CLASS_BASE;
     return (i >= 0 && (uint32_t)i < a->nclasses) ? &a->classes[i] : NULL;
 }
-
 AotClass *aot_find_class(Aot *a, StrId name) {
     for (uint32_t i = 0; i < a->nclasses; i++) {
         if (a->classes[i].name == name) return &a->classes[i];

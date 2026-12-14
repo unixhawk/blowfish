@@ -18,7 +18,7 @@ AotType aot_thread_ret(AotType t) {
 
 static bool supported(AotType t) {
     return t == AOT_INT || t == AOT_BOOL || t == AOT_FLOAT ||
-           t == AOT_STRING || t == AOT_CHAN || t == AOT_VOID;
+           t == AOT_STRING || t == AOT_CHAN || t == AOT_SHARED || t == AOT_VOID;
 }
 
 static const char *box_fn(AotType t) {
@@ -26,6 +26,7 @@ static const char *box_fn(AotType t) {
     if (t == AOT_FLOAT) return "aot_box_f64";
     if (t == AOT_STRING) return "aot_box_str";
     if (t == AOT_CHAN) return "aot_box_chan";
+    if (t == AOT_SHARED) return "aot_box_shared";
     return "aot_box_i64";
 }
 
@@ -42,11 +43,13 @@ void aot_emit_thread_support(Aot *a) {
         "static AotDyn aot_box_f64(double v) { AotDyn d; memset(&d,0,sizeof d); d.tag=3; d.f=v; return d; }\n"
         "static AotDyn aot_box_str(const char *v) { AotDyn d; memset(&d,0,sizeof d); d.tag=4; d.s=v; return d; }\n"
         "static AotDyn aot_box_chan(void *v) { AotDyn d; memset(&d,0,sizeof d); d.tag=5; d.p=v; return d; }\n"
+        "static AotDyn aot_box_shared(void *v) { AotDyn d; memset(&d,0,sizeof d); d.tag=6; d.p=v; return d; }\n"
         "static int64_t aot_unbox_i64(AotDyn d) { if (d.tag != 1) aot_throw(\"thread argument type mismatch\"); return d.i; }\n"
         "static bool aot_unbox_bool(AotDyn d) { if (d.tag != 2) aot_throw(\"thread argument type mismatch\"); return d.b; }\n"
         "static double aot_unbox_f64(AotDyn d) { if (d.tag != 3) aot_throw(\"thread argument type mismatch\"); return d.f; }\n"
         "static const char *aot_unbox_str(AotDyn d) { if (d.tag != 4) aot_throw(\"thread argument type mismatch\"); return d.s; }\n"
         "static void *aot_unbox_chan(AotDyn d) { if (d.tag != 5) aot_throw(\"thread argument type mismatch\"); return d.p; }\n"
+        "static void *aot_unbox_shared(AotDyn d) { if (d.tag != 6) aot_throw(\"thread argument type mismatch\"); return d.p; }\n"
         "static AotThread *aot_thread_start(void *(*fn)(void *), AotDyn *args, uint32_t n) {\n"
         "    AotThread *t = (AotThread *)aot_alloc(sizeof *t); memset(t, 0, sizeof *t);\n"
         "    t->argc = n;\n"
@@ -87,7 +90,8 @@ void aot_emit_thread_wrappers(Aot *a) {
             const char *get = pt == AOT_BOOL ? "aot_unbox_bool" :
                               pt == AOT_FLOAT ? "aot_unbox_f64" :
                               pt == AOT_STRING ? "aot_unbox_str" :
-                              pt == AOT_CHAN ? "aot_unbox_chan" : "aot_unbox_i64";
+                              pt == AOT_CHAN ? "aot_unbox_chan" :
+                              pt == AOT_SHARED ? "aot_unbox_shared" : "aot_unbox_i64";
             fprintf(a->out, "    %s a%u = %s(t->args[%u]);\n",
                     aot_ctype(a, pt), p, get, p);
         }
