@@ -121,6 +121,20 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
             aot_error(a, n->span, "unsupported binary operator");
             return false;
         }
+        if (l == AOT_DYN || r == AOT_DYN) {
+            AotType t = l == AOT_DYN ? r : l;
+            if (t != AOT_INT && t != AOT_FLOAT && t != AOT_BOOL) {
+                aot_error(a, n->span, "dynamic operand needs a numeric type");
+                return false;
+            }
+            fputc('(', a->out);
+            if (!aot_expr_as(a, n->as.binary.lhs, t, &l)) return false;
+            fprintf(a->out, " %s ", opn);
+            if (!aot_expr_as(a, n->as.binary.rhs, t, &r)) return false;
+            fputc(')', a->out);
+            *type = bin_bool(op) ? AOT_BOOL : t;
+            return true;
+        }
         bool handled = false;
         if (!aot_string_binary(a, n, op, l, r, type, &handled)) return false;
         if (handled) return true;

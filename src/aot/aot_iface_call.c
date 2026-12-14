@@ -106,6 +106,41 @@ bool aot_expr_as(Aot *a, NodeId id, AotType want, AotType *got) {
     bool ok = true;
     AotType have = aot_infer(a, id, &ok);
     if (!ok) return aot_expr(a, id, got);
+    if (want == AOT_DYN) {
+        if (have == AOT_DYN) return aot_expr(a, id, got);
+        const char *box = have == AOT_BOOL ? "aot_box_bool" :
+                          have == AOT_FLOAT ? "aot_box_f64" :
+                          have == AOT_STRING ? "aot_box_str" :
+                          have == AOT_CHAN ? "aot_box_chan" :
+                          have == AOT_INT ? "aot_box_i64" : NULL;
+        if (!box) {
+            aot_error(a, a->ast->nodes[id].span,
+                      "value cannot be boxed into an AotDyn");
+            return false;
+        }
+        fprintf(a->out, "%s(", box);
+        if (!aot_expr(a, id, got)) return false;
+        fputc(')', a->out);
+        *got = AOT_DYN;
+        return true;
+    }
+    if (have == AOT_DYN) {
+        const char *unbox = want == AOT_BOOL ? "aot_unbox_bool" :
+                            want == AOT_FLOAT ? "aot_unbox_f64" :
+                            want == AOT_STRING ? "aot_unbox_str" :
+                            want == AOT_CHAN ? "aot_unbox_chan" :
+                            want == AOT_INT ? "aot_unbox_i64" : NULL;
+        if (!unbox) {
+            aot_error(a, a->ast->nodes[id].span,
+                      "AotDyn needs a concrete static type here");
+            return false;
+        }
+        fprintf(a->out, "%s(", unbox);
+        if (!aot_expr(a, id, got)) return false;
+        fputc(')', a->out);
+        *got = want;
+        return true;
+    }
     if (aot_is_func(want)) {
         if (!aot_is_func(have)) {
             aot_error(a, a->ast->nodes[id].span,

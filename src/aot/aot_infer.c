@@ -95,6 +95,8 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
         }
         AotType atom = aot_atom_type_of(a, n);
         if (atom != AOT_BAD) return atom;
+        AotType chan = aot_channel_type_of(a, n);
+        if (chan != AOT_BAD) return chan;
         if (c->kind == N_MEMBER) {
             AotType et = aot_enum_call_type(a, n);
             if (et != AOT_BAD) return et;
@@ -106,6 +108,9 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
             }
             if (*ok && aot_is_thread(ot)) {
                 return aot_thread_method_type(a, n, ot, ok);
+            }
+            if (*ok && aot_is_chan(ot)) {
+                return aot_channel_method_type(a, n, ot, ok);
             }
             if (*ok && aot_is_map(ot)) {
                 return aot_map_method_type(a, n, ot, ok);

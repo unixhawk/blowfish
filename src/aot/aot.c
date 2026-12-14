@@ -21,6 +21,7 @@ AotType aot_type(Aot *a, TypeId t) {
     if (!strcmp(s, "bool")) return AOT_BOOL;
     if (!strcmp(s, "f32") || !strcmp(s, "f64")) return AOT_FLOAT;
     if (!strcmp(s, "string")) return AOT_STRING;
+    if (!strcmp(s, "channel")) return AOT_CHAN;
     if (!strcmp(s, "void")) return AOT_VOID;
     AotClass *c = aot_find_class(a, n->as.type.name);
     if (c) return (AotType)(AOT_CLASS_BASE + (int)(c - a->classes));
@@ -139,6 +140,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     aot_emit_map_support(&a);
     aot_emit_atom_support(&a);
     aot_emit_thread_support(&a);
+    aot_emit_channel_support(&a);
     aot_emit_fn_support(&a);
     aot_emit_structs(&a); aot_emit_iface_structs(&a);
     aot_emit_ffi_protos(&a);

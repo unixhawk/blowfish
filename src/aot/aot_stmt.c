@@ -40,6 +40,7 @@ static bool emit_print(Aot *a, AstNode *call) {
             aot_error(a, a->ast->nodes[eid].span, "unsupported print value");
             return false;
         }
+        if (t == AOT_DYN) { AotType e; fputs("    aot_dyn_print(", a->out); if (!aot_expr(a, eid, &e)) return false; fputs(");\n", a->out); continue; }
         if (t == AOT_INT) fputs("    printf(\"%lld\", (long long)(", a->out);
         else if (t == AOT_FLOAT) fputs("    printf(\"%g\", (double)(", a->out);
         else if (t == AOT_BOOL) fputs("    printf(\"%s\", (", a->out);
@@ -96,7 +97,7 @@ bool aot_stmt(Aot *a, NodeId id) {
         fprintf(a->out, "    %s%s %s = ", aot_ctype(a, t),
                 a->volatile_locals ? " volatile" : "", s->cname);
         if (n->as.var.init != BLOW_NONE) {
-            if (aot_is_iface(t) || aot_is_func(t)) {
+            if (n->as.var.has_type || aot_is_iface(t) || aot_is_func(t)) {
                 if (!aot_expr_as(a, n->as.var.init, t, &it)) return false;
             } else if (!aot_expr(a, n->as.var.init, &it)) return false;
         } else {
@@ -121,9 +122,7 @@ bool aot_stmt(Aot *a, NodeId id) {
         }
         AotType vt;
         fprintf(a->out, "    %s%s %s ", s->is_ptr ? "*" : "", s->cname, op);
-        if (aot_is_iface(s->type) || aot_is_func(s->type)) {
-            if (!aot_expr_as(a, n->as.assign.value, s->type, &vt)) return false;
-        } else if (!aot_expr(a, n->as.assign.value, &vt)) return false;
+        if (!aot_expr_as(a, n->as.assign.value, s->type, &vt)) return false;
         fputs(";\n", a->out);
         return true;
     }

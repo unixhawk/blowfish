@@ -18,6 +18,8 @@ const char *aot_ctype(Aot *a, AotType t) {
     case AOT_FLOAT: return "double";
     case AOT_STRING: return "const char *";
     case AOT_VOID: return "void";
+    case AOT_DYN: return "AotDyn";
+    case AOT_CHAN: return "AotChan *";
     case AOT_LIST_INT: case AOT_LIST_FLOAT:
     case AOT_LIST_BOOL: case AOT_LIST_STRING: return "AotList *";
     case AOT_MAP_INT: case AOT_MAP_FLOAT:
@@ -68,7 +70,6 @@ AotClass *aot_find_class(Aot *a, StrId name) {
     }
     return NULL;
 }
-
 int aot_find_field(AotClass *c, StrId name) {
     for (uint32_t i = 0; i < c->nfields; i++) {
         if (c->fname[i] == name) return (int)i;
@@ -78,7 +79,6 @@ int aot_find_field(AotClass *c, StrId name) {
 static AotType class_type(Aot *a, AotClass *c) {
     return (AotType)(AOT_CLASS_BASE + (int)(c - a->classes));
 }
-
 bool aot_collect_classes(Aot *a, NodeId program) {
     AstNode *prog = &a->ast->nodes[program];
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
