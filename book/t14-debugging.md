@@ -581,4 +581,4 @@ func name(c: Color): string {
   equality, shared references, missing return, missing `await`.
 - A bug is not fixed until there is a test that would have caught it.
 
-Next: [chapter 1, what is a programming language?](01-what-is-a-language.md)
+Next: [cookbook: small programs with expected output](t15-cookbook.md)

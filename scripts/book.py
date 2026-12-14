@@ -84,6 +84,7 @@ code {
   background: rgba(0,0,0,.06);
   padding: 1px 5px;
   border-radius: 4px;
+  color: #4b2fb3;
 }
 pre {
   background: var(--code-bg);
@@ -93,8 +94,78 @@ pre {
   overflow-x: auto;
   margin: 18px 0 22px;
   font: 13.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  tab-size: 4;
 }
 pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+.codeblock {
+  margin: 20px 0 26px;
+  border: 1px solid #2f2a23;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #1d1a16;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px 7px 16px;
+  background: #15130f;
+  border-bottom: 1px solid #2f2a23;
+  color: #9c9385;
+  font: 11px/1.3 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.code-head .lang { color: #c9bfae; }
+.code-head button {
+  border: 1px solid #3b342b;
+  background: #201c17;
+  color: #a9a091;
+  border-radius: 5px;
+  padding: 3px 9px;
+  font: 10px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.code-head button:hover { color: #f0e9dc; border-color: #5a4d3d; }
+.codeblock pre {
+  margin: 0;
+  padding: 14px 0 16px 14px;
+  border-radius: 0;
+  background: transparent;
+  white-space: pre;
+  overflow-x: auto;
+}
+.codeblock pre code {
+  display: block;
+  min-width: max-content;
+  font: 13px/1.62 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #e7e0d4;
+}
+.line { display: block; min-height: 1.62em; padding-right: 18px; }
+.line[data-ln]::before {
+  content: attr(data-ln);
+  display: inline-block;
+  width: 3.1em;
+  margin-right: 1.15em;
+  text-align: right;
+  color: #5d5548;
+  user-select: none;
+}
+.line:hover { background: rgba(255,255,255,.025); }
+.tok-comment { color: #7d8b70; font-style: italic; }
+.tok-keyword { color: #c792ea; }
+.tok-type { color: #82aaff; }
+.tok-string { color: #c3e88d; }
+.tok-number { color: #f78c6c; }
+.tok-const { color: #ffcb6b; }
+.tok-func { color: #8bd5ff; }
+.tok-annotation { color: #f07178; }
+.tok-pre { color: #f78c6c; }
+.tok-var { color: #ffcb6b; }
 blockquote {
   margin: 18px 0;
   padding: 14px 18px;
@@ -123,6 +194,239 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 34px 0; }
 
 def esc(s):
     return html.escape(s, quote=False)
+
+
+X_KEYWORDS = set("""
+use pub val var const func fn class interface enum extern native from
+if else while for in repeat until wait match try catch throw return
+break continue self raw spawn thread as
+""".split())
+X_TYPES = set("""
+bool string list map any i8 i16 i32 i64 u8 u16 u32 u64 usize f32 f64
+ptr slice ref channel Shared atom task thread
+""".split())
+X_CONSTANTS = {"true", "false", "nil"}
+X_BUILTINS = set("""
+print str len grant yield select size_of align_of offset_of
+relaxed acquire release seqcst
+""".split())
+C_KEYWORDS = set("""
+auto break case char const continue default do double else enum extern
+float for goto if inline int long register restrict return short signed
+sizeof static struct switch typedef union unsigned void volatile while
+""".split())
+C_TYPES = set("""
+int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t
+size_t ssize_t bool char short int long float double void
+""".split())
+PY_KEYWORDS = set("""
+and as assert async await break class continue def del elif else except
+finally for from global if import in is lambda nonlocal not or pass raise
+return try while with yield
+""".split())
+SH_KEYWORDS = set("""
+if then else elif fi for in do done while case esac function echo printf
+export local read cd return exit set
+""".split())
+ASM_REGISTERS = set("""
+r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15
+sp lr pc x0 x1 x2 x3 x29 x30 ra zero a0 a1 a2
+""".split())
+
+NUM_RE = re.compile(
+    r"0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|"
+    r"\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?\d+)?"
+    r"(?:usize|u64|u32|u16|u8|i64|i32|i16|i8|f32|f64)?")
+
+
+def tok(cls, text):
+    return '<span class="tok-%s">%s</span>' % (
+        cls, html.escape(text, quote=False))
+
+
+def word_class(word, lang, next_char):
+    if lang in ("x", "blow"):
+        if word in X_CONSTANTS:
+            return "const"
+        if word in X_KEYWORDS:
+            return "keyword"
+        if word in X_TYPES:
+            return "type"
+        if word in X_BUILTINS or next_char == "(":
+            return "func"
+    elif lang == "c":
+        if word in ("NULL", "true", "false"):
+            return "const"
+        if word in C_KEYWORDS:
+            return "keyword"
+        if word in C_TYPES:
+            return "type"
+        if next_char == "(":
+            return "func"
+    elif lang == "python":
+        if word in ("True", "False", "None"):
+            return "const"
+        if word in PY_KEYWORDS:
+            return "keyword"
+        if next_char == "(":
+            return "func"
+    elif lang == "sh":
+        if word in SH_KEYWORDS:
+            return "keyword"
+    elif lang == "asm":
+        if word.lower() in ASM_REGISTERS:
+            return "type"
+        if word.endswith(":"):
+            return "func"
+    elif lang == "json":
+        if word in ("true", "false", "null"):
+            return "const"
+    return ""
+
+
+def normal_lang(lang):
+    lang = (lang or "text").strip().lower()
+    if lang in ("blow", "x"):
+        return "x"
+    if lang in ("bash", "shell", "sh"):
+        return "sh"
+    if lang in ("asm", "assembly"):
+        return "asm"
+    if lang in ("c", "h"):
+        return "c"
+    if lang in ("py", "python"):
+        return "python"
+    if lang in ("json",):
+        return "json"
+    if lang in ("", "text", "output", "console", "plain", "console-output"):
+        return "text"
+    return lang
+
+
+def highlight_line(line, lang, in_block):
+    if lang == "text":
+        return html.escape(line, quote=False), False
+    out = []
+    i = 0
+    n = len(line)
+    line_comment = "//" if lang in ("x", "c") else (
+        "#" if lang in ("sh", "python") else (";" if lang == "asm" else ""))
+    block_comment = lang in ("x", "c")
+    quotes = '"' if lang in ("x", "c", "json") else (
+        '"\'' if lang in ("sh", "python") else '"')
+
+    while i < n:
+        if in_block:
+            j = line.find("*/", i)
+            if j < 0:
+                out.append(tok("comment", line[i:]))
+                return "".join(out), True
+            out.append(tok("comment", line[i:j + 2]))
+            i = j + 2
+            in_block = False
+            continue
+
+        c = line[i]
+
+        if block_comment and line.startswith("/*", i):
+            j = line.find("*/", i + 2)
+            if j < 0:
+                out.append(tok("comment", line[i:]))
+                return "".join(out), True
+            out.append(tok("comment", line[i:j + 2]))
+            i = j + 2
+            continue
+
+        if line_comment and line.startswith(line_comment, i):
+            out.append(tok("comment", line[i:]))
+            break
+
+        if lang == "c" and c == "#" and not line[:i].strip():
+            out.append(tok("pre", line[i:]))
+            break
+
+        if lang == "x" and c == "@":
+            j = i + 1
+            while j < n and (line[j].isalnum() or line[j] == "_"):
+                j += 1
+            out.append(tok("annotation", line[i:j]))
+            i = j
+            continue
+
+        if c in quotes:
+            quote = c
+            j = i + 1
+            while j < n:
+                if line[j] == "\\" and lang != "sh":
+                    j += 2
+                    continue
+                if line[j] == quote:
+                    j += 1
+                    break
+                j += 1
+            out.append(tok("string", line[i:j]))
+            i = j
+            continue
+
+        if lang == "sh" and c == "$":
+            j = i + 1
+            while j < n and (line[j].isalnum() or line[j] == "_"):
+                j += 1
+            out.append(tok("var", line[i:j]))
+            i = j
+            continue
+
+        if c.isdigit():
+            m = NUM_RE.match(line, i)
+            if m:
+                out.append(tok("number", m.group(0)))
+                i = m.end()
+                continue
+
+        if c.isalpha() or c == "_":
+            j = i + 1
+            while j < n and (line[j].isalnum() or line[j] == "_"):
+                j += 1
+            word = line[i:j]
+            k = j
+            while k < n and line[k] in " \t":
+                k += 1
+            nxt = line[k] if k < n else ""
+            cls = word_class(word, lang, nxt)
+            out.append(tok(cls, word) if cls else html.escape(word, quote=False))
+            i = j
+            continue
+
+        out.append(html.escape(c, quote=False))
+        i += 1
+    return "".join(out), in_block
+
+
+def code_block(code, lang):
+    norm = normal_lang(lang)
+    lines = code.split("\n")
+    rendered = []
+    in_block = False
+    for line in lines:
+        body, in_block = highlight_line(line, norm, in_block)
+        rendered.append(body)
+    numbered = norm != "text"
+    parts = []
+    for idx, body in enumerate(rendered, 1):
+        attr = ' data-ln="%d"' % idx if numbered else ""
+        parts.append('<span class="line"%s>%s</span>' % (attr, body))
+    labels = {
+        "x": "X", "c": "C", "sh": "Shell", "asm": "Assembly",
+        "python": "Python", "json": "JSON", "text": "Text",
+    }
+    label = labels.get(norm, norm.upper() or "Text")
+    cls = re.sub(r"[^a-z0-9_-]", "", norm) or "text"
+    return (
+        '<div class="codeblock"><div class="code-head">'
+        '<span class="lang">%s</span>'
+        '<button class="copy" type="button">copy</button></div>'
+        '<pre><code class="language-%s">%s</code></pre></div>'
+    ) % (esc(label), cls, "".join(parts))
 
 
 def inline(text):
@@ -203,8 +507,7 @@ def render(md):
                 i += 1
             if i < n:
                 i += 1
-            cls = ' class="language-%s"' % esc(lang) if lang else ""
-            out.append("<pre><code%s>%s</code></pre>" % (cls, esc("\n".join(buf))))
+            out.append(code_block("\n".join(buf), lang))
             continue
         # heading
         m = re.match(r"^(#{1,6})\s+(.*)$", line)
@@ -371,6 +674,22 @@ addEventListener('keydown', e => {{
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (e.key === 'j' && next) location.href = next.href;
   if (e.key === 'k' && prev) location.href = prev.href;
+}});
+document.querySelectorAll('.codeblock .copy').forEach(btn => {{
+  btn.addEventListener('click', () => {{
+    if (!navigator.clipboard) {{ btn.textContent = 'unavailable'; return; }}
+    const block = btn.closest('.codeblock');
+    const code = block.querySelector('code');
+    const lines = code.querySelectorAll('.line');
+    let text = code.innerText;
+    if (lines.length > 1 && text.indexOf('\\n') === -1) {{
+      text = Array.from(lines).map(line => line.innerText).join('\\n');
+    }}
+    navigator.clipboard.writeText(text.replace(/\\n+$/, '')).then(() => {{
+      btn.textContent = 'copied';
+      setTimeout(() => {{ btn.textContent = 'copy'; }}, 1200);
+    }}).catch(() => {{ btn.textContent = 'failed'; }});
+  }});
 }});
 </script></body></html>""".format(title=esc(titles[src.name]), css=CSS, nav=nav,
                                body=body, pager="\n".join(pager),

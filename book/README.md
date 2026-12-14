@@ -8,7 +8,7 @@ to use it, but how programming languages work underneath: tokens, trees, types,
 IR, assembly, bytecode, virtual machines, linkers, memory, concurrency, and the
 distance between a source file and a running machine.
 
-> Version: X 0.1 · a 15-part from-zero course, 26 chapters, 3 references
+> Version: X 0.1 · a 16-part from-zero course, 26 chapters, 3 references
 > The compiler still lives behind the historical `blow` command and the
 > `.neb` bytecode format; the language and project are X.
 
@@ -16,7 +16,7 @@ distance between a source file and a running machine.
 
 The book is written in four layers.
 
-0. **From zero (Part 0, chapters 0.1–0.15).** What a computer is, what a program
+0. **From zero (Part 0, chapters 0.1–0.16).** What a computer is, what a program
    is, and every basic construct — variables, numbers, strings, conditions,
    loops, functions, collections, classes, enums, errors, concurrency — explained
    slowly, with complete examples and exercises. No prior programming knowledge
@@ -86,6 +86,7 @@ bytecode in flash ──► freestanding VM ──► UART / MMIO / interrupts
 | 0.13 | [Concurrency: tasks, threads and channels](t12-concurrency.md) |
 | 0.14 | [A complete program, step by step](t13-complete-program.md) |
 | 0.15 | [Debugging and thinking like a programmer](t14-debugging.md) |
+| 0.16 | [Cookbook: small programs with expected output](t15-cookbook.md) |
 
 ### Part I · Foundations
 
@@ -142,6 +143,8 @@ bytecode in flash ──► freestanding VM ──► UART / MMIO / interrupts
 - **Gotcha** boxes describe mistakes that cost real debugging time.
 - Code is X unless a chapter is explicitly about C, assembly or another
   language.
+- Source blocks are syntax-highlighted, numbered and copyable. `text` blocks are
+  literal output or diagrams and are left unhighlighted.
 - The historical executable is still `blow`, and bytecode files still end in
   `.neb`. The book uses “X” for the language and project.
 - The book is intentionally implementation-first: every claim points at a file,

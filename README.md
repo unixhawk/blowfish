@@ -23,7 +23,7 @@ renaming the CLI and ABI is a separate migration.
 
 ---
 
-> **Book:** [The X book](book/README.md) — a 15-part from-zero course, 26 chapters
+> **Book:** [The X book](book/README.md) — a 16-part from-zero course, 26 chapters
 > and reference appendices, from “what is a computer” to assembly, bytecode, VMs,
 > AOT, hardware and operating systems. Run `make book` and open
 > `http://127.0.0.1:9797/`.
