@@ -1,4 +1,4 @@
-# Blowfish — review guide (v0)
+# X — review guide (v0)
 
 This document is for a full review of the current implementation: what exists,
 what it guarantees, what is missing and where the risks are. The full
@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 237 checks: 182 golden + 55 scripts
+make test            # 241 checks: 182 golden + 59 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -120,7 +120,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 - 182 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
-- Twelve standalone scripts add 55 assertions: malformed `.neb`
+- Twelve standalone scripts add 59 assertions: malformed `.neb`
   fixtures, native cwd/quoted-path/nil/libc/slice cases, MCU input/runtime
   errors, the thread-budget check and the closed-channel send check.
   `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
@@ -184,8 +184,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    IRQ install/enable API; the VM stays out of interrupt context. The
    LM3S6965 QEMU port executes the VM and UART end to end (`make test-qemu`);
    the RP2040 image is linked but still not run on a board. `blow aot` emits
-   standalone C99 for primitives, strings, loops, simple `match`, functions and
-   `print`, without the VM.
+   standalone C99 for primitives, strings, integer lists, classes, simple enums,
+   loops, `match`, functions and `print`, without the VM.
    `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,

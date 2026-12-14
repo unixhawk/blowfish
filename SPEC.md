@@ -1,4 +1,4 @@
-# Blowfish — Specification
+# X — Specification
 
 Version: `0.1.0-draft`
 Status: design + v0 MVP (see STATUS.md for what runs today)
@@ -17,7 +17,7 @@ Conventions for reading the document:
 
 ### 1.1 Scope
 
-Blowfish is an **embedded** scripting language: it runs inside a host
+X is an **embedded** scripting language: it runs inside a host
 process written in C, which explicitly injects all its capabilities
 (I/O, time, hardware). The host decides what the script can do; the script has no
 implicit access to anything.
@@ -70,7 +70,7 @@ separation of responsibilities.
 ### 2.1 Why PHP is relevant, not ridiculous
 
 PHP was designed as a scripting language **embeddable in a host process**
-(the web server). That is exactly the problem Blowfish solves, with a different
+(the web server). That is exactly the problem X solves, with a different
 host. From PHP we take the integration model and the ordered maps; we refuse
 the loosely-typed model.
 
@@ -84,7 +84,7 @@ These are things the language will **never** have, not merely
 - Auto-vivification of data structures.
 - Implicit global variables.
 - Unspecified evaluation order.
-- Undefined behavior in code written in Blowfish. The only declared exception
+- Undefined behavior in code written in X. The only declared exception
   is `native`, where C can do anything.
 - Errors that return `nil` instead of signaling.
 
@@ -1770,7 +1770,7 @@ written by hand in C.
 
 | Guarantee | Mechanism |
 |---|---|
-| no undefined behavior in Blowfish code | every access is validated against a live region; `native` is the declared exception |
+| no undefined behavior in X code | every access is validated against a live region; `native` is the declared exception |
 | no access outside grants | pointers cannot be forged from integers |
 | no dangling pointers | per-region generations |
 | C-compatible layout | `@repr(C)` |
@@ -1927,7 +1927,7 @@ language from verified examples, not from guesses.
 
 | # | Decision | Status | Reason |
 |---|---|---|---|
-| 001 | Language name: **Blowfish**, binary `blow` | ✅ | renamed from Neura (decision 091); name risks consciously accepted |
+| 001 | Language name: **X**, binary `blow` | ✅ | renamed from Neura (decision 091); name risks consciously accepted |
 | 002 | Embedded scripting language, implemented in **C11** | ✅ | project requirement |
 | 003 | ~~Tree-walking interpreter in v0.1~~ | ↩ | superseded by decision 021 |
 | 004 | Memory through an **arena**, no GC in v0.1 | ✅ | determinism, feasibility on MCU |
@@ -2017,7 +2017,7 @@ language from verified examples, not from guesses.
 | 088 | Grants live as long as the VM; explicit revocation | ✅ | simple and predictable |
 | 089 | `[stack]` in `cube.toml` for the workspace | ✅ | fewer files |
 | 090 | Fields have the class's visibility; no per-field `pub` | ✅ | less configuration in v0.1 |
-| 091 | Rename **Neura → Blowfish**; **Neuron → Gills**; C prefix `blow_` / `Blowfish*` | ✅ | product decision; the documents keep the trace of the rename |
+| 091 | Rename **Neura → X**; **Neuron → Gills**; C prefix `blow_` / `X*` | ✅ | product decision; the documents keep the trace of the rename |
 
 ---
 
@@ -2063,7 +2063,7 @@ called `cube`.
 
 ### 14.1 Vocabulary
 
-| Term | Cargo | Blowfish |
+| Term | Cargo | X |
 |---|---|---|
 | package | crate | **cube** |
 | manifest | `Cargo.toml` | **`cube.toml`** |
@@ -2205,7 +2205,7 @@ not what syntax you use.
 - Reusing vendor drivers, which already exist in C.
 - Performance-critical code: CRC, cryptography, DSP filters.
 - ISRs and startup stay in C, where they belong.
-- An existing project can adopt Blowfish without rewriting what works.
+- An existing project can adopt X without rewriting what works.
 
 ### 15.2 Syntax
 
@@ -2240,11 +2240,11 @@ Grammar:
 nativeDecl ::= "native" "c" block_c
 ```
 
-`block_c` is **C text captured verbatim**, not tokenized by the Blowfish lexer.
+`block_c` is **C text captured verbatim**, not tokenized by the X lexer.
 
 Lexing rule: after `native c {`, the lexer enters raw mode and counts the
 braces, ignoring those inside `"..."`, `'...'`, `//` and `/* */`.
-It returns to Blowfish mode after the corresponding closing brace. `native`
+It returns to X mode after the corresponding closing brace. `native`
 blocks do not nest.
 
 Being real C, the preprocessor works inside the block. This does not
@@ -2263,7 +2263,7 @@ error.
 
 ### 15.3 `extern func`
 
-Declares a C symbol with Blowfish types. It has no body; the symbol is resolved at
+Declares a C symbol with X types. It has no body; the symbol is resolved at
 link time, either from `native c` or from the functions registered by the host.
 
 ```ebnf
@@ -2276,7 +2276,7 @@ externDecl ::= "extern" "func" IDENT "(" [ params ] ")" [ ":" type ]
 
 ### 15.4 Type mapping
 
-| Blowfish | C |
+| X | C |
 |---|---|
 | `u8` … `u64` | `uint8_t` … `uint64_t` |
 | `i8` … `i64` | `int8_t` … `int64_t` |
@@ -2374,7 +2374,7 @@ That is why `native` is an escape hatch, just like `raw`: explicit, searchable w
 - **Chunk** — a compiled function: code, constant pool, frame size.
 - **Convolutions** — the optimization pipeline; each pass is a
   **filter**.
-- **Cube** — a distribution unit of Blowfish code (package).
+- **Cube** — a distribution unit of X code (package).
 - **Filter** — an individual pass in Convolutions.
 - **Grant** — a region of memory granted to the script by the host, with
   permissions, endianness and generation.
@@ -2411,7 +2411,7 @@ That is why `native` is an escape hatch, just like `raw`: explicit, searchable w
   becomes true; it is not a loop and does not burn CPU.
 - **native** — a block of C code compiled at build time and linked into the host;
   an escape hatch for UB and arbitrary execution.
-- **extern** — a Blowfish declaration of a C symbol, without a body, resolved at
+- **extern** — a X declaration of a C symbol, without a body, resolved at
   link time.
 
 ---

@@ -1,4 +1,4 @@
-# Blowfish — implementation practices (slice 2: AST + parser)
+# X — implementation practices (slice 2: AST + parser)
 
 Status: research, December 2026.
 Purpose: not to reinvent what Rust, Zig, Go, Clang and Elm have already
@@ -130,7 +130,7 @@ the UX:
 
 **Rust** has a style guide that applies directly to us:
 
-| rustc rule | Application to Blowfish |
+| rustc rule | Application to X |
 |---|---|
 | level, code, message, primary span, secondary spans, notes, help | the extended `BlowfishError` model |
 | lowercase messages, without a final period | yes |

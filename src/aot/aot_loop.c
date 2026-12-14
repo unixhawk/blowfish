@@ -9,8 +9,31 @@ bool aot_for(Aot *a, AstNode *n) {
         return false;
     }
     AstNode *r = &a->ast->nodes[n->as.for_.iterable];
+    bool iok = true;
+    AotType it = aot_infer(a, n->as.for_.iterable, &iok);
+    if (iok && it == AOT_LIST_INT) {
+        AstNode *obj = r;
+        if (obj->kind != N_IDENT) {
+            aot_error(a, n->span, "AOT list iteration requires a local list");
+            return false;
+        }
+        AotSym *ls = aot_find(a, obj->as.ident.name);
+        if (!ls) return false;
+        size_t mark = aot_mark(a);
+        AotSym *s = aot_declare(a, n->as.for_.name, AOT_INT);
+        if (!s) return false;
+        uint32_t ix = a->vcounter++;
+        fprintf(a->out, "    for (size_t i%u = 0; i%u < %s.len; i%u++) {\n",
+                ix, ix, ls->cname, ix);
+        fprintf(a->out, "        int64_t %s = %s.data[i%u];\n", s->cname,
+                ls->cname, ix);
+        bool body = aot_block(a, n->as.for_.body);
+        fputs("    }\n", a->out);
+        aot_restore(a, mark);
+        return body;
+    }
     if (r->kind != N_RANGE) {
-        aot_error(a, n->span, "AOT for supports integer ranges only");
+        aot_error(a, n->span, "AOT for supports integer ranges and lists");
         return false;
     }
     bool ok = true;
@@ -59,13 +82,13 @@ bool aot_match(Aot *a, AstNode *n) {
     bool ok = true;
     AotType st = aot_infer(a, n->as.match.scrutinee, &ok);
     if (!ok || (st != AOT_INT && st != AOT_BOOL && st != AOT_FLOAT &&
-                st != AOT_STRING)) {
-        aot_error(a, n->span, "AOT match supports primitive scrutinees only");
+                st != AOT_STRING && !aot_is_enum(st))) {
+        aot_error(a, n->span, "AOT match supports primitives and enums");
         return false;
     }
     char tmp[24];
     snprintf(tmp, sizeof(tmp), "m%u", a->vcounter++);
-    fprintf(a->out, "    %s %s = ", aot_ctype(st), tmp);
+    fprintf(a->out, "    %s %s = ", aot_ctype(a, st), tmp);
     AotType t;
     if (!aot_expr(a, n->as.match.scrutinee, &t)) return false;
     fputs(";\n", a->out);
@@ -83,6 +106,18 @@ bool aot_match(Aot *a, AstNode *n) {
             }
             fputs("    }\n", a->out);
             return true;
+        }
+        if (pat->kind == N_PAT_IDENT && aot_is_enum(st)) {
+            int64_t tag = 0;
+            if (!aot_enum_pattern(a, st, pat, &tag)) return false;
+            fputs(first ? "    if (" : "    else if (", a->out);
+            fprintf(a->out, "%s == %lld) {\n", tmp, (long long)tag);
+            if (!arm_body(a, arm->as.match_arm.body, mark, BLOW_NONE, st)) {
+                return false;
+            }
+            fputs("    }\n", a->out);
+            first = false;
+            continue;
         }
         if (pat->kind == N_PAT_IDENT) {
             fputs(first ? "    {\n" : "    else {\n", a->out);

@@ -1,7 +1,7 @@
-# Blowfish — coverage analysis against Rust, Zig and Go
+# X — coverage analysis against Rust, Zig and Go
 
 Status: research, October 2026.
-Purpose: identifying the real differences between Blowfish and the three
+Purpose: identifying the real differences between X and the three
 reference languages, with a verdict for each.
 
 ---
@@ -32,7 +32,7 @@ How to read the verdicts:
 
 ### 2.1 Types
 
-| Construct | Rust | Zig | Go | Blowfish | Verdict |
+| Construct | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | parametric generics | ✅ | ✅ (comptime) | ✅ (1.18+) | ❌ | ⚠️ |
 | const generics | ✅ | ✅ | ❌ | ❌ | ⚠️ |
@@ -56,7 +56,7 @@ and `match`.
 
 ### 2.2 Memory
 
-| Construct | Rust | Zig | Go | Blowfish | Verdict |
+| Construct | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | GC | ❌ | ❌ | ✅ | ✅ host / arena MCU | ⭐ |
 | ownership + borrow checker | ✅ | ❌ | ❌ | ❌ | ❌ refused |
@@ -72,7 +72,7 @@ descriptors) are released manually in `catch`, which leads to leaks.
 
 ### 2.3 Concurrency
 
-| Construct | Rust | Zig | Go | Blowfish | Verdict |
+| Construct | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | cooperative tasks | ✅ async | ⚠️ in progress | ✅ goroutines | ✅ `spawn` | ⭐ deterministic |
 | threads | ✅ | ✅ | ✅ | ✅ `thread` | ✅ |
@@ -91,7 +91,7 @@ to children; a server needs a cancellation tree, like `context` in Go.
 
 ### 2.4 Errors
 
-| Construct | Rust | Zig | Go | Blowfish | Verdict |
+| Construct | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | exceptions | ❌ | ❌ | ❌ | ✅ | ✅ |
 | errors as values | ✅ `Result` | ✅ error union | ✅ `error` | ✅ status at FFI | ✅ |
@@ -104,7 +104,7 @@ verbose compared to `?`.
 
 ### 2.5 Metaprogramming
 
-| Construct | Rust | Zig | Go | Blowfish | Verdict |
+| Construct | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | macros | ✅ | ❌ | ❌ | ❌ | ❌ refused |
 | compile-time evaluation | ⚠️ `const fn` | ✅ comptime | ❌ | ⚠️ `constExpr` | ⚠️ |
@@ -118,7 +118,7 @@ replace generics, macros, reflection and folding. We only have `constExpr` and
 
 ### 2.6 Modules and packages
 
-| Construct | Rust | Zig | Go | Blowfish | Verdict |
+| Construct | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | modules | ✅ | ✅ | ✅ | ✅ `::` | ✅ |
 | packages | ✅ Cargo | ✅ `build.zig.zon` | ✅ modules | ✅ `cube` | ✅ |
@@ -132,7 +132,7 @@ replace generics, macros, reflection and folding. We only have `constExpr` and
 
 ### 2.7 Tools
 
-| Tool | Rust | Zig | Go | Blowfish | Verdict |
+| Tool | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | formatter | ✅ rustfmt | ✅ `zig fmt` | ✅ gofmt | ⏸ `cube fmt` | ⚠️ |
 | tests in the language | ✅ | ✅ | ✅ | ⚠️ external | ⚠️ |
@@ -146,7 +146,7 @@ replace generics, macros, reflection and folding. We only have `constExpr` and
 
 ### 2.8 Interop and portability
 
-| Construct | Rust | Zig | Go | Blowfish | Verdict |
+| Construct | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | C FFI | ✅ | ✅ | ✅ cgo | ✅ `native c` | ⭐ inline |
 | C++ | ⚠️ bindgen | ✅ | ❌ | ⚠️ through C | ⚠️ |
@@ -157,7 +157,7 @@ replace generics, macros, reflection and folding. We only have `constExpr` and
 
 ### 2.9 Safety
 
-| Aspect | Rust | Zig | Go | Blowfish | Verdict |
+| Aspect | Rust | Zig | Go | X | Verdict |
 |---|---|---|---|---|---|
 | memory safety | ⭐ compile time | ✅ safe modes | ✅ GC | ✅ runtime checks | ✅ |
 | data races | ⭐ compile time | ❌ | ⚠️ detector | ✅ type rules | ✅ |

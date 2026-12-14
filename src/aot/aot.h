@@ -16,13 +16,44 @@ typedef enum {
     AOT_FLOAT,
     AOT_STRING,
     AOT_VOID,
+    AOT_LIST_INT,
     AOT_BAD
 } AotType;
+
+#define AOT_CLASS_BASE 1000
+#define AOT_ENUM_BASE 2000
+#define AOT_MAX_CLASS 32
+#define AOT_MAX_FIELD 16
+
+typedef struct {
+    NodeId  node;
+    StrId   name;
+    char    cname[16];
+    uint32_t nfields;
+    StrId   fname[AOT_MAX_FIELD];
+    char    fcname[AOT_MAX_FIELD][8];
+    AotType ftype[AOT_MAX_FIELD];
+} AotClass;
+
+typedef struct {
+    int     cls;
+    NodeId  node;
+    char    cname[12];
+    AotType ret;
+} AotMethod;
+
+typedef struct {
+    StrId   name;
+    uint32_t nvars;
+    StrId   vname[16];
+    int64_t tag[16];
+} AotEnum;
 
 typedef struct {
     StrId    name;
     char     cname[32];
     AotType  type;
+    bool     is_ptr;
 } AotSym;
 
 typedef struct {
@@ -37,13 +68,20 @@ typedef struct {
     char       fname[64][16];
     AotType    fret[64];
     uint32_t   nfuncs;
+    AotClass   classes[AOT_MAX_CLASS];
+    uint32_t   nclasses;
+    AotMethod methods[64];
+    uint32_t  nmethods;
+    AotEnum   enums[32];
+    uint32_t  nenums;
     int        errors;
 } Aot;
 
 bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags);
 
 AotType aot_type(Aot *a, TypeId t);
-const char *aot_ctype(AotType t);
+const char *aot_ctype(Aot *a, AotType t);
+const char *aot_list_elem_ctype(AotType t);
 AotSym *aot_find(Aot *a, StrId name);
 AotSym *aot_declare(Aot *a, StrId name, AotType type);
 size_t aot_mark(Aot *a);
@@ -61,5 +99,31 @@ bool aot_block(Aot *a, NodeId id);
 bool aot_for(Aot *a, AstNode *n);
 bool aot_repeat(Aot *a, AstNode *n);
 bool aot_match(Aot *a, AstNode *n);
+bool aot_list_literal(Aot *a, AstNode *n, AotType *type);
+bool aot_index_expr(Aot *a, AstNode *n, AotType *type);
+bool aot_list_push_call(Aot *a, AstNode *call, bool *handled);
+bool aot_index_assign(Aot *a, AstNode *assign, bool *handled);
+bool aot_is_class(AotType t);
+bool aot_is_enum(AotType t);
+bool aot_collect_enums(Aot *a, NodeId program);
+AotEnum *aot_find_enum(Aot *a, StrId name);
+AotEnum *aot_enum(Aot *a, AotType t);
+AotType aot_enum_type(Aot *a, AotEnum *e);
+bool aot_enum_member(Aot *a, AstNode *member, AotType *type);
+bool aot_enum_pattern(Aot *a, AotType t, AstNode *pat, int64_t *tag);
+AotClass *aot_find_class(Aot *a, StrId name);
+AotClass *aot_class(Aot *a, AotType t);
+int aot_find_field(AotClass *c, StrId name);
+bool aot_collect_classes(Aot *a, NodeId program);
+void aot_emit_structs(Aot *a);
+bool aot_class_constructor(Aot *a, AstNode *call, AotType *type);
+bool aot_class_field(Aot *a, AstNode *member, AotType *type);
+bool aot_class_field_set(Aot *a, AstNode *assign, bool *handled);
+bool aot_collect_methods(Aot *a);
+void aot_emit_method_protos(Aot *a);
+bool aot_emit_methods(Aot *a);
+bool aot_class_method_call(Aot *a, AstNode *call, AotType *type,
+                           bool *handled);
+AotMethod *aot_find_method(Aot *a, AotClass *c, StrId name);
 
 #endif /* BLOW_AOT_H */

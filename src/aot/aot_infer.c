@@ -25,6 +25,19 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
         AotType t = aot_infer(a, n->as.unary.operand, ok);
         return (TokenKind)n->as.unary.op == TK_BANG ? AOT_BOOL : t;
     }
+    case N_LIST: {
+        if (n->as.list.items.count == 0) { *ok = false; return AOT_BAD; }
+        for (uint32_t i = 0; i < n->as.list.items.count; i++) {
+            NodeId xid = a->ast->extra[n->as.list.items.start + i];
+            if (aot_infer(a, xid, ok) != AOT_INT) { *ok = false; return AOT_BAD; }
+        }
+        return AOT_LIST_INT;
+    }
+    case N_INDEX: {
+        AotType ot = aot_infer(a, n->as.index.object, ok);
+        if (!*ok || ot != AOT_LIST_INT) { *ok = false; return AOT_BAD; }
+        return AOT_INT;
+    }
     case N_BINARY: {
         TokenKind op = (TokenKind)n->as.binary.op;
         AotType l = aot_infer(a, n->as.binary.lhs, ok);
@@ -35,9 +48,32 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
         if (bin_bool(op)) return AOT_BOOL;
         return (l == AOT_FLOAT || r == AOT_FLOAT) ? AOT_FLOAT : AOT_INT;
     }
+    case N_MEMBER: {
+        AstNode *obj = &a->ast->nodes[n->as.member.object];
+        if (obj->kind == N_IDENT) {
+            AotEnum *en = aot_find_enum(a, obj->as.ident.name);
+            if (en) return aot_enum_type(a, en);
+        }
+        AotType ot = aot_infer(a, n->as.member.object, ok);
+        if (!*ok || !aot_is_class(ot)) { *ok = false; return AOT_BAD; }
+        AotClass *cl = aot_class(a, ot);
+        int fi = aot_find_field(cl, n->as.member.name);
+        if (fi < 0) { *ok = false; return AOT_BAD; }
+        return cl->ftype[fi];
+    }
     case N_CALL: {
         AstNode *c = &a->ast->nodes[n->as.call.callee];
+        if (c->kind == N_MEMBER) {
+            AotType ot = aot_infer(a, c->as.member.object, ok);
+            if (!*ok || !aot_is_class(ot)) { *ok = false; return AOT_BAD; }
+            AotMethod *m = aot_find_method(a, aot_class(a, ot),
+                                           c->as.member.name);
+            if (!m) { *ok = false; return AOT_BAD; }
+            return m->ret;
+        }
         if (c->kind != N_IDENT) { *ok = false; return AOT_BAD; }
+        AotClass *cl = aot_find_class(a, c->as.ident.name);
+        if (cl) return (AotType)(AOT_CLASS_BASE + (int)(cl - a->classes));
         uint32_t ln = 0;
         const char *nm = ast_str(a->ast, c->as.ident.name, &ln);
         if (ln == 3 && memcmp(nm, "len", 3) == 0) return AOT_INT;

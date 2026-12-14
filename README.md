@@ -1,19 +1,25 @@
-# Blowfish
+# X
 
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **237 checks** (182 golden + 55 scripts) · `.neb` v22<br>
+> **Status:** v0.1 MVP · **241 checks** (182 golden + 59 scripts) · `.neb` v22<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
-Blowfish is designed for two environments that usually pull in opposite
+X is designed for two environments that usually pull in opposite
 directions: a host application where iteration speed matters, and a small
 device where every byte and every dependency matters. The source is compiled on
 the host; the device only receives bytecode and a tiny VM.
 
 It is not a mockup and it is not production-ready. This document describes what
 exists, how to run it, what is verified, and what is still missing.
+
+## Naming
+
+X is the language and project name. The historical `blow` executable, `.neb`
+format, `BLOW_*` macros and `blow_*` C API keep their names in this source tree;
+renaming the CLI and ABI is a separate migration.
 
 ---
 
@@ -46,7 +52,7 @@ exists, how to run it, what is verified, and what is still missing.
 
 ## Overview
 
-Blowfish starts from a low-level core:
+X starts from a low-level core:
 
 - fixed-width integers (`i8`…`i64`, `u8`…`u64`, `usize`, `f32`, `f64`);
 - explicit bitwise operators and range checks;
@@ -84,7 +90,7 @@ step in that direction; it is not yet a board port.
 
 - Not a replacement for a mature compiler or a stable ABI.
 - Not a borrow-checked language: there are no lifetimes or ownership proofs.
-- Not an optimizing native-code compiler. Blowfish emits bytecode and a small
+- Not an optimizing native-code compiler. X emits bytecode and a small
   set of bytecode-level optimizations.
 - Not yet a validated MCU toolchain. The reference image targets x86-64 Linux;
   the Cortex-M0+ port has a linker script, startup, UART0 and embedded bytecode,
@@ -99,7 +105,7 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **182** golden + **55** script assertions |
+| Automated checks | **182** golden + **59** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
 | Bytecode | `.neb` **v22**, deterministic, FNV-1a checksum |
@@ -171,7 +177,7 @@ limits · **❌** not implemented.
 | Typed pointers | ✅ | `ptr u32`/`ptr u16`/… with element-scaled arithmetic |
 | Cortex-M0+ IRQ dispatch | 🟡 | NVIC install/enable/disable; not run on hardware |
 | Deterministic no-GC profile | ✅ | core/MCU disables collection; host via `BLOW_NO_GC=1` |
-| AOT core (C99) | 🟡 | primitives, strings, loops, `match`, functions, `print` |
+| AOT core (C99) | 🟡 | primitives, strings, int lists, classes, simple enums |
 
 ### Memory and runtime
 
@@ -225,7 +231,7 @@ limits · **❌** not implemented.
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
 | Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
 | LM3S6965 QEMU image | ✅ | VM + UART executed under qemu-system-arm |
-| Test suite + sanitizers | ✅ | 182 golden + 55 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 182 golden + 59 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -245,7 +251,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 237 checks (182 golden + 55 scripts)
+make test               # builds the test binaries, runs 241 checks (182 golden + 59 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-qemu          # run the LM3S6965 image under QEMU
 blow aot program.x out.c # experimental native C subset
@@ -519,7 +525,7 @@ be revoked; stale pointers are rejected by generation checks.
 
 ## Concurrency
 
-Blowfish has two concurrency models, both explicit.
+X has two concurrency models, both explicit.
 
 ### Cooperative tasks
 
@@ -607,7 +613,7 @@ print(counter.get())    // 2000
 
 ## Native C boundary
 
-Blowfish does not embed a C compiler. It provides a narrow, explicit bridge.
+X does not embed a C compiler. It provides a narrow, explicit bridge.
 
 ### `extern func`
 
@@ -652,7 +658,7 @@ native source in the same translation unit, and builds the shared object with
 
 ### ABI surface
 
-| Blowfish type | Bridge type |
+| X type | Bridge type |
 |---|---|
 | `bool` | `bool` |
 | `i8`…`i64`, `u8`…`u64`, `usize` | fixed-width C integers |
@@ -673,19 +679,23 @@ byte count. The sidecar ABI version is 4, so older sidecars are rebuilt.
 `blow aot program.x out.c` emits a standalone C99 program for a small subset:
 
 - `i8`…`i64`, `u8`…`u64`, `usize`, `f32`/`f64`, `bool`, `string`;
-- string concatenation, `len(string)`, `str(...)`, `==`/`!=` on strings;
+- string concatenation, `len`, `str(...)`, `==`/`!=` on strings;
+- integer lists: literals, indexing, `push`, `len`, `for x in xs`;
+- classes with primitive/string fields, constructors, field access and methods;
+- simple enums and `match` on variants;
 - locals, assignment, arithmetic/comparison/bitwise operators;
 - `if`/`else`, `while`, `for i in a..b`, `repeat … until`;
 - `break`, `continue`, `return`;
-- `match` on primitive literals with `_`;
+- `match` on primitive literals and simple enum variants, with `_`;
 - named functions and recursion;
 - `print(...)`.
 
-The generated file is compiled with `cc` and does not contain the VM. Classes,
-collections, tasks, channels, `Shared`, exceptions, `match` on enums and FFI
-are rejected with an AOT diagnostic. Generated string helpers allocate and are
-not freed, so this path targets short-lived native tools rather than long-lived
-services. Six native programs are compiled and checked by the suite.
+The generated file is compiled with `cc` and does not contain the VM. Class
+inheritance, non-integer collections, payload enums, tasks, channels, `Shared`,
+exceptions and FFI are rejected with an AOT diagnostic. Generated string and
+list helpers allocate and are not freed, so this path targets short-lived
+native tools rather than long-lived services. Ten native programs are compiled
+and checked by the suite.
 
 ## Memory and Gills
 
@@ -865,7 +875,7 @@ The suite is split by concern:
 | C embedding | 1 |
 | **Total golden** | **182** |
 
-Twelve standalone scripts run as part of the same target and add 55
+Twelve standalone scripts run as part of the same target and add 59
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
 native cwd/quoted-path/nil/libc/slice cases, MCU oversized-input/runtime-error
 cases, and the thread-budget and closed-channel checks. They receive the same `BIN`, `RUNNER`, `MCU` and `ASAN` settings, keep
@@ -895,7 +905,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (237 checks: 182 golden + 55 scripts) and
+- `make test` passes (241 checks: 182 golden + 59 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
@@ -1054,5 +1064,5 @@ treat the repository as all rights reserved.
 
 ---
 
-**Blowfish v0** — small enough for a device, explicit enough for a serious
+**X v0** — small enough for a device, explicit enough for a serious
 review.

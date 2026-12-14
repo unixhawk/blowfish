@@ -83,7 +83,9 @@ bool aot_block(Aot *a, NodeId id) {
 bool aot_stmt(Aot *a, NodeId id) {
     AstNode *n = &a->ast->nodes[id];
     switch (n->kind) {
-    case N_VAR: {
+    case N_VAR:
+    case N_VAL:
+    case N_CONST: {
         AotType t = n->as.var.has_type ? aot_type(a, n->as.var.type) : AOT_BAD;
         AotType it = AOT_BAD;
         bool iok = true;
@@ -95,13 +97,10 @@ bool aot_stmt(Aot *a, NodeId id) {
             }
         }
         if (t == AOT_BAD) t = it;
-        if (t == AOT_BAD || t == AOT_VOID) {
-            aot_error(a, n->span, "cannot infer local type");
-            return false;
-        }
+        if (t == AOT_BAD || t == AOT_VOID) { aot_error(a, n->span, "cannot infer local type"); return false; }
         AotSym *s = aot_declare(a, n->as.var.name, t);
         if (!s) return false;
-        fprintf(a->out, "    %s %s = ", aot_ctype(t), s->cname);
+        fprintf(a->out, "    %s %s = ", aot_ctype(a, t), s->cname);
         if (n->as.var.init != BLOW_NONE) {
             if (!aot_expr(a, n->as.var.init, &it)) return false;
         } else {
@@ -112,12 +111,15 @@ bool aot_stmt(Aot *a, NodeId id) {
         return true;
     }
     case N_ASSIGN: {
+        bool fieldset = false;
+        if (!aot_class_field_set(a, n, &fieldset)) return false;
+        if (fieldset) return true;
+        bool indexed = false;
+        if (!aot_index_assign(a, n, &indexed)) return false;
+        if (indexed) return true;
         AstNode *t = &a->ast->nodes[n->as.assign.target];
         const char *op = assign_op((TokenKind)n->as.assign.op);
-        if (t->kind != N_IDENT || !op) {
-            aot_error(a, n->span, "only local assignment is supported");
-            return false;
-        }
+        if (t->kind != N_IDENT || !op) { aot_error(a, n->span, "only local assignment is supported"); return false; }
         AotSym *s = aot_find(a, t->as.ident.name);
         if (!s) {
             aot_error(a, t->span, "unknown local in AOT core");
@@ -132,6 +134,9 @@ bool aot_stmt(Aot *a, NodeId id) {
     case N_EXPR_STMT: {
         NodeId eid = n->as.expr_stmt.expr;
         if (is_print(a, eid)) return emit_print(a, &a->ast->nodes[eid]);
+        bool pushed = false;
+        if (!aot_list_push_call(a, &a->ast->nodes[eid], &pushed)) return false;
+        if (pushed) return true;
         AotType t;
         fputs("    ", a->out);
         if (!aot_expr(a, eid, &t)) return false;
@@ -184,8 +189,11 @@ bool aot_stmt(Aot *a, NodeId id) {
         }
         fputs(";\n", a->out);
         return true;
-    default:
-        aot_error(a, n->span, "statement not supported by the AOT core");
+    default: {
+        char msg[64];
+        snprintf(msg, sizeof(msg), "statement kind %d not supported", (int)n->kind);
+        aot_error(a, n->span, msg);
         return false;
+    }
     }
 }

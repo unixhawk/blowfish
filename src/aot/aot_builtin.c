@@ -27,9 +27,17 @@ bool aot_builtin_call(Aot *a, AstNode *n, AotType *type, bool *handled) {
     NodeId eid = a->ast->nodes[aid].as.arg.value;
     AotType at;
     if (is_name(a, c->as.ident.name, "len")) {
-        fputs("((int64_t)strlen(", a->out);
-        if (!aot_expr(a, eid, &at)) return false;
-        fputs("))", a->out);
+        bool lok = false;
+        AotType lt = aot_infer(a, eid, &lok);
+        if (lok && lt == AOT_LIST_INT) {
+            fputs("((int64_t)(", a->out);
+            if (!aot_expr(a, eid, &at)) return false;
+            fputs(").len)", a->out);
+        } else {
+            fputs("((int64_t)strlen(", a->out);
+            if (!aot_expr(a, eid, &at)) return false;
+            fputs("))", a->out);
+        }
         *type = AOT_INT;
         return true;
     }

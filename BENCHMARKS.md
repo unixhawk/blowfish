@@ -1,11 +1,11 @@
-# Blowfish — Benchmarks and measurement methodology
+# X — Benchmarks and measurement methodology
 
 Status: methodology specified and a first harness exists under `bench/`
 (`control_loop`, `map_build`, `string_build`, `gc_churn`, `enum_dispatch`).
 No committed results exist yet and nothing here has been measured on the
 target. The numbers below are targets, not measurements.
 
-Purpose of the document: to define **what "efficient" means** for Blowfish
+Purpose of the document: to define **what "efficient" means** for X
 before we write the first optimization. Without this, any discussion about
 performance is an opinion.
 

@@ -7,7 +7,7 @@
 #   REMOTE_HOST   (default 192.168.1.10)
 #   REMOTE_PORT   (default 2244)
 #   REMOTE_USER   (default root)
-#   REMOTE_PATH   (default /research/neura-lang)
+#   REMOTE_PATH   (default /research/x-lang)
 #   BLOW_SSH_PASS (optional; if set, `sshpass -e` is used)
 #
 # Options:
@@ -23,7 +23,7 @@ set -euo pipefail
 HOST="${REMOTE_HOST:-192.168.1.10}"
 PORT="${REMOTE_PORT:-2244}"
 REMOTE_USER="${REMOTE_USER:-root}"
-REMOTE_PATH="${REMOTE_PATH:-/research/neura-lang}"
+REMOTE_PATH="${REMOTE_PATH:-/research/x-lang}"
 
 DRY=0
 DELETE=0

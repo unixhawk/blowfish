@@ -129,16 +129,24 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
                                                                  : AOT_INT;
         return true;
     }
+    case N_MEMBER:
+        return aot_enum_member(a, n, type) || aot_class_field(a, n, type);
     case N_CALL: {
         if (n->as.call.callee >= a->ast->node_count) return false;
         AstNode *c = &a->ast->nodes[n->as.call.callee];
+        if (c->kind == N_IDENT && aot_find_class(a, c->as.ident.name)) {
+            return aot_class_constructor(a, n, type);
+        }
+        bool handled = false;
+        if (!aot_class_method_call(a, n, type, &handled)) return false;
+        if (handled) return true;
         if (c->kind != N_IDENT) {
             aot_error(a, n->span, "only named functions are supported");
             return false;
         }
-        bool handled = false;
-        if (!aot_builtin_call(a, n, type, &handled)) return false;
-        if (handled) return true;
+        bool builtin = false;
+        if (!aot_builtin_call(a, n, type, &builtin)) return false;
+        if (builtin) return true;
         int fi = aot_find_func(a, c->as.ident.name);
         if (fi < 0) {
             aot_error(a, n->span, "unknown or unsupported function");
@@ -156,6 +164,10 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
         *type = a->fret[fi];
         return true;
     }
+    case N_LIST:
+        return aot_list_literal(a, n, type);
+    case N_INDEX:
+        return aot_index_expr(a, n, type);
     case N_CAST: {
         AotType target = aot_type(a, n->as.cast.type);
         AotType src;
@@ -163,7 +175,7 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
             aot_error(a, n->span, "AOT core supports numeric casts only");
             return false;
         }
-        fprintf(a->out, "((%s)", aot_ctype(target));
+        fprintf(a->out, "((%s)", aot_ctype(a, target));
         if (!aot_expr(a, n->as.cast.value, &src)) return false;
         fputc(')', a->out);
         *type = target;
