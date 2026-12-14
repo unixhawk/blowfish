@@ -16,7 +16,7 @@ what would make X better rather than merely bigger.
 - Cortex-M0+ image (compiled) and LM3S6965 QEMU execution;
 - AOT C99 backend for primitives, strings, lists, classes, simple enums and
   payload enums;
-- 253 automated checks, ASan/UBSan/Leak clean;
+- 254 automated checks, ASan/UBSan/Leak clean;
 - this book.
 
 ## 26.2 What is missing in AOT

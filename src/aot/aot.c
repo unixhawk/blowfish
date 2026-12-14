@@ -138,6 +138,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     aot_emit_try_support(&a);
     aot_emit_map_support(&a);
     aot_emit_atom_support(&a);
+    aot_emit_thread_support(&a);
     aot_emit_fn_support(&a);
     aot_emit_structs(&a); aot_emit_iface_structs(&a);
     aot_emit_ffi_protos(&a);
@@ -159,6 +160,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     aot_emit_method_protos(&a); aot_emit_iface_protos(&a); fprintf(out, "\n");
     aot_emit_fn_protos(&a); fprintf(out, "\n");
     aot_emit_fn_wraps(&a);
+    aot_emit_thread_wrappers(&a);
     for (uint32_t i = 0; i < a.nfuncs; i++) {
         if (!emit_func(&a, i)) {
             free(a.syms);

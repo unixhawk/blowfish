@@ -100,6 +100,7 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
     case N_UNARY: {
         TokenKind op = (TokenKind)n->as.unary.op;
         AotType t;
+        if (op == TK_KW_THREAD) return aot_thread_expr(a, n, type);
         if (op == TK_MINUS || op == TK_BANG || op == TK_TILDE) {
             fprintf(a->out, "(%s", op == TK_MINUS ? "-" : op == TK_BANG ? "!" : "~");
             if (!aot_expr(a, n->as.unary.operand, &t)) return false;

@@ -33,7 +33,9 @@ static bool scalar(const char *s, uint32_t len, bool allow_void,
     return false;
 }
 
-bool aot_is_func(AotType t) { return (int)t >= AOT_FUNC_BASE; }
+bool aot_is_func(AotType t) {
+    return (int)t >= AOT_FUNC_BASE && (int)t < AOT_THREAD_BASE;
+}
 
 AotSig *aot_sig(Aot *a, AotType t) {
     int i = (int)t - AOT_FUNC_BASE;

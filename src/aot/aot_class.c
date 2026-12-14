@@ -11,6 +11,7 @@ const char *aot_ctype(Aot *a, AotType t) {
     }
     if (aot_is_enum(t)) return aot_is_payload_enum(a, t) ? "AotEnumVal" : "int64_t";
     if (aot_is_iface(t)) return "AotIfaceVal";
+    if (aot_is_thread(t)) return "AotThread *";
     switch (t) {
     case AOT_INT: return "int64_t";
     case AOT_BOOL: return "bool";
@@ -120,7 +121,6 @@ bool aot_collect_classes(Aot *a, NodeId program) {
     }
     return true;
 }
-
 void aot_emit_structs(Aot *a) {
     for (uint32_t i = 0; i < a->nclasses; i++) {
         AotClass *c = &a->classes[i];

@@ -34,6 +34,7 @@ typedef enum {
 #define AOT_ENUM_BASE 2000
 #define AOT_IFACE_BASE 3000
 #define AOT_FUNC_BASE 4000
+#define AOT_THREAD_BASE 4400
 #define AOT_MAX_CLASS 32
 #define AOT_MAX_FIELD 16
 #define AOT_MAX_METHOD 16
@@ -273,6 +274,16 @@ AotType aot_atom_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
 bool aot_atom_method_call(Aot *a, AstNode *call, AotType *type,
                           bool *handled);
 void aot_emit_atom_support(Aot *a);
+
+bool aot_is_thread(AotType t);
+AotType aot_thread_of(AotType ret);
+AotType aot_thread_ret(AotType t);
+bool aot_thread_expr(Aot *a, AstNode *n, AotType *type);
+void aot_emit_thread_support(Aot *a);
+void aot_emit_thread_wrappers(Aot *a);
+AotType aot_thread_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
+bool aot_thread_method_call(Aot *a, AstNode *call, AotType *type,
+                            bool *handled);
 
 /* Function values and closures (AOT-only subset). */
 bool aot_is_func(AotType t);

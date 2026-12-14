@@ -92,11 +92,12 @@ the local machine.
 | 79 | AOT map iteration with key/value bindings |
 | 80 | AOT FFI: extern prototypes, native C blocks and calls |
 | 81 | AOT atoms: int/float/bool cells and explicit orderings |
+| 82 | AOT threads: pthread wrapper, typed args/results, idempotent join |
 
 AOT runtime plan: [`docs/AOT-RUNTIME.md`](./docs/AOT-RUNTIME.md) — maps,
 closures, concurrency, FFI and ownership for the C99 backend.
 
-**Total: 182 golden checks + 71 standalone negative-script assertions, clean
+**Total: 182 golden checks + 72 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level

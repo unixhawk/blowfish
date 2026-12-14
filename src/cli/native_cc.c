@@ -106,7 +106,7 @@ bool cli_native_exe(const char *c_path, const char *exe_path,
     char tmp[] = "/tmp/blow-cc-XXXXXX";
     int fd = mkstemp(tmp);
     if (fd < 0) return false;
-    char *argv[] = {(char *)cc, "-std=c11", "-O2", "-x", "c", "-o",
+    char *argv[] = {(char *)cc, "-std=c11", "-O2", "-pthread", "-x", "c", "-o",
                     (char *)exe_path, (char *)c_path, "-lm", NULL};
     pid_t pid = fork();
     if (pid < 0) { close(fd); unlink(tmp); return false; }

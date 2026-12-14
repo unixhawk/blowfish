@@ -8,7 +8,9 @@ bool aot_is_enum(AotType t) {
     return (int)t >= AOT_ENUM_BASE && (int)t < AOT_IFACE_BASE;
 }
 
-bool aot_is_iface(AotType t) { return (int)t >= AOT_IFACE_BASE; }
+bool aot_is_iface(AotType t) {
+    return (int)t >= AOT_IFACE_BASE && (int)t < AOT_FUNC_BASE;
+}
 
 AotType aot_enum_type(Aot *a, AotEnum *e) {
     return (AotType)(AOT_ENUM_BASE + (int)(e - a->enums));
