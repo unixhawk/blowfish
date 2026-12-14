@@ -93,6 +93,12 @@ bool     vm_slice_read_agg(VM *vm, GillsGrant *gr, uint32_t idx, Value *out,
                            const char **err);
 bool     vm_slice_write_agg(VM *vm, GillsGrant *gr, uint32_t idx, Value src,
                             const char **err);
+bool     vm_result_slice_str(VM *vm, BlowfishValue *in, Value *out,
+                             const char **err);
+bool     vm_slice_read_str(VM *vm, GillsGrant *gr, uint32_t idx, Value *out,
+                           const char **err);
+bool     vm_slice_write_str(VM *vm, GillsGrant *gr, uint32_t idx, Value src,
+                            const char **err);
 bool     vm_slice_write_elem(uint8_t *p, uint8_t elem, Value v,
                              const char **err);
 bool     vm_op_select(VM *vm, uint32_t argc, uint32_t *ip);

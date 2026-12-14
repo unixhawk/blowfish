@@ -17,6 +17,10 @@ static SV *slice_from_value(VM *vm, Value v, SV *sv, const char **err) {
         return NULL;
     }
     const GillsGrant *gr = &g->grants[grant];
+    if (v.kind == V_SLICE && gr->str_slice) {
+        *err = "Shared cannot copy a string slice";
+        return NULL;
+    }
     uint64_t bytes = v.kind == V_PTR
                          ? (uint64_t)(gr->len - offset)
                          : (uint64_t)v.as.slice.len *

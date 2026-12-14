@@ -101,6 +101,13 @@ bool vm_slice_method(VM *vm, MethodId m, Value obj, uint32_t argc,
 #ifndef BLOW_PROFILE_MCU
         if (gr->shared_lock) pthread_mutex_lock(gr->shared_lock);
 #endif
+        if (gr->str_slice) {
+            bool ok = vm_slice_read_str(vm, gr, (uint32_t)arg.as.i, result, err);
+#ifndef BLOW_PROFILE_MCU
+            if (gr->shared_lock) pthread_mutex_unlock(gr->shared_lock);
+#endif
+            return ok;
+        }
         if (gr->agg_size) {
             bool ok = vm_slice_read_agg(vm, gr, (uint32_t)arg.as.i, result,
                                         err);
@@ -131,7 +138,10 @@ bool vm_slice_method(VM *vm, MethodId m, Value obj, uint32_t argc,
 #ifndef BLOW_PROFILE_MCU
         if (gr->shared_lock) pthread_mutex_lock(gr->shared_lock);
 #endif
-        bool ok = gr->agg_size
+        bool ok = gr->str_slice
+                      ? vm_slice_write_str(vm, gr, (uint32_t)arg.as.i, arg2,
+                                           err)
+                  : gr->agg_size
                       ? vm_slice_write_agg(vm, gr, (uint32_t)arg.as.i, arg2,
                                            err)
                       : vm_slice_write_elem(

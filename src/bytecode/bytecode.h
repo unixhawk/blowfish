@@ -145,7 +145,7 @@ typedef struct {
     uint32_t offset;     /* byte offset inside the element */
     uint32_t size;       /* field width */
     uint32_t class_size; /* element stride; 0 = no fixed layout */
-    uint32_t kind;       /* SliceElem code */
+    uint32_t kind, field_class; /* SliceElem; 255 = class */
 } FieldDesc;
 
 typedef struct {
@@ -182,7 +182,7 @@ uint32_t    program_add_method(Program *p, uint32_t class_name,
 void        program_add_field(Program *p, uint32_t class_name,
                               uint32_t field_name, uint32_t offset,
                               uint32_t size, uint32_t class_size,
-                              uint32_t kind);
+                              uint32_t kind, uint32_t field_class);
 
 void program_init(Program *p);
 void program_free(Program *p);

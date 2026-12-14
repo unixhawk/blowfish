@@ -107,6 +107,9 @@ static bool from_public(VM *vm, BlowfishValue *in, const BlowHostEntry *e,
         return true;
     }
     case BLOW_VAL_SLICE:
+        if (e->ret_elem == 254) {
+            return vm_result_slice_str(vm, in, out, err);
+        }
         if (e->ret_elem == 255) {
             return vm_result_slice_agg(vm, in, e->ret_class,
                                        e->ret_class ? (uint32_t)strlen(e->ret_class) : 0,

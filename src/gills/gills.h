@@ -29,6 +29,7 @@ typedef struct {
     uint32_t    gen;
     uint32_t    agg_name; /* class name id for aggregate slices */
     uint32_t    agg_size; /* element stride; 0 = numeric slice */
+    bool        str_slice; /* elements are VM-owned char pointers */
     bool        alive;
     bool        reserved; /* VM-owned (e.g. native slice results) */
 #ifndef BLOW_PROFILE_MCU

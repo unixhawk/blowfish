@@ -100,7 +100,7 @@ uint32_t program_add_method(Program *p, uint32_t class_name,
 }
 
 void program_add_field(Program *p, uint32_t cname, uint32_t fname, uint32_t off,
-                       uint32_t size, uint32_t csize, uint32_t kind) {
+                       uint32_t size, uint32_t csize, uint32_t kind, uint32_t fclass) {
     if (p->field_count == p->field_cap) {
         uint32_t cap = p->field_cap ? p->field_cap * 2 : 16;
         p->fields = (FieldDesc *)xrealloc(p->fields, cap * sizeof(FieldDesc)); p->field_cap = cap;
@@ -108,7 +108,7 @@ void program_add_field(Program *p, uint32_t cname, uint32_t fname, uint32_t off,
     FieldDesc *f = &p->fields[p->field_count++];
     f->class_name = cname; f->field_name = fname;
     f->offset = off; f->size = size;
-    f->class_size = csize; f->kind = kind;
+    f->class_size = csize; f->kind = kind; f->field_class = fclass;
 }
 uint32_t program_new_chunk(Program *p) {
     if (p->count == p->cap) {

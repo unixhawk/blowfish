@@ -196,13 +196,13 @@ runtime.
   this means the bytecode can sit directly in flash.
 - **Integrity**: hash at build time, optional signature, verification at load time.
 
-`.neb` header v19, implemented now (little-endian, no padding):
+`.neb` header v20, implemented now (little-endian, no padding):
 
 | Field | Bytes | Meaning |
 |---|---|---|
 | magic | 4 | `BLOW` |
-| version | 2 | `19` |
-| flags | 2 | `0` in v19 |
+| version | 2 | `20` |
+| flags | 2 | `0` in v20 |
 | hash | 4 | FNV-1a over the body |
 | main_chunk | 4 | the index of the start chunk |
 | global_count | 4 | the number of globals |
@@ -213,7 +213,7 @@ runtime.
 
 The body, in order: chunks (code, constant pool, arity, local_count),
 names, methods `(class, name, chunk, arity)`, fields `(class, name)`.
-Constants accepted in v19: `nil`, `bool`, `int`, `float`, `string`.
+Constants accepted in v20: `nil`, `bool`, `int`, `float`, `string`.
 
 `blow build file.x [file.neb]` produces the file; `blow run file.neb`
 loads it without the lexer/parser. The byte sequence is deterministic for the same
@@ -2294,9 +2294,11 @@ side; on the Blow side a numeric `T` carries its element kind and a class `T`
 carries a fixed field layout, so `len()`, `read(i)` and `write(i, obj)` use
 elements. A returned slice is copied into VM memory during the call and must
 contain a whole number of elements; the native pointer is never stored. A
-class `T` must have only fixed-width numeric/bool fields in declaration order;
-string, container and nested-class elements are rejected. A `@repr(C) class`
-is passed as a pointer to the C layout.
+class `T` must have fixed-width numeric/bool fields or nested fixed-layout
+classes in declaration order; list/map elements are not part of the C ABI.
+`string` elements are an array of C string pointers, copied into VM-owned
+strings during the call. A `@repr(C) class` is passed as a pointer to the C
+layout.
 
 ### 15.5 Pointer lifetime
 

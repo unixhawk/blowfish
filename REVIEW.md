@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 223 checks: 175 golden + 48 scripts
+make test            # 230 checks: 182 golden + 48 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -117,7 +117,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 175 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 182 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
 - Ten standalone negative scripts add 48 assertions: malformed `.neb`
@@ -177,7 +177,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    signatures fail as `E0903` and missing symbols as `E0902`. Only primitive,
    `string` and slice/pointer parameter types are bridged; `slice u8`/`ptr u8`
    results are copied during the call with their element width or field layout
-   (sidecar ABI v4); only fixed-layout numeric/bool class elements are accepted. `blow_mcu.h` runs memory bytecode against an output sink; the
+   (sidecar ABI v4); numeric, `string` and fixed-layout class elements are
+   accepted, list/map elements are not. `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,
    channels, `Shared`, atomics and native code. `ports/cortex-m0` targets the
@@ -198,7 +199,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    same field layout used by aggregate slices.
 6. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-7. **`.neb` v19** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+7. **`.neb` v20** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 8. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
 9. **The GC is stop-the-world on the host**; no write barriers, weak refs or

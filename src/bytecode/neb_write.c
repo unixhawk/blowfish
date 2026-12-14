@@ -6,7 +6,7 @@
 #include "neb_internal.h"
 
 static const char NEB_MAGIC[4] = {'B', 'L', 'O', 'W'};
-#define NEB_VERSION 19u
+#define NEB_VERSION 20u
 
 static void set_err(char *err, size_t cap, const char *msg) {
     if (cap) {
@@ -89,6 +89,7 @@ static bool build_body(const Program *p, NebBuf *body, char *err,
         neb_u32(body, p->fields[i].size);
         neb_u32(body, p->fields[i].class_size);
         neb_u32(body, p->fields[i].kind);
+        neb_u32(body, p->fields[i].field_class);
     }
 
     if (!body->ok) {

@@ -13,30 +13,6 @@ int lower_class_find(L *l, StrId name) {
     return -1;
 }
 
-static bool field_elem(L *l, TypeId t, uint32_t *size, uint32_t *kind) {
-    if (t == BLOW_NONE || t >= l->ast->node_count) return false;
-    AstNode *n = &l->ast->nodes[t];
-    if (n->kind != N_TYPE_BASE) return false;
-    uint32_t len = 0;
-    const char *s = ast_str(l->ast, n->as.type.name, &len);
-    static const struct { const char *n; uint32_t size, kind; } map[] = {
-        {"bool", 1, SLICE_BOOL}, {"i8", 1, SLICE_I8}, {"u8", 1, SLICE_U8},
-        {"i16", 2, SLICE_I16}, {"u16", 2, SLICE_U16},
-        {"i32", 4, SLICE_I32}, {"u32", 4, SLICE_U32}, {"f32", 4, SLICE_F32},
-        {"i64", 8, SLICE_I64}, {"u64", 8, SLICE_U64},
-        {"usize", 8, SLICE_USIZE}, {"f64", 8, SLICE_F64},
-    };
-    for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
-        size_t m = strlen(map[i].n);
-        if (len == m && memcmp(s, map[i].n, m) == 0) {
-            *size = map[i].size;
-            *kind = map[i].kind;
-            return true;
-        }
-    }
-    return false;
-}
-
 void lower_register_class(L *l, NodeId id) {
     AstNode *n = &l->ast->nodes[id];
     ClassEntry c;
@@ -59,7 +35,9 @@ void lower_register_class(L *l, NodeId id) {
                                           sizeof(uint32_t));
     uint32_t *fkinds = (uint32_t *)calloc(c.field_count ? c.field_count : 1,
                                           sizeof(uint32_t));
-    bool layout = offs && fsizes && fkinds;
+    uint32_t *fnest = (uint32_t *)calloc(c.field_count ? c.field_count : 1,
+                                         sizeof(uint32_t));
+    bool layout = offs && fsizes && fkinds && fnest;
     uint32_t off = 0, max_align = 1;
     for (uint32_t i = 0; i < c.field_count; i++) {
         NodeId fid = l->ast->extra[n->as.class_.fields.start + i];
@@ -68,17 +46,21 @@ void lower_register_class(L *l, NodeId id) {
         uint32_t flen = 0;
         const char *fs = ast_str(l->ast, f->as.field.name, &flen);
         c.field_nids[i] = program_add_name(l->prog, fs, flen);
-        uint32_t sz = 0, kind = 0;
-        if (!layout || !field_elem(l, f->as.field.type, &sz, &kind)) {
+        uint32_t sz = 0, al = 0, kind = 0;
+        StrId nested = BLOW_NONE;
+        if (!layout ||
+            !field_layout(l, f->as.field.type, 0, &sz, &al, &kind, &nested)) {
             layout = false;
-            sz = kind = 0;
+            sz = al = kind = 0;
         } else {
-            off = (off + sz - 1) / sz * sz;
+            off = (off + al - 1) / al * al;
             offs[i] = off;
             fsizes[i] = sz;
             fkinds[i] = kind;
+            fnest[i] = nested == BLOW_NONE ? UINT32_MAX
+                                           : lower_name_id(l, nested);
             off += sz;
-            if (sz > max_align) max_align = sz;
+            if (al > max_align) max_align = al;
         }
     }
     uint32_t csize = layout && c.field_count
@@ -86,11 +68,13 @@ void lower_register_class(L *l, NodeId id) {
     for (uint32_t i = 0; i < c.field_count; i++) {
         program_add_field(l->prog, c.class_nid, c.field_nids[i],
                           offs ? offs[i] : 0, fsizes ? fsizes[i] : 0,
-                          csize, fkinds ? fkinds[i] : 0);
+                          csize, fkinds ? fkinds[i] : 0,
+                          fnest ? fnest[i] : UINT32_MAX);
     }
     free(offs);
     free(fsizes);
     free(fkinds);
+    free(fnest);
 
     c.method_count = n->as.class_.methods.count;
     if (c.method_count) {

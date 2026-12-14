@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **223 checks** (175 golden + 48 scripts) · `.neb` v19<br>
+> **Status:** v0.1 MVP · **230 checks** (182 golden + 48 scripts) · `.neb` v20<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -99,10 +99,10 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **175** golden + **48** script assertions |
+| Automated checks | **182** golden + **48** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
-| Bytecode | `.neb` **v19**, deterministic, FNV-1a checksum |
+| Bytecode | `.neb` **v20**, deterministic, FNV-1a checksum |
 | Host platform | Linux/POSIX (pthreads, `dlopen` for native sidecars) |
 | Core profile | freestanding static x86-64, no libc, no pthread |
 | Largest source file | **200 lines** |
@@ -114,9 +114,9 @@ grants and pointers, tasks, preemption, POSIX threads, channels, `Shared`,
 atomics, closures, layout intrinsics, host functions, `extern func`, `native c`
 extraction and linking, the C embedding API, the freestanding core profile.
 
-**Not implemented yet:** value semantics for classes, nested/string/container
-elements in native slice types, on-hardware validation of the Cortex-M0+ image,
-cubes, `.neb` signing, and embedding execution limits/JSON errors.
+**Not implemented yet:** value semantics for classes, list/map elements in
+native slice types, on-hardware validation of the Cortex-M0+ image, cubes,
+`.neb` signing, and embedding execution limits/JSON errors.
 
 ---
 
@@ -218,7 +218,7 @@ limits · **❌** not implemented.
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
 | Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
-| Test suite + sanitizers | ✅ | 175 golden + 48 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 182 golden + 48 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -238,7 +238,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 223 checks (175 golden + 48 scripts)
+make test               # builds the test binaries, runs 230 checks (182 golden + 48 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-asan          # the same suite with ASan + UBSan
 ```
@@ -826,15 +826,15 @@ The suite is split by concern:
 | lexer | 7 |
 | parser + parser errors | 20 |
 | verifier + verifier errors | 40 |
-| `tests/lang` programs | 60 |
+| `tests/lang` programs | 62 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 17 |
+| native C extraction + link | 23 |
 | MCU core profile | 3 |
 | Gills memory trace | 1 |
 | C embedding | 1 |
-| **Total golden** | **175** |
+| **Total golden** | **182** |
 
 Ten standalone negative scripts run as part of the same target and add 48
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
@@ -866,7 +866,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (223 checks: 175 golden + 48 scripts) and
+- `make test` passes (230 checks: 182 golden + 48 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
@@ -920,7 +920,8 @@ These are current limits, not hidden surprises.
   `ptr` also require a `raw { }` block in v0.
 - Host globals do not persist between `blow_run_source` calls.
 - `Shared` views are zero-copy and guarded by a per-buffer lock; a native call
-  locks every shared view it receives for the duration of the call.
+  locks every shared view it receives for the duration of the call. A string
+  slice cannot be shared.
 - `Shared` map keys must be strings; cycles are rejected at depth 32.
 - Channels are buffered primitives and strings; `close` and receive-side
   `select` are supported, but there are no send cases or timeouts.
@@ -932,11 +933,12 @@ These are current limits, not hidden surprises.
 
 - Inline C is not executed directly; it is extracted and linked as a sidecar.
 - Primitive, string and slice/pointer parameters are bridged, plus typed
-  `slice T`/`ptr T` returns over numeric elements or fixed-layout classes
-  (sidecar ABI v4).
+  `slice T`/`ptr T` returns over numeric elements, `string`, or fixed-layout
+  classes (sidecar ABI v4).
 - A returned slice's `len` is bytes on the C side and elements on the Blow
-  side. Class elements must contain only fixed-width numeric/bool fields in
-  declaration order; string, container and nested-class elements are rejected.
+  side. Class elements contain only fixed-width numeric/bool fields or nested
+  fixed-layout classes in declaration order; list/map elements are not part of
+  the C ABI.
 - C signature checks rely on the C compiler; they are mapped to `E0902`/
   `E0903` but are not a semantic type checker.
 
@@ -952,7 +954,7 @@ These are current limits, not hidden surprises.
 
 ### Stability
 
-- `.neb` v19 is not a stable ABI.
+- `.neb` v20 is not a stable ABI.
 - The embedding API is v0 and may change.
 - No compatibility promise before v1.0.
 

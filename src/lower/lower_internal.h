@@ -163,7 +163,7 @@ void compile_if(L *l, AstNode *n);
 void compile_while(L *l, AstNode *n);
 void compile_repeat(L *l, AstNode *n); void compile_wait(L *l, AstNode *n); bool lower_select(L *l, AstNode *call, AstNode *callee, uint32_t argc);
 bool lower_layout_type(L *l, StrId name, uint32_t *size, uint32_t *align); bool lower_layout_offset(L *l, StrId cls, StrId field, uint32_t *off);
-bool lower_layout_intrinsic(L *l, AstNode *call, AstNode *callee, uint32_t argc);
+bool field_layout(L *l, TypeId t, int depth, uint32_t *size, uint32_t *align, uint32_t *kind, StrId *nested); bool lower_layout_intrinsic(L *l, AstNode *call, AstNode *callee, uint32_t argc);
 void compile_try(L *l, AstNode *n);
 void compile_raw(L *l, AstNode *n);
 bool compile_spawn(L *l, AstNode *n);

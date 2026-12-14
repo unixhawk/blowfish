@@ -27,19 +27,24 @@ static void mark_grant_base(VM *vm, uint32_t id, uint32_t gen) {
 static void mark_value(VM *vm, Value v) {
     switch (v.kind) {
     case V_PTR: mark_grant_base(vm, v.as.ptr.grant, v.as.ptr.gen); break;
-    case V_SLICE: mark_grant_base(vm, v.as.slice.grant, v.as.slice.gen); break;
-    case V_STR:
-        mark_ptr(vm, v.as.str.s);
+    case V_SLICE: {
+        mark_grant_base(vm, v.as.slice.grant, v.as.slice.gen);
+        Gills *g = &vm->gills;
+        if (v.as.slice.grant >= g->gcount) break;
+        GillsGrant *gr = &g->grants[v.as.slice.grant];
+        if (!gr->alive || gr->gen != v.as.slice.gen || !gr->str_slice) break;
+        char **arr = (char **)gr->base;
+        for (uint32_t i = 0; i < v.as.slice.len; i++) mark_ptr(vm, arr[i]);
         break;
+    }
+    case V_STR: mark_ptr(vm, v.as.str.s); break;
     case V_LIST: {
         List *l = v.as.list;
         if (!l || !mark_ptr(vm, l)) {
             break;
         }
         mark_ptr(vm, l->items);
-        for (uint32_t i = 0; i < l->count; i++) {
-            mark_value(vm, l->items[i]);
-        }
+        for (uint32_t i = 0; i < l->count; i++) mark_value(vm, l->items[i]);
         break;
     }
     case V_MAP: {
@@ -49,10 +54,7 @@ static void mark_value(VM *vm, Value v) {
         }
         mark_ptr(vm, m->entries);
         mark_ptr(vm, m->slots);
-        for (uint32_t i = 0; i < m->count; i++) {
-            mark_value(vm, m->entries[i].key);
-            mark_value(vm, m->entries[i].val);
-        }
+        for (uint32_t i = 0; i < m->count; i++) { mark_value(vm, m->entries[i].key); mark_value(vm, m->entries[i].val); }
         break;
     }
     case V_ENUM: {

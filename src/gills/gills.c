@@ -51,6 +51,7 @@ uint32_t gills_grant(Gills *g, const char *name, uint32_t name_len,
     gr->gen = g->next_gen++;
     gr->agg_name = UINT32_MAX;
     gr->agg_size = 0;
+    gr->str_slice = false;
     gr->alive = true;
     gr->reserved = false;
 #ifndef BLOW_PROFILE_MCU

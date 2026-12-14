@@ -39,6 +39,13 @@ static bool ret_meta(const Ast *ast, Program *prog, AstNode *e, uint8_t *elem,
     AstNode *in = &ast->nodes[inner];
     if (in->kind != N_TYPE_BASE) return false;
     *cls = ast_str(ast, in->as.type.name, clen);
+    if (*clen == 6 && memcmp(*cls, "string", 6) == 0) {
+        *elem = 254;
+        *size = (uint32_t)sizeof(char *);
+        *cls = NULL;
+        *clen = 0;
+        return true;
+    }
     if (!class_size(prog, *cls, *clen, size)) return false;
     *elem = 255;
     return true;

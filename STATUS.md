@@ -75,8 +75,9 @@ the local machine.
 | 62 | channel `select` with send cases, default and timeout |
 | 63 | zero-copy locked `Shared` views and fixed-layout aggregate slices |
 | 64 | `size_of` / `align_of` / `offset_of` layout intrinsics |
+| 65 | nested fixed-layout classes and `string` elements in native slices |
 
-**Total: 175 golden checks + 48 standalone negative-script assertions, clean
+**Total: 182 golden checks + 48 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -91,15 +92,15 @@ intrinsics, native ABI types, value semantics and hardware validation of the Cor
 | lexer | 7 |
 | parser + parser errors | 20 |
 | verify + verify errors | 40 |
-| `tests/lang` programs | 60 |
+| `tests/lang` programs | 62 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 17 |
+| native C extraction + link | 23 |
 | MCU core profile | 3 |
 | gills memory trace | 1 |
 | C embedding | 1 |
-| **Total** | **175** |
+| **Total** | **182** |
 
 The suite is split into `tests/suites/*.sh`, sourced by `tests/run.sh`. Ten
 standalone negative scripts run under the same driver with the same `BIN`,
@@ -195,10 +196,10 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   tasks, threads, channels, `Shared`, atomics and native code; `make mcu-arm`
   builds the RP2040/Cortex-M0+ variant with UART0 output and bytecode embedded
   in flash (see `ports/cortex-m0/README.md`);
-- native results may be `slice T`/`ptr T` over numeric elements or over classes
-  with only fixed-width numeric/bool fields; the VM copies the bytes and the
-  element layout, so `len()`, `read(i)` and `write(i, obj)` use elements while
-  the C side still sees a byte length;
+- native results may be `slice T`/`ptr T` over numeric elements, `string`, or
+  classes with fixed-width numeric/bool fields and nested fixed-layout classes;
+  the VM copies the bytes and the element layout, so `len()`, `read(i)` and
+  `write(i, obj)` use elements while the C side still sees a byte length;
 - `extern func f(...)` calls a host function by name at run time; an unlinked
   symbol fails with a runtime error; `native c { ... }` blocks are extracted
   verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
@@ -341,8 +342,8 @@ print("total:", total)
 ## What does not run yet
 
 - channel send-select, `default` arms and timeouts;
-- string, container and nested-class elements in native slices;
-- string, container and nested-class elements in native slices;
+- list/map elements in native slices (no C layout);
+- list/map elements in native slices (no C layout);
 - nested, string and container elements in native slice types;
 - on-hardware execution of the Cortex-M0+ image (it compiles, links and has a
   verified vector table, but the test host has no Pico or emulator);

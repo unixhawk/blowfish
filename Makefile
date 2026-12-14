@@ -54,6 +54,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_slice_elem.c src/vm/vm_slice_agg.c \
+        src/vm/vm_slice_str.c \
         src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_out.c \
@@ -86,6 +87,7 @@ MCU_SRCS := src/value/value.c src/value/slice_elem.c src/gills/gills.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_slice_elem.c src/vm/vm_slice_agg.c \
+        src/vm/vm_slice_str.c \
         src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_out.c src/vm/vm_closure.c \
@@ -105,6 +107,7 @@ RUNNER_SRCS := src/value/value.c src/value/value_print.c src/value/slice_elem.c 
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_slice_elem.c src/vm/vm_slice_agg.c \
+        src/vm/vm_slice_str.c \
         src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_out.c \
@@ -188,6 +191,7 @@ MCU_ARM_SRCS := src/value/value.c src/value/slice_elem.c src/gills/gills.c \
         src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
         src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
         src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_slice_elem.c src/vm/vm_slice_agg.c \
+        src/vm/vm_slice_str.c \
         src/vm/vm_dispatch.c \
         src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
         src/vm/vm_out.c src/vm/vm_closure.c \
