@@ -1,4 +1,5 @@
 #include "vm_internal.h"
+#include "slice_elem.h"
 
 #define PERM_READ 1u
 #define PERM_WRITE 2u
@@ -24,10 +25,6 @@ static GillsGrant *grant_at(VM *vm, Value p, const char **err) {
     if (!gr) {
         return NULL;
     }
-    if (p.as.ptr.offset >= gr->len) {
-        *err = "pointer is outside the granted region";
-        return NULL;
-    }
     return gr;
 }
 
@@ -37,8 +34,14 @@ bool vm_ptr_arith(VM *vm, Value p, int64_t delta, Value *out,
     if (!gr) {
         return false;
     }
+    int64_t scaled;
+    uint32_t width = slice_elem_width(p.as.ptr.elem);
+    if (__builtin_mul_overflow(delta, (int64_t)width, &scaled)) {
+        *err = "pointer arithmetic overflow";
+        return false;
+    }
     int64_t off;
-    if (__builtin_add_overflow((int64_t)p.as.ptr.offset, delta, &off)) {
+    if (__builtin_add_overflow((int64_t)p.as.ptr.offset, scaled, &off)) {
         *err = "pointer arithmetic overflow";
         return false;
     }
@@ -46,7 +49,8 @@ bool vm_ptr_arith(VM *vm, Value p, int64_t delta, Value *out,
         *err = "pointer is outside the granted region";
         return false;
     }
-    *out = value_ptr(p.as.ptr.grant, (uint32_t)off, p.as.ptr.gen);
+    *out = value_ptr(p.as.ptr.grant, (uint32_t)off, p.as.ptr.gen,
+                     p.as.ptr.elem);
     return true;
 }
 
@@ -62,7 +66,7 @@ bool vm_op_grant(VM *vm, const char **err) {
         return false;
     }
     GillsGrant *gr = &vm->gills.grants[id];
-    vm_push(vm, value_ptr((uint32_t)id, 0, gr->gen));
+    vm_push(vm, value_ptr((uint32_t)id, 0, gr->gen, SLICE_U8));
     return true;
 }
 
@@ -83,10 +87,16 @@ bool vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             *err = "grant is not readable";
             return false;
         }
+        uint32_t rw = slice_elem_width(obj.as.ptr.elem);
+        if ((uint64_t)obj.as.ptr.offset + rw > gr->len) {
+            *err = "pointer is outside the granted region";
+            return false;
+        }
 #ifndef BLOW_PROFILE_MCU
         if (gr->shared_lock) pthread_mutex_lock(gr->shared_lock);
 #endif
-        *result = value_int(gr->base[obj.as.ptr.offset]);
+        *result = vm_slice_read_elem(gr->base + obj.as.ptr.offset,
+                                     obj.as.ptr.elem);
 #ifndef BLOW_PROFILE_MCU
         if (gr->shared_lock) pthread_mutex_unlock(gr->shared_lock);
 #endif
@@ -100,17 +110,20 @@ bool vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             *err = "grant is not writable";
             return false;
         }
-        if (arg.kind != V_INT || arg.as.i < 0 || arg.as.i > 255) {
-            *err = "write expects a byte value";
+        uint32_t ww = slice_elem_width(obj.as.ptr.elem);
+        if ((uint64_t)obj.as.ptr.offset + ww > gr->len) {
+            *err = "pointer is outside the granted region";
             return false;
         }
 #ifndef BLOW_PROFILE_MCU
         if (gr->shared_lock) pthread_mutex_lock(gr->shared_lock);
 #endif
-        gr->base[obj.as.ptr.offset] = (uint8_t)arg.as.i;
+        bool ok = vm_slice_write_elem(gr->base + obj.as.ptr.offset,
+                                      obj.as.ptr.elem, arg, err);
 #ifndef BLOW_PROFILE_MCU
         if (gr->shared_lock) pthread_mutex_unlock(gr->shared_lock);
 #endif
+        if (!ok) return false;
         *result = value_bool(true);
         return true;
     case M_OFFSET: {
@@ -134,18 +147,35 @@ bool vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             return false;
         }
         uint64_t span = (uint64_t)arg.as.i *
-                        (gr->agg_size ? gr->agg_size : 1);
+                        slice_elem_width(obj.as.ptr.elem);
         uint64_t end = (uint64_t)obj.as.ptr.offset + span;
         if (end > gr->len) {
             *err = "slice exceeds the granted region";
             return false;
         }
         *result = value_slice(obj.as.ptr.grant, obj.as.ptr.offset,
-                              (uint32_t)arg.as.i, obj.as.ptr.gen, SLICE_U8);
+                              (uint32_t)arg.as.i, obj.as.ptr.gen,
+                              obj.as.ptr.elem);
         return true;
     }
     default:
         *handled = false;
         return true;
     }
+}
+
+bool vm_op_ptr_cast(VM *vm, uint8_t elem, const char **err) {
+    Value v = vm_pop(vm);
+    if (v.kind == V_PTR) {
+        vm_push(vm, value_ptr(v.as.ptr.grant, v.as.ptr.offset, v.as.ptr.gen,
+                              elem));
+        return true;
+    }
+    if (v.kind == V_SLICE) {
+        vm_push(vm, value_slice(v.as.slice.grant, v.as.slice.offset,
+                                v.as.slice.len, v.as.slice.gen, elem));
+        return true;
+    }
+    *err = "pointer cast requires a pointer or slice";
+    return false;
 }

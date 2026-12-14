@@ -113,6 +113,13 @@ void check_expr(V *v, NodeId id) {
         AstNode *t = n->as.cast.type == BLOW_NONE ? NULL
                          : &v->ast->nodes[n->as.cast.type];
         StrId tn = t && t->kind == N_TYPE_BASE ? t->as.type.name : BLOW_NONE;
+        if (t && t->kind == N_TYPE_PTR) {
+            if (from.kind != TY_UNKNOWN) {
+                diag(v, "E0203", n->span,
+                     "pointer cast requires a pointer value");
+            }
+            return;
+        }
         bool numeric = tn != BLOW_NONE &&
                        (is_int_name(v->ast, tn) ||
                         str_is_c(v->ast, tn, "f32") ||

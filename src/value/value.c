@@ -59,12 +59,12 @@ Value value_enum(EnumVal *enumv) {
     return v;
 }
 
-Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen) {
+Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen,
+                uint8_t elem) {
     Value v = value_nil();
     v.kind = V_PTR;
-    v.as.ptr.grant = grant;
-    v.as.ptr.offset = offset;
-    v.as.ptr.gen = gen;
+    v.as.ptr.grant = grant; v.as.ptr.offset = offset;
+    v.as.ptr.gen = gen; v.as.ptr.elem = elem;
     return v;
 }
 

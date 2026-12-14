@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lower_internal.h"
+#include "slice_elem.h"
 
 static bool parse_int_core(const char *s, uint32_t n, int64_t *out) {
     char tmp[128];
@@ -101,7 +102,40 @@ static int cast_kind(L *l, TypeId id) {
     return -1;
 }
 
+static bool ptr_elem_kind(L *l, TypeId t, uint8_t *elem) {
+    if (t == BLOW_NONE || t >= l->ast->node_count) return false;
+    AstNode *n = &l->ast->nodes[t];
+    if (n->kind != N_TYPE_PTR) return false;
+    TypeId inner = n->as.type.inner;
+    if (inner == BLOW_NONE || inner >= l->ast->node_count) return false;
+    AstNode *in = &l->ast->nodes[inner];
+    if (in->kind != N_TYPE_BASE) return false;
+    uint32_t len = 0;
+    const char *s = ast_str(l->ast, in->as.type.name, &len);
+    static const struct { const char *n; uint8_t code; } map[] = {
+        {"bool", SLICE_BOOL}, {"i8", SLICE_I8}, {"u8", SLICE_U8},
+        {"i16", SLICE_I16}, {"u16", SLICE_U16}, {"i32", SLICE_I32},
+        {"u32", SLICE_U32}, {"i64", SLICE_I64}, {"u64", SLICE_U64},
+        {"usize", SLICE_USIZE}, {"f32", SLICE_F32}, {"f64", SLICE_F64},
+    };
+    for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
+        size_t m = strlen(map[i].n);
+        if (len == m && memcmp(s, map[i].n, m) == 0) {
+            *elem = map[i].code;
+            return true;
+        }
+    }
+    return false;
+}
+
 void lower_emit_cast(L *l, AstNode *n) {
+    uint8_t pe = 0;
+    if (ptr_elem_kind(l, n->as.cast.type, &pe)) {
+        compile_expr(l, n->as.cast.value);
+        emit_op(l, OP_PTR_CAST);
+        chunk_emit(l->chunk, pe);
+        return;
+    }
     int kind = cast_kind(l, n->as.cast.type);
     compile_expr(l, n->as.cast.value);
     if (kind < 0) {

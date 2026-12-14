@@ -83,7 +83,8 @@ bool vm_slice_method(VM *vm, MethodId m, Value obj, uint32_t argc,
             *err = "ptr expects no arguments";
             return false;
         }
-        *result = value_ptr(obj.as.slice.grant, offset, obj.as.slice.gen);
+        *result = value_ptr(obj.as.slice.grant, offset, obj.as.slice.gen,
+                            obj.as.slice.elem);
         return true;
     case M_READ:
         if (argc != 1) {

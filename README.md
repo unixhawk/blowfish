@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **230 checks** (182 golden + 48 scripts) · `.neb` v21<br>
+> **Status:** v0.1 MVP · **230 checks** (182 golden + 48 scripts) · `.neb` v22<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -102,7 +102,7 @@ step in that direction; it is not yet a board port.
 | Automated checks | **182** golden + **48** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
-| Bytecode | `.neb` **v21**, deterministic, FNV-1a checksum |
+| Bytecode | `.neb` **v22**, deterministic, FNV-1a checksum |
 | Host platform | Linux/POSIX (pthreads, `dlopen` for native sidecars) |
 | Core profile | freestanding static x86-64, no libc, no pthread |
 | Largest source file | **200 lines** |
@@ -168,6 +168,7 @@ limits · **❌** not implemented.
 | Layout intrinsics | ✅ | `size_of`/`align_of`/`offset_of` on fixed layouts |
 | `@device` / MMIO | ✅ | device classes over grants or raw addresses |
 | `volatile` device access | ✅ | every device field is a direct load/store |
+| Typed pointers | ✅ | `ptr u32`/`ptr u16`/… with element-scaled arithmetic |
 
 ### Memory and runtime
 
@@ -938,6 +939,9 @@ These are current limits, not hidden surprises.
   }
   ```
 
+- pointer casts select an element width: `p as ptr u32`, `p as ptr u16`,
+  `p as ptr u8`. `read`/`write` use that width and `p + n` advances by `n`
+  elements. Byte pointers keep the old behaviour.
 - `Shared` views are zero-copy and guarded by a per-buffer lock; a native call
   locks every shared view it receives for the duration of the call. A string
   slice cannot be shared.
@@ -973,7 +977,7 @@ These are current limits, not hidden surprises.
 
 ### Stability
 
-- `.neb` v21 is not a stable ABI.
+- `.neb` v22 is not a stable ABI.
 - The embedding API is v0 and may change.
 - No compatibility promise before v1.0.
 

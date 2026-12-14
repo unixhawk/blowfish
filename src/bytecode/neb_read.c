@@ -6,7 +6,7 @@
 #include "neb_internal.h"
 #include "neb_validate.h"
 
-#define NEB_VERSION 21u
+#define NEB_VERSION 22u
 #define NEB_MAX_ITEMS (1u << 24)
 #define NEB_MAX_GLOBALS (1u << 20)
 

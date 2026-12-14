@@ -77,6 +77,7 @@ the local machine.
 | 64 | `size_of` / `align_of` / `offset_of` layout intrinsics |
 | 65 | nested fixed-layout classes and `string` elements in native slices |
 | 66 | `@device` classes: MMIO views, volatile field access, nested device views |
+| 67 | typed pointers: element-width casts, read/write, scaled arithmetic |
 
 **Total: 182 golden checks + 48 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
@@ -258,6 +259,8 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 - `@device` classes are views over a grant or a raw address. `raw { Uart(addr) }`
   reads and writes fields directly at their offsets; every access is a
   volatile-style load/store, and nested device fields become sub-views;
+- `p as ptr u32` changes the element width of a pointer; `read`/`write` and
+  `p + n` then operate on whole elements;
 - string-keyed maps use an open-addressed index while keeping insertion order;
   non-string keys use the linear path;
 - `&&` / `||` with short-circuit evaluation;

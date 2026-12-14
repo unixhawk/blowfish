@@ -83,6 +83,9 @@ bool vm_op_immediate(VM *vm, OpCode op, Chunk *c, uint32_t *ip,
         int kind = (int)c->code[(*ip)++];
         return vm_op_cast(vm, kind, thrown, err);
     }
+    if (op == OP_PTR_CAST) {
+        return vm_op_ptr_cast(vm, c->code[(*ip)++], err);
+    }
     uint32_t lo = vm_read_u32(c, ip);
     uint32_t hi = vm_read_u32(c, ip);
     uint32_t name = vm_read_u32(c, ip);

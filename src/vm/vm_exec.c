@@ -106,6 +106,7 @@ bool vm_exec(VM *vm, uint32_t stop_fp, Value *result) {
             }
             break;
         }
+        case OP_PTR_CAST:
         case OP_RANGE:
         case OP_CAST: {
             bool thrown = false;

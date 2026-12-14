@@ -156,10 +156,8 @@ int main(void) {
         "}\n";
     st = blow_run_source(vm, sumsrc, strlen(sumsrc), "slice.x");
     printf("host_slice=%d\n", (int)st);
-
     unsigned char regs[8] = {0};
-    BlowfishGrant gr = {"regs", regs, sizeof(regs),
-                        BLOW_PERM_READ | BLOW_PERM_WRITE};
+    BlowfishGrant gr = {"regs", regs, sizeof(regs), BLOW_PERM_READ | BLOW_PERM_WRITE};
     blow_grant(vm, &gr);
     const char *dsrc =
         "@device class Regs {\n a: u32\n b: u32\n}\n"
@@ -172,17 +170,31 @@ int main(void) {
         "}\n";
     st = blow_run_source(vm, dsrc, strlen(dsrc), "device.x");
     printf("device=%d\n", (int)st);
-    printf("regs=%u,%u,%u,%u,%u,%u,%u,%u\n",
-           regs[0], regs[1], regs[2], regs[3],
-           regs[4], regs[5], regs[6], regs[7]);
-
+    printf("regs=%u,%u,%u,%u,%u,%u,%u,%u\n", regs[0], regs[1], regs[2], regs[3], regs[4], regs[5], regs[6], regs[7]);
     const char *dbad =
         "@device class Regs {\n a: u32\n b: u32\n}\n"
         "val p = grant(\"regs\")\n"
         "raw { val r = Regs(p + 4) }\n";
     st = blow_run_source(vm, dbad, strlen(dbad), "device-bounds.x");
     printf("device_bounds=%d\n", (int)st);
-
+    unsigned char words[8] = {0};
+    BlowfishGrant gw = {"words", words, sizeof(words), BLOW_PERM_READ | BLOW_PERM_WRITE};
+    blow_grant(vm, &gw);
+    const char *wsrc =
+        "val p = grant(\"words\")\n"
+        "raw {\n"
+        "    val q = p as ptr u32\n"
+        "    q.write(0x11223344)\n"
+        "    print(\"word:\", q.read())\n"
+        "    print(\"next:\", (q + 1).read())\n"
+        "    val b = q as ptr u8\n"
+        "    print(\"byte:\", b.read())\n"
+        "    val s = q.as_slice(2)\n"
+        "    print(\"slice:\", s.len(), s.read(0), s.read(1))\n"
+        "}\n";
+    st = blow_run_source(vm, wsrc, strlen(wsrc), "ptr.x");
+    printf("ptr_cast=%d\n", (int)st);
+    printf("words=%u,%u,%u,%u\n", words[0], words[1], words[2], words[3]);
     blow_vm_free(vm);
     return 0;
 }

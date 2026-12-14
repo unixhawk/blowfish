@@ -25,3 +25,9 @@ dev: 7 8
 device=0
 regs=7,0,0,0,8,0,0,0
 device_bounds=4
+word: 287454020
+next: 0
+byte: 68
+slice: 2 287454020 0
+ptr_cast=0
+words=68,51,34,17

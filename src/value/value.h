@@ -67,7 +67,7 @@ typedef struct Value {
         List    *list;
         struct Map *map;
         EnumVal *enumv;
-        struct { uint32_t grant, offset, gen; } ptr;
+        struct { uint32_t grant, offset, gen; uint8_t elem; } ptr;
         struct {
             uint32_t grant;
             uint32_t offset;
@@ -181,7 +181,8 @@ Value value_str(const char *s, uint32_t len);
 Value value_list(List *list);
 Value value_map(Map *map);
 Value value_enum(EnumVal *enumv);
-Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen);
+Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen,
+                uint8_t elem);
 Value value_slice(uint32_t grant, uint32_t offset, uint32_t len,
                   uint32_t gen, uint8_t elem);
 Value value_task(Task *task);

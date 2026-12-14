@@ -103,6 +103,7 @@ bool     vm_slice_write_elem(uint8_t *p, uint8_t elem, Value v,
                              const char **err);
 bool     vm_op_select(VM *vm, uint32_t argc, uint32_t *ip);
 bool     vm_op_device(VM *vm, uint32_t class_id, const char **err);
+bool     vm_op_ptr_cast(VM *vm, uint8_t elem, const char **err);
 bool     vm_device_get(VM *vm, Map *m, uint32_t name_id, Value *out,
                        bool *handled, const char **err);
 bool     vm_device_set(VM *vm, Map *m, uint32_t name_id, Value val,

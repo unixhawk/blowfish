@@ -82,6 +82,7 @@ typedef enum {
     OP_CAST,
     OP_SELECT,
     OP_DEVICE,
+    OP_PTR_CAST,
     OP_HALT
 } OpCode;
 
