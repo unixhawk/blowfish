@@ -62,7 +62,7 @@ BLOW_SSH_PASS=... bash scripts/sync.sh --build --test
 BLOW_SSH_PASS=... bash scripts/sync.sh --dry-run
 ```
 
-Defaults: `REMOTE_PATH=/research/x-lang`. Credentials live in `TESTING.md`,
+Defaults: `REMOTE_PATH=/research/sun-lang`. Credentials live in `TESTING.md`,
 which is gitignored.
 
 ## C.5 Test layout

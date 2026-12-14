@@ -63,7 +63,7 @@ the tree and runs make there:
 BLOW_SSH_PASS=... bash scripts/sync.sh --build --test
 ```
 
-The default remote path is `/research/x-lang`. `--dry-run` shows what would
+The default remote path is `/research/sun-lang`. `--dry-run` shows what would
 happen; `--delete` removes remote files not present locally and requires
 `--yes`.
 
