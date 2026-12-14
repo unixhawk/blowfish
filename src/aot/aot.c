@@ -18,6 +18,7 @@ AotType aot_type(Aot *a, TypeId t) {
     if (!strcmp(s, "bool")) return AOT_BOOL;
     if (!strcmp(s, "f32") || !strcmp(s, "f64")) return AOT_FLOAT;
     if (!strcmp(s, "string")) return AOT_STRING;
+    if (!strcmp(s, "void")) return AOT_VOID;
     AotClass *c = aot_find_class(a, n->as.type.name);
     if (c) return (AotType)(AOT_CLASS_BASE + (int)(c - a->classes));
     AotEnum *en = aot_find_enum(a, n->as.type.name);
@@ -28,6 +29,8 @@ AotType aot_type(Aot *a, TypeId t) {
         !strcmp(s, "u32") || !strcmp(s, "u64") || !strcmp(s, "usize")) {
         return AOT_INT;
     }
+    AotType fn = AOT_BAD;
+    if (aot_fn_named_type(a, n->as.type.name, &fn)) return fn;
     return AOT_BAD;
 }
 
@@ -51,6 +54,8 @@ AotSym *aot_declare(Aot *a, StrId name, AotType type) {
     s->type = type;
     snprintf(s->cname, sizeof(s->cname), "v%u", a->vcounter++);
     s->is_ptr = false;
+    s->cap_kind = -1;
+    s->cap_slot = 0;
     return s;
 }
 
@@ -113,36 +118,6 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
         !aot_collect_ifaces(&a, program)) {
         free(a.syms); return false;
     }
-    fprintf(out, "#include <stdint.h>\n#include <stdbool.h>\n"
-                 "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n"
-                 "typedef struct { void *data; size_t len, cap, esz; } AotList;\n"
-                 "typedef struct { int64_t tag; int64_t i; double f; const char *s; } AotEnumVal;\n"
-                 "static AotList aot_list_lit(const void *v, size_t n, size_t esz) {\n"
-                 "    AotList l; l.len = l.cap = n; l.esz = esz; l.data = malloc((n ? n : 1) * esz);\n"
-                 "    if (n) memcpy(l.data, v, n * esz); return l;\n"
-                 "}\n"
-                 "static void aot_list_push(AotList *l, const void *v) {\n"
-                 "    if (l->len == l->cap) { l->cap = l->cap ? l->cap * 2 : 4; l->data = realloc(l->data, l->cap * l->esz); }\n"
-                 "    memcpy((char *)l->data + l->len * l->esz, v, l->esz); l->len++;\n"
-                 "}\n"
-                 "static void *aot_list_at(AotList *l, int64_t i) { return (char *)l->data + i * l->esz; }\n\n"
-                 "static char *aot_concat(const char *a, const char *b) {\n"
-                 "    size_t la = strlen(a), lb = strlen(b);\n"
-                 "    char *r = (char *)malloc(la + lb + 1);\n"
-                 "    memcpy(r, a, la); memcpy(r + la, b, lb + 1);\n"
-                 "    return r;\n"
-                 "}\n"
-                 "static char *aot_str_i64(int64_t v) {\n"
-                 "    char tmp[32]; int n = snprintf(tmp, sizeof tmp, \"%%lld\", (long long)v);\n"
-                 "    char *r = (char *)malloc((size_t)n + 1); memcpy(r, tmp, (size_t)n + 1); return r;\n"
-                 "}\n"
-                 "static char *aot_str_f64(double v) {\n"
-                 "    char tmp[64]; int n = snprintf(tmp, sizeof tmp, \"%%g\", v);\n"
-                 "    char *r = (char *)malloc((size_t)n + 1); memcpy(r, tmp, (size_t)n + 1); return r;\n"
-                 "}\n"
-                 "static char *aot_str_bool(bool v) { return (char *)(v ? \"true\" : \"false\"); }\n\n");
-    aot_emit_try_support(&a); aot_emit_map_support(&a);
-    aot_emit_structs(&a); aot_emit_iface_structs(&a);
     if (!aot_collect_methods(&a)) { free(a.syms); return false; }
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];
@@ -153,6 +128,12 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
             a.funcs[a.nfuncs++] = id;
         }
     }
+    if (!aot_collect_fn(&a, program)) { free(a.syms); return false; }
+    aot_emit_prelude(&a);
+    aot_emit_try_support(&a);
+    aot_emit_map_support(&a);
+    aot_emit_fn_support(&a);
+    aot_emit_structs(&a); aot_emit_iface_structs(&a);
     for (uint32_t i = 0; i < a.nfuncs; i++) {
         AstNode *f = &ast->nodes[a.funcs[i]];
         fprintf(out, "static %s %s(", aot_ctype(&a, a.fret[i]), a.fname[i]);
@@ -167,6 +148,8 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     }
     fprintf(out, "\n");
     aot_emit_method_protos(&a); aot_emit_iface_protos(&a); fprintf(out, "\n");
+    aot_emit_fn_protos(&a); fprintf(out, "\n");
+    aot_emit_fn_wraps(&a);
     for (uint32_t i = 0; i < a.nfuncs; i++) {
         if (!emit_func(&a, i)) {
             free(a.syms);
@@ -195,6 +178,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
         ok = aot_stmt(&a, id);
     }
     fprintf(out, "    return 0;\n}\n");
+    if (ok) ok = aot_emit_lambdas(&a);
     free(a.syms);
     return ok && a.errors == 0;
 }

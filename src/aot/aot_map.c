@@ -81,7 +81,7 @@ bool aot_map_literal(Aot *a, AstNode *n, AotType *type) {
         if (i) fputs(", ", a->out);
         if (!aot_expr(a, e->as.map_entry.value, &t)) return false;
         if (t != vt) {
-            aot_error(a, e->as.map_entry.value,
+            aot_error(a, a->ast->nodes[e->as.map_entry.value].span,
                       "AOT map values must all have one type");
             return false;
         }
@@ -145,7 +145,7 @@ bool aot_map_index_assign(Aot *a, AstNode *assign, AotSym *s) {
     fprintf(a->out, "; %s mv = ", aot_ctype(a, vt));
     if (!aot_expr(a, assign->as.assign.value, &t)) return false;
     if (t != vt) {
-        aot_error(a, assign->as.assign.value,
+        aot_error(a, a->ast->nodes[assign->as.assign.value].span,
                   "AOT map value type does not match the map");
         return false;
     }

@@ -106,6 +106,19 @@ bool aot_expr_as(Aot *a, NodeId id, AotType want, AotType *got) {
     bool ok = true;
     AotType have = aot_infer(a, id, &ok);
     if (!ok) return aot_expr(a, id, got);
+    if (aot_is_func(want)) {
+        if (!aot_is_func(have)) {
+            aot_error(a, a->ast->nodes[id].span,
+                      "function value required in this position");
+            return false;
+        }
+        if (have != want) {
+            aot_error(a, a->ast->nodes[id].span,
+                      "function value signature mismatch");
+            return false;
+        }
+        return aot_expr(a, id, got);
+    }
     if (aot_is_iface(want)) {
         if (aot_is_iface(have)) return aot_expr(a, id, got);
         if (!aot_is_class(have)) {

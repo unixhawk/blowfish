@@ -30,10 +30,45 @@ typedef enum {
 #define AOT_CLASS_BASE 1000
 #define AOT_ENUM_BASE 2000
 #define AOT_IFACE_BASE 3000
+#define AOT_FUNC_BASE 4000
 #define AOT_MAX_CLASS 32
 #define AOT_MAX_FIELD 16
 #define AOT_MAX_METHOD 16
 #define AOT_MAX_PARAM 8
+#define AOT_MAX_SIG 64
+#define AOT_MAX_LAMBDA 32
+#define AOT_MAX_CAP 4
+#define AOT_MAX_WRAP 64
+
+/*
+ * Function values are represented by an AOT-only signature table. AotType
+ * value AOT_FUNC_BASE + i names the AotSig at index i; the generated C type
+ * is always the tagged `AotFn` struct. Function types are spelled in source
+ * with the AOT-only name `Fn_<ret>_<param>...` (for example `Fn_i64_i64`).
+ */
+typedef struct {
+    AotType  ret;
+    uint32_t nparams;
+    AotType  pt[AOT_MAX_PARAM];
+} AotSig;
+
+typedef struct {
+    NodeId   node;
+    char     cname[16];
+    AotType  type;               /* AOT_FUNC_BASE + sig */
+    uint32_t sig;
+    uint32_t ncap;
+    StrId    cap_name[AOT_MAX_CAP];
+    AotType  cap_type[AOT_MAX_CAP];
+    int      cap_kind[AOT_MAX_CAP]; /* 0 int/bool, 1 float, 2 string */
+    uint32_t cap_slot[AOT_MAX_CAP];
+} AotLambda;
+
+typedef struct {
+    char     cname[16];
+    uint32_t func;               /* index into a->funcs */
+    AotType  type;
+} AotWrap;
 
 typedef struct {
     StrId   name;
@@ -78,6 +113,8 @@ typedef struct {
     char     cname[32];
     AotType  type;
     bool     is_ptr;
+    int      cap_kind;           /* -1 when the symbol is not a capture */
+    uint32_t cap_slot;
 } AotSym;
 
 typedef struct {
@@ -100,6 +137,12 @@ typedef struct {
     uint32_t  nenums;
     AotIface  ifaces[16];
     uint32_t  nifaces;
+    AotSig    sigs[AOT_MAX_SIG];
+    uint32_t  nsigs;
+    AotLambda lambdas[AOT_MAX_LAMBDA];
+    uint32_t  nlambdas;
+    AotWrap   wraps[AOT_MAX_WRAP];
+    uint32_t  nwraps;
     AotType   current_ret;
     char      try_name[16][12];
     uint32_t  ntry;
@@ -123,8 +166,10 @@ int aot_find_func(Aot *a, StrId name);
 void aot_error(Aot *a, BlowfishSpan span, const char *msg);
 
 bool aot_expr(Aot *a, NodeId id, AotType *type);
+bool aot_call(Aot *a, NodeId id, AotType *type);
 AotType aot_infer(Aot *a, NodeId id, bool *ok);
 bool aot_builtin_call(Aot *a, AstNode *n, AotType *type, bool *handled);
+bool aot_builtin_name(Aot *a, StrId id);
 bool aot_string_binary(Aot *a, AstNode *n, TokenKind op, AotType l, AotType r,
                        AotType *type, bool *handled);
 bool aot_stmt(Aot *a, NodeId id);
@@ -193,5 +238,26 @@ bool aot_throw_stmt(Aot *a, AstNode *n);
 void aot_unwind_to(Aot *a, uint32_t depth);
 void aot_loop_enter(Aot *a);
 void aot_loop_leave(Aot *a);
+
+/* Function values and closures (AOT-only subset). */
+bool aot_is_func(AotType t);
+AotSig *aot_sig(Aot *a, AotType t);
+AotType aot_func_ret(Aot *a, AotType t);
+int aot_sig_add(Aot *a, AotType ret, const AotType *pt, uint32_t np);
+bool aot_sig_ok(AotType ret, const AotType *pt, uint32_t np);
+bool aot_fn_named_type(Aot *a, StrId name, AotType *out);
+bool aot_collect_fn(Aot *a, NodeId program);
+void aot_emit_prelude(Aot *a);
+void aot_emit_fn_support(Aot *a);
+void aot_emit_fn_protos(Aot *a);
+void aot_emit_fn_wraps(Aot *a);
+bool aot_func_value(Aot *a, StrId name, AotType *type);
+bool aot_func_type_of(Aot *a, StrId name, AotType *type);
+bool aot_func_call(Aot *a, AstNode *call, AotType ftype, AotType *type);
+AotLambda *aot_find_lambda(Aot *a, NodeId node);
+bool aot_collect_lambdas(Aot *a);
+bool aot_lambda_expr(Aot *a, NodeId id, AotType *type);
+bool aot_emit_lambdas(Aot *a);
+bool aot_capture_names(Aot *a, AstNode *fn, StrId *out, uint32_t *count);
 
 #endif /* BLOW_AOT_H */

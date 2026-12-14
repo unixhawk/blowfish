@@ -10,6 +10,11 @@ static bool is_name(Aot *a, StrId id, const char *s) {
     return len == m && memcmp(n, s, m) == 0;
 }
 
+bool aot_builtin_name(Aot *a, StrId id) {
+    return is_name(a, id, "print") || is_name(a, id, "len") ||
+           is_name(a, id, "str");
+}
+
 bool aot_builtin_call(Aot *a, AstNode *n, AotType *type, bool *handled) {
     *handled = false;
     AstNode *c = &a->ast->nodes[n->as.call.callee];

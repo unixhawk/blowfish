@@ -76,9 +76,7 @@ bool aot_block(Aot *a, NodeId id) {
 bool aot_stmt(Aot *a, NodeId id) {
     AstNode *n = &a->ast->nodes[id];
     switch (n->kind) {
-    case N_VAR:
-    case N_VAL:
-    case N_CONST: {
+    case N_VAR: case N_VAL: case N_CONST: {
         AotType t = n->as.var.has_type ? aot_type(a, n->as.var.type) : AOT_BAD;
         AotType it = AOT_BAD; bool iok = true;
         if (n->as.var.init != BLOW_NONE) {
@@ -94,11 +92,12 @@ bool aot_stmt(Aot *a, NodeId id) {
         if (!s) return false;
         fprintf(a->out, "    %s %s = ", aot_ctype(a, t), s->cname);
         if (n->as.var.init != BLOW_NONE) {
-            if (aot_is_iface(t)) {
+            if (aot_is_iface(t) || aot_is_func(t)) {
                 if (!aot_expr_as(a, n->as.var.init, t, &it)) return false;
             } else if (!aot_expr(a, n->as.var.init, &it)) return false;
         } else {
             if (aot_is_iface(t)) fputs("((AotIfaceVal){0})", a->out);
+            else if (aot_is_func(t)) fputs("((AotFn){0})", a->out);
             else fputs(t == AOT_BOOL ? "false" : t == AOT_FLOAT ? "0.0"
                       : t == AOT_STRING ? "NULL" : "0", a->out);
         }
@@ -122,7 +121,7 @@ bool aot_stmt(Aot *a, NodeId id) {
         }
         AotType vt;
         fprintf(a->out, "    %s %s ", s->cname, op);
-        if (aot_is_iface(s->type)) {
+        if (aot_is_iface(s->type) || aot_is_func(s->type)) {
             if (!aot_expr_as(a, n->as.assign.value, s->type, &vt)) return false;
         } else if (!aot_expr(a, n->as.assign.value, &vt)) return false;
         fputs(";\n", a->out);

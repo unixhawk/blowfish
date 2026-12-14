@@ -18,8 +18,16 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
     case N_BOOL: return AOT_BOOL;
     case N_IDENT: {
         AotSym *s = aot_find(a, n->as.ident.name);
-        if (!s) { *ok = false; return AOT_BAD; }
-        return s->type;
+        if (s) return s->type;
+        AotType ft = AOT_BAD;
+        if (aot_func_type_of(a, n->as.ident.name, &ft)) return ft;
+        *ok = false;
+        return AOT_BAD;
+    }
+    case N_FUNC: {
+        AotLambda *l = aot_find_lambda(a, id);
+        if (!l) { *ok = false; return AOT_BAD; }
+        return l->type;
     }
     case N_UNARY: {
         AotType t = aot_infer(a, n->as.unary.operand, ok);
@@ -72,6 +80,15 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
     }
     case N_CALL: {
         AstNode *c = &a->ast->nodes[n->as.call.callee];
+        if (c->kind == N_IDENT) {
+            AotSym *s = aot_find(a, c->as.ident.name);
+            if (s && aot_is_func(s->type)) return aot_func_ret(a, s->type);
+        }
+        if (c->kind == N_FUNC) {
+            AotLambda *l = aot_find_lambda(a, n->as.call.callee);
+            if (!l) { *ok = false; return AOT_BAD; }
+            return aot_func_ret(a, l->type);
+        }
         if (c->kind == N_MEMBER) {
             AotType et = aot_enum_call_type(a, n);
             if (et != AOT_BAD) return et;

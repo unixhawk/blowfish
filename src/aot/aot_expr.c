@@ -84,6 +84,9 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
     case N_IDENT: {
         AotSym *s = aot_find(a, n->as.ident.name);
         if (!s) {
+            if (aot_find_func(a, n->as.ident.name) >= 0) {
+                return aot_func_value(a, n->as.ident.name, type);
+            }
             aot_error(a, n->span, "unknown local in AOT core");
             return false;
         }
@@ -91,6 +94,8 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
         *type = s->type;
         return true;
     }
+    case N_FUNC:
+        return aot_lambda_expr(a, id, type);
     case N_UNARY: {
         TokenKind op = (TokenKind)n->as.unary.op;
         AotType t;
@@ -127,57 +132,9 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
     }
     case N_MEMBER:
         return aot_enum_member(a, n, type) || aot_class_field(a, n, type);
-    case N_CALL: {
-        if (n->as.call.callee >= a->ast->node_count) return false;
-        AstNode *c = &a->ast->nodes[n->as.call.callee];
-        if (c->kind == N_IDENT && aot_find_class(a, c->as.ident.name)) {
-            return aot_class_constructor(a, n, type);
-        }
-        bool handled = false;
-        if (!aot_enum_construct(a, n, type, &handled)) return false;
-        if (handled) return true;
-        handled = false;
-        if (!aot_iface_method_call(a, n, type, &handled)) return false;
-        if (handled) return true;
-        handled = false;
-        if (!aot_class_method_call(a, n, type, &handled)) return false;
-        if (handled) return true;
-        handled = false;
-        if (!aot_map_call(a, n, type, &handled)) return false;
-        if (handled) return true;
-        if (c->kind != N_IDENT) {
-            aot_error(a, n->span, "only named functions are supported");
-            return false;
-        }
-        bool builtin = false;
-        if (!aot_builtin_call(a, n, type, &builtin)) return false;
-        if (builtin) return true;
-        int fi = aot_find_func(a, c->as.ident.name);
-        if (fi < 0) {
-            aot_error(a, n->span, "unknown or unsupported function");
-            return false;
-        }
-        fprintf(a->out, "%s(", a->fname[fi]);
-        AstNode *fn = &a->ast->nodes[a->funcs[fi]];
-        for (uint32_t i = 0; i < n->as.call.args.count; i++) {
-            NodeId aid = a->ast->extra[n->as.call.args.start + i];
-            AstNode *arg = &a->ast->nodes[aid];
-            AotType t;
-            AotType want = AOT_BAD;
-            if (i < fn->as.func.params.count) {
-                NodeId pid = a->ast->extra[fn->as.func.params.start + i];
-                want = aot_type(a, a->ast->nodes[pid].as.param.type);
-            }
-            if (i) fputs(", ", a->out);
-            if (want != AOT_BAD) {
-                if (!aot_expr_as(a, arg->as.arg.value, want, &t)) return false;
-            } else if (!aot_expr(a, arg->as.arg.value, &t)) return false;
-        }
-        fputc(')', a->out);
-        *type = a->fret[fi];
-        return true;
-    }
-    case N_LIST: case N_MAP:
+    case N_CALL: return aot_call(a, id, type);
+    case N_LIST:
+    case N_MAP:
         return aot_list_literal(a, n, type);
     case N_INDEX:
         return aot_index_expr(a, n, type);

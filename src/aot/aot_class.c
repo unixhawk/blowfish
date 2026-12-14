@@ -4,13 +4,12 @@
 #include "aot.h"
 
 const char *aot_ctype(Aot *a, AotType t) {
+    if (aot_is_func(t)) return "AotFn";
     if (aot_is_class(t)) {
         AotClass *c = aot_class(a, t);
         return c ? c->cname : "int64_t";
     }
-    if (aot_is_enum(t)) {
-        return aot_is_payload_enum(a, t) ? "AotEnumVal" : "int64_t";
-    }
+    if (aot_is_enum(t)) return aot_is_payload_enum(a, t) ? "AotEnumVal" : "int64_t";
     if (aot_is_iface(t)) return "AotIfaceVal";
     switch (t) {
     case AOT_INT: return "int64_t";
@@ -104,7 +103,8 @@ bool aot_collect_classes(Aot *a, NodeId program) {
             NodeId fid = a->ast->extra[n->as.class_.fields.start + i];
             AstNode *f = &a->ast->nodes[fid];
             AotType t = aot_type(a, f->as.field.type);
-            if (t == AOT_BAD || aot_is_class(t) || aot_is_iface(t) || t == AOT_VOID) {
+            if (t == AOT_BAD || aot_is_class(t) || aot_is_iface(t) ||
+                aot_is_func(t) || t == AOT_VOID) {
                 aot_error(a, f->span,
                           "AOT class fields must be primitive or string");
                 return false;
