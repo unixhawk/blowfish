@@ -193,7 +193,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
         }
         ok = aot_stmt(&a, id);
     }
-    fprintf(out, "    aot_arena_destroy();\n    return 0;\n}\n");
+    fprintf(out, "    aot_threads_join_all();\n    aot_arena_destroy();\n    return 0;\n}\n");
     if (ok) ok = aot_emit_lambdas(&a);
     free(a.syms);
     return ok && a.errors == 0;
