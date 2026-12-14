@@ -163,6 +163,18 @@ bool aot_stmt(Aot *a, NodeId id) {
     }
     case N_BLOCK:
         return aot_block(a, id);
+    case N_FOR:
+        return aot_for(a, n);
+    case N_REPEAT:
+        return aot_repeat(a, n);
+    case N_MATCH:
+        return aot_match(a, n);
+    case N_BREAK:
+        fputs("    break;\n", a->out);
+        return true;
+    case N_CONTINUE:
+        fputs("    continue;\n", a->out);
+        return true;
     case N_RETURN:
         fputs("    return", a->out);
         if (n->as.ret.value != BLOW_NONE) {

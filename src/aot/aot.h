@@ -54,5 +54,8 @@ bool aot_expr(Aot *a, NodeId id, AotType *type);
 AotType aot_infer(Aot *a, NodeId id, bool *ok);
 bool aot_stmt(Aot *a, NodeId id);
 bool aot_block(Aot *a, NodeId id);
+bool aot_for(Aot *a, AstNode *n);
+bool aot_repeat(Aot *a, AstNode *n);
+bool aot_match(Aot *a, AstNode *n);
 
 #endif /* BLOW_AOT_H */

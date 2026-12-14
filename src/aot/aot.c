@@ -116,7 +116,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     AstNode *prog = &ast->nodes[program];
 
     fprintf(out, "#include <stdint.h>\n#include <stdbool.h>\n"
-                 "#include <stdio.h>\n\n");
+                 "#include <stdio.h>\n#include <string.h>\n\n");
 
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];

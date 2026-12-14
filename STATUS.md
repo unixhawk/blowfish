@@ -81,9 +81,9 @@ the local machine.
 | 68 | Cortex-M0+ IRQ dispatch: NVIC install/enable/disable |
 | 69 | deterministic no-GC profile for core/MCU |
 | 70 | LM3S6965 QEMU port: VM and UART executed on emulated Cortex-M3 |
-| 71 | experimental AOT core: source to standalone C99 (subset) |
+| 71 | experimental AOT core: source to standalone C99 (loops, match, functions) |
 
-**Total: 182 golden checks + 52 standalone negative-script assertions, clean
+**Total: 182 golden checks + 54 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -113,7 +113,7 @@ standalone negative scripts run under the same driver with the same `BIN`,
 `RUNNER`, `MCU` and `ASAN` settings: malformed `.neb` fixtures (16 files,
 checked in both the VM and the runner), native cwd/quoted-path/nil/libc/slice
 cases, the MCU oversized-input/runtime-error cases, and the thread-budget and
-closed-channel checks. They add 52 assertions and their failures, timeouts and
+closed-channel checks. They add 54 assertions and their failures, timeouts and
 stderr are kept.
 
 ## `src/` structure
@@ -268,7 +268,7 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 - the LM3S6965 QEMU port runs the VM and UART on emulated Cortex-M3 hardware
   (`make test-qemu`);
 - `blow aot file.x out.c` emits a standalone C99 program for primitive values,
-  control flow, functions and `print`; the result runs without the VM;
+  loops, `match`, functions and `print`; the result runs without the VM;
 - the core/MCU profile disables the collector; the host can opt in with
   `BLOW_NO_GC=1`, so memory grows to the Gills limit and then stops
   deterministically;
