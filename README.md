@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **230 checks** (182 golden + 48 scripts) · `.neb` v22<br>
+> **Status:** v0.1 MVP · **231 checks** (182 golden + 49 scripts) · `.neb` v22<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -99,7 +99,7 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **182** golden + **48** script assertions |
+| Automated checks | **182** golden + **49** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
 | Bytecode | `.neb` **v22**, deterministic, FNV-1a checksum |
@@ -170,6 +170,7 @@ limits · **❌** not implemented.
 | `volatile` device access | ✅ | every device field is a direct load/store |
 | Typed pointers | ✅ | `ptr u32`/`ptr u16`/… with element-scaled arithmetic |
 | Cortex-M0+ IRQ dispatch | 🟡 | NVIC install/enable/disable; not run on hardware |
+| Deterministic no-GC profile | ✅ | core/MCU disables collection; host via `BLOW_NO_GC=1` |
 
 ### Memory and runtime
 
@@ -222,7 +223,7 @@ limits · **❌** not implemented.
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
 | Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
-| Test suite + sanitizers | ✅ | 182 golden + 48 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 182 golden + 49 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -242,7 +243,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 230 checks (182 golden + 48 scripts)
+make test               # builds the test binaries, runs 231 checks (182 golden + 49 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-asan          # the same suite with ASan + UBSan
 ```
@@ -840,7 +841,7 @@ The suite is split by concern:
 | C embedding | 1 |
 | **Total golden** | **182** |
 
-Ten standalone negative scripts run as part of the same target and add 48
+Eleven standalone scripts run as part of the same target and add 49
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
 native cwd/quoted-path/nil/libc/slice cases, MCU oversized-input/runtime-error
 cases, and the thread-budget and closed-channel checks. They receive the same `BIN`, `RUNNER`, `MCU` and `ASAN` settings, keep
@@ -870,7 +871,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (230 checks: 182 golden + 48 scripts) and
+- `make test` passes (231 checks: 182 golden + 49 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
@@ -950,7 +951,9 @@ These are current limits, not hidden surprises.
 - Channels are buffered primitives and strings; `close` and receive-side
   `select` are supported, but there are no send cases or timeouts.
 - `yield`/`await` inside a lock callback are rejected.
-- The GC is stop-the-world; the core profile keeps it over a static arena.
+- The GC is stop-the-world on the host. The core/MCU profile disables it
+  (`BLOW_NO_GC=1` on the host), so memory grows to the configured limit and
+  then stops deterministically.
 - Closures cannot cross thread boundaries.
 
 ### Native boundary

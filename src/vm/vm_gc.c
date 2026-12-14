@@ -194,6 +194,7 @@ void vm_gc_collect(VM *vm) {
 }
 
 void vm_maybe_gc(VM *vm) {
+    if (!vm->gc_enabled) return;
     if (vm->gills.count > vm->gc_threshold) {
         vm_gc_collect(vm);
     }

@@ -79,8 +79,9 @@ the local machine.
 | 66 | `@device` classes: MMIO views, volatile field access, nested device views |
 | 67 | typed pointers: element-width casts, read/write, scaled arithmetic |
 | 68 | Cortex-M0+ IRQ dispatch: NVIC install/enable/disable |
+| 69 | deterministic no-GC profile for core/MCU |
 
-**Total: 182 golden checks + 48 standalone negative-script assertions, clean
+**Total: 182 golden checks + 49 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -110,7 +111,7 @@ standalone negative scripts run under the same driver with the same `BIN`,
 `RUNNER`, `MCU` and `ASAN` settings: malformed `.neb` fixtures (16 files,
 checked in both the VM and the runner), native cwd/quoted-path/nil/libc/slice
 cases, the MCU oversized-input/runtime-error cases, and the thread-budget and
-closed-channel checks. They add 48 assertions and their failures, timeouts and
+closed-channel checks. They add 49 assertions and their failures, timeouts and
 stderr are kept.
 
 ## `src/` structure
@@ -262,6 +263,9 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   volatile-style load/store, and nested device fields become sub-views;
 - `p as ptr u32` changes the element width of a pointer; `read`/`write` and
   `p + n` then operate on whole elements;
+- the core/MCU profile disables the collector; the host can opt in with
+  `BLOW_NO_GC=1`, so memory grows to the Gills limit and then stops
+  deterministically;
 - the Cortex-M0+ port routes all peripheral IRQs through a generic dispatcher;
   C board code installs handlers with `board_irq_install` and toggles NVIC
   lines with `board_irq_enable`/`board_irq_disable`;

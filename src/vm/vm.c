@@ -33,6 +33,12 @@ void vm_init(VM *vm, Program *prog) {
         vm->globals[i] = value_nil();
     }
     vm->gc_threshold = 1024;
+#ifdef BLOW_PROFILE_MCU
+    vm->gc_enabled = false;
+#else
+    const char *ng = getenv("BLOW_NO_GC");
+    vm->gc_enabled = !(ng && *ng && strcmp(ng, "0") != 0);
+#endif
     vm->quantum = 1000;
 #ifndef BLOW_PROFILE_MCU
     const char *q = getenv("BLOW_QUANTUM");

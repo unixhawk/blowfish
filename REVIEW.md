@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 230 checks: 182 golden + 48 scripts
+make test            # 231 checks: 182 golden + 49 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -120,7 +120,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 - 182 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
-- Ten standalone negative scripts add 48 assertions: malformed `.neb`
+- Eleven standalone scripts add 49 assertions: malformed `.neb`
   fixtures, native cwd/quoted-path/nil/libc/slice cases, MCU input/runtime
   errors, the thread-budget check and the closed-channel send check.
   `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
@@ -206,7 +206,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 7. **`.neb` v22** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
 8. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
-9. **The GC is stop-the-world on the host**; no write barriers, weak refs or
+9. **The GC is stop-the-world on the host**; the core/MCU profile disables it
+   and relies on a bounded static heap. No write barriers, weak refs or
    finalizers.
 10. **Maps keep insertion order**; string keys use an open-addressed index
    (expected `O(1)`), while non-string keys use the linear path.

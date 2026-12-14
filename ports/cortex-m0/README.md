@@ -26,7 +26,7 @@ Compiled and linked on the test host with `arm-none-eabi-gcc` 13.2.1:
 
 | Property | Value |
 |---|---|
-| text | 43,980 bytes |
+| text | 43,988 bytes |
 | data | 0 bytes (bytecode is read-only flash) |
 | bss | 131,216 bytes (128 KiB VM heap + statics + IRQ table) |
 | vector table | `0x10000000`, initial SP `0x20040000` |
@@ -64,7 +64,8 @@ interrupt context.
 
 - Single core; the core profile excludes tasks, threads, channels, `Shared`,
   atomics and native code.
-- 128 KiB VM heap in the RP2040's 256 KiB SRAM.
+- 128 KiB VM heap in the RP2040's 256 KiB SRAM; collection is disabled, so a
+  program must fit the heap.
 - Output only on UART0; no input driver is installed.
 - Interrupt handlers are C functions registered through `board_irq_install`;
   there is no `@interrupt` language form yet.

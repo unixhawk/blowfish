@@ -111,6 +111,7 @@ typedef struct {
     Gills gills;
 
     uint32_t gc_threshold;
+    bool     gc_enabled;
     uint32_t gc_runs;
     uint32_t gc_freed;
 } VM;
