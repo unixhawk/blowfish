@@ -102,11 +102,12 @@ the local machine.
 | 89 | AOT thread-safe arena and join-all at exit |
 | 90 | AOT receive-side select with timeout/default and AotSelect |
 | 91 | AOT map hash index: open-addressed slots, insertion-order arrays |
+| 92 | AOT string-buffer optimization for alias-safe self-concatenation |
 
 AOT runtime plan: [`docs/AOT-RUNTIME.md`](./docs/AOT-RUNTIME.md) — maps,
 closures, concurrency, FFI and ownership for the C99 backend.
 
-**Total: 182 golden checks + 80 standalone negative-script assertions, clean
+**Total: 182 golden checks + 81 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level

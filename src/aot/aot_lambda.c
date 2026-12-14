@@ -89,6 +89,7 @@ bool aot_emit_lambdas(Aot *a) {
         a->ntry = 0;
         a->nloops = 0;
         a->volatile_locals = aot_has_try(a, f->as.func.body);
+        if (!f->as.func.expr_body) aot_plan_strbufs(a, f->as.func.body);
         fputs("static ", a->out);
         fputs(s->ret == AOT_VOID ? "void" : aot_ctype(a, s->ret), a->out);
         fprintf(a->out, " %s(AotFn *self", l->cname);

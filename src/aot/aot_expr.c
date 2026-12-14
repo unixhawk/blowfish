@@ -91,6 +91,7 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
             return false;
         }
         if (s->is_ptr && aot_is_class(s->type)) fprintf(a->out, "(*%s)", s->cname);
+        else if (s->is_strbuf) fprintf(a->out, "aot_buf_str(%s)", s->cname);
         else fputs(s->cname, a->out);
         *type = s->type;
         return true;

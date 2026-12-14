@@ -58,15 +58,13 @@ AotSym *aot_declare(Aot *a, StrId name, AotType type) {
     s->name = name;
     s->type = type;
     snprintf(s->cname, sizeof(s->cname), "v%u", a->vcounter++);
-    s->is_ptr = false;
+    s->is_ptr = false; s->is_strbuf = false;
     s->cap_kind = -1;
     s->cap_slot = 0;
     return s;
 }
-
 size_t aot_mark(Aot *a) { return a->nsyms; }
 void aot_restore(Aot *a, size_t mark) { a->nsyms = mark; }
-
 int aot_find_func(Aot *a, StrId name) {
     for (uint32_t i = 0; i < a->nfuncs; i++) {
         AstNode *f = &a->ast->nodes[a->funcs[i]];
@@ -74,7 +72,6 @@ int aot_find_func(Aot *a, StrId name) {
     }
     return -1;
 }
-
 void aot_error(Aot *a, BlowfishSpan span, const char *msg) {
     BlowDiagnostic *d = diag_add(a->diags, BLOW_SEV_ERROR, "E0400", span);
     snprintf(d->message, sizeof(d->message), "aot: %s", msg);
@@ -85,6 +82,7 @@ static bool emit_func(Aot *a, uint32_t i) {
     a->vcounter = 0; a->nsyms = 0; a->current_ret = a->fret[i];
     a->ntry = 0; a->nloops = 0;
     a->volatile_locals = aot_has_try(a, f->as.func.body);
+    if (!f->as.func.expr_body) aot_plan_strbufs(a, f->as.func.body);
     fprintf(a->out, "static %s %s(", aot_ctype(a, a->fret[i]), a->fname[i]);
     for (uint32_t k = 0; k < f->as.func.params.count; k++) {
         NodeId pid = a->ast->extra[f->as.func.params.start + k];
@@ -135,6 +133,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     if (!aot_collect_fn(&a, program)) { free(a.syms); return false; }
     aot_emit_arena(&a);
     aot_emit_prelude(&a);
+    aot_emit_strbuf_support(&a);
     aot_emit_try_support(&a);
     aot_emit_map_support(&a);
     aot_emit_atom_support(&a);
@@ -178,6 +177,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     a.vcounter = 0; a.nsyms = 0; a.current_ret = AOT_VOID;
     a.ntry = 0; a.nloops = 0;
     a.volatile_locals = aot_has_try(&a, program);
+    aot_plan_strbufs(&a, program);
     fprintf(out, "int main(void) {\n    aot_arena_init();\n");
     bool ok = true;
     for (uint32_t i = 0; i < prog->as.program.decls.count && ok; i++) {

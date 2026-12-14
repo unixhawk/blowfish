@@ -89,11 +89,12 @@ bool aot_stmt(Aot *a, NodeId id) {
         }
         if (t == AOT_BAD) t = it;
         if (t == AOT_BAD || t == AOT_VOID || t == AOT_NIL) { aot_error(a, n->span, "cannot infer local type"); return false; }
-        AotSym *s = aot_declare(a, n->as.var.name, t);
-        if (!s) return false;
-        if (aot_is_class(t) && a->volatile_locals) {
-            return aot_emit_class_local(a, s, t, n->as.var.init);
+        AotSym *s = aot_declare(a, n->as.var.name, t); if (!s) return false;
+        if (aot_is_strbuf_name(a, n->as.var.name) && t == AOT_STRING) {
+            return aot_strbuf_local(a, s, n->as.var.init);
         }
+        if (aot_is_class(t) && a->volatile_locals)
+            return aot_emit_class_local(a, s, t, n->as.var.init);
         fprintf(a->out, "    %s%s %s = ", aot_ctype(a, t),
                 a->volatile_locals ? " volatile" : "", s->cname);
         if (n->as.var.init != BLOW_NONE) {
@@ -107,8 +108,7 @@ bool aot_stmt(Aot *a, NodeId id) {
                       : t == AOT_STRING ? "NULL"
                       : t == AOT_SELECT ? "((AotSelect){0})" : "0", a->out);
         }
-        fputs(";\n", a->out);
-        return true;
+        fputs(";\n", a->out); return true;
     }
     case N_ASSIGN: {
         bool fieldset = false; if (!aot_class_field_set(a, n, &fieldset)) return false; if (fieldset) return true;
@@ -121,6 +121,7 @@ bool aot_stmt(Aot *a, NodeId id) {
             aot_error(a, t->span, "unknown local in AOT core");
             return false;
         }
+        if (s->is_strbuf) return aot_strbuf_assign(a, n, t, s);
         AotType vt;
         fprintf(a->out, "    %s%s %s ", s->is_ptr ? "*" : "", s->cname, op);
         if (!aot_expr_as(a, n->as.assign.value, s->type, &vt)) return false;

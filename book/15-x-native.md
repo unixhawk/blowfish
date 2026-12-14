@@ -367,6 +367,12 @@ this slice: there is no `yield`, no interleaving and no scheduler.
 Strings are `const char *`. Concatenation and `str()` allocate from the generated
 arena. The arena is destroyed at process exit; there is no per-value `free`.
 
+A local string variable that is only ever used by `s = s + expr`, `len(s)`,
+`print(...)` and `str(...)` is promoted to an `AotBuf` with a growable capacity;
+the self-concatenation appends in place. If the variable can alias, escape to
+another binding, or be used in any other expression, the optimization is
+disabled and normal immutable concatenation is used.
+
 Lists are a pointer to a generic array header (`AotList *`), so assignment and
 parameter passing alias the same list, matching the VM. Literals, `push`,
 indexing, assignment, `len` and `for` are supported. A list must have one element

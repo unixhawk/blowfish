@@ -32,6 +32,15 @@ bool aot_builtin_call(Aot *a, AstNode *n, AotType *type, bool *handled) {
     NodeId eid = a->ast->nodes[aid].as.arg.value;
     AotType at;
     if (is_name(a, c->as.ident.name, "len")) {
+        AstNode *en = &a->ast->nodes[eid];
+        if (en->kind == N_IDENT) {
+            AotSym *s = aot_find(a, en->as.ident.name);
+            if (s && s->is_strbuf) {
+                fprintf(a->out, "aot_buf_len(%s)", s->cname);
+                *type = AOT_INT;
+                return true;
+            }
+        }
         bool lok = false;
         AotType lt = aot_infer(a, eid, &lok);
         if (lok && aot_is_map(lt)) {

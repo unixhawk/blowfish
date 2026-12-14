@@ -139,6 +139,7 @@ typedef struct {
     char     cname[64];
     AotType  type;
     bool     is_ptr;
+    bool     is_strbuf;
     int      cap_kind;           /* -1 when the symbol is not a capture */
     uint32_t cap_slot;
 } AotSym;
@@ -185,6 +186,8 @@ typedef struct {
     uint32_t  ntry;
     uint32_t  loop_try[16];
     uint32_t  nloops;
+    StrId     strbuf_names[16];
+    uint32_t  nstrbuf;
     int        errors;
 } Aot;
 
@@ -338,6 +341,12 @@ void aot_emit_task_wrappers(Aot *a);
 AotType aot_task_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
 bool aot_task_method_call(Aot *a, AstNode *call, AotType *type,
                           bool *handled);
+void aot_plan_strbufs(Aot *a, NodeId root);
+bool aot_is_strbuf_name(Aot *a, StrId name);
+bool aot_strbuf_scan(Aot *a, StrId name, NodeId root);
+bool aot_strbuf_assign(Aot *a, AstNode *n, AstNode *t, AotSym *s);
+bool aot_strbuf_local(Aot *a, AotSym *s, NodeId init);
+void aot_emit_strbuf_support(Aot *a);
 
 /* Function values and closures (AOT-only subset). */
 bool aot_is_func(AotType t);
