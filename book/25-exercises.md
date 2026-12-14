@@ -39,8 +39,8 @@ difficulty, not by chapter.
     traps.
 23. Add a `for` loop form for maps in the AOT backend, or explain why it cannot
     be typed.
-24. Implement payload enums in AOT with a tagged struct. What changes in
-    `aot_infer`, `aot_match` and the runtime?
+24. Extend AOT payload enums to class payloads. What changes in `aot_infer`,
+    `aot_match` and the generated C ownership rules?
 25. Add exceptions to AOT using `setjmp`/`longjmp`. What cleanup is required for
     lists/strings?
 26. Add FFI to AOT: `extern` prototypes and a link step. How do you validate

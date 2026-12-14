@@ -50,6 +50,9 @@ typedef struct {
     uint32_t nvars;
     StrId   vname[16];
     int64_t tag[16];
+    bool    payload;
+    bool    has_payload[16];
+    AotType ptype[16];
 } AotEnum;
 
 typedef struct {
@@ -110,12 +113,17 @@ bool aot_list_push_call(Aot *a, AstNode *call, bool *handled);
 bool aot_index_assign(Aot *a, AstNode *assign, bool *handled);
 bool aot_is_class(AotType t);
 bool aot_is_enum(AotType t);
+bool aot_is_payload_enum(Aot *a, AotType t);
 bool aot_collect_enums(Aot *a, NodeId program);
 AotEnum *aot_find_enum(Aot *a, StrId name);
 AotEnum *aot_enum(Aot *a, AotType t);
 AotType aot_enum_type(Aot *a, AotEnum *e);
+int aot_enum_variant(AotEnum *e, StrId name);
+const char *aot_enum_payload_field(AotType pt);
 bool aot_enum_member(Aot *a, AstNode *member, AotType *type);
 bool aot_enum_pattern(Aot *a, AotType t, AstNode *pat, int64_t *tag);
+bool aot_enum_construct(Aot *a, AstNode *call, AotType *type, bool *handled);
+AotType aot_enum_call_type(Aot *a, AstNode *call);
 AotClass *aot_find_class(Aot *a, StrId name);
 AotClass *aot_class(Aot *a, AotType t);
 int aot_find_field(AotClass *c, StrId name);

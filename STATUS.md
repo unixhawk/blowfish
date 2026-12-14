@@ -1,6 +1,6 @@
 # X — status
 
-Updated: 2026-12-13.
+Updated: 2026-12-14.
 
 All checks run on the test host, via `scripts/sync.sh`. Nothing is compiled on
 the local machine.
@@ -82,8 +82,9 @@ the local machine.
 | 69 | deterministic no-GC profile for core/MCU |
 | 70 | LM3S6965 QEMU port: VM and UART executed on emulated Cortex-M3 |
 | 71 | experimental AOT core: strings, lists, classes, enums, loops, match |
+| 72 | AOT payload enums: primitive/string payloads, tagged C values, pattern binding |
 
-**Total: 182 golden checks + 60 standalone negative-script assertions, clean
+**Total: 182 golden checks + 61 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level

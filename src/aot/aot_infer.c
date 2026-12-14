@@ -66,6 +66,10 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
     case N_CALL: {
         AstNode *c = &a->ast->nodes[n->as.call.callee];
         if (c->kind == N_MEMBER) {
+            AotType et = aot_enum_call_type(a, n);
+            if (et != AOT_BAD) return et;
+        }
+        if (c->kind == N_MEMBER) {
             AotType ot = aot_infer(a, c->as.member.object, ok);
             if (!*ok || !aot_is_class(ot)) { *ok = false; return AOT_BAD; }
             AotMethod *m = aot_find_method(a, aot_class(a, ot),

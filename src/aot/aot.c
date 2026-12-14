@@ -116,6 +116,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     fprintf(out, "#include <stdint.h>\n#include <stdbool.h>\n"
                  "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n"
                  "typedef struct { void *data; size_t len, cap, esz; } AotList;\n"
+                 "typedef struct { int64_t tag; int64_t i; double f; const char *s; } AotEnumVal;\n"
                  "static AotList aot_list_lit(const void *v, size_t n, size_t esz) {\n"
                  "    AotList l; l.len = l.cap = n; l.esz = esz; l.data = malloc((n ? n : 1) * esz);\n"
                  "    if (n) memcpy(l.data, v, n * esz); return l;\n"

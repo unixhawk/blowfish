@@ -53,8 +53,22 @@ bool aot_collect_enums(Aot *a, NodeId program) {
             NodeId vid = a->ast->extra[n->as.enum_.variants.start + k];
             AstNode *v = &a->ast->nodes[vid];
             if (v->as.variant.has_payload) {
-                aot_error(a, v->span, "AOT enums cannot have payloads");
-                return false;
+                if (v->as.variant.payload.count != 1) {
+                    aot_error(a, v->span,
+                              "AOT payload enums take exactly one value");
+                    return false;
+                }
+                TypeId ptid = a->ast->extra[v->as.variant.payload.start];
+                AotType pt = aot_type(a, ptid);
+                if (pt != AOT_INT && pt != AOT_BOOL &&
+                    pt != AOT_FLOAT && pt != AOT_STRING) {
+                    aot_error(a, v->span,
+                              "AOT enum payloads must be primitive or string");
+                    return false;
+                }
+                e->payload = true;
+                e->has_payload[e->nvars] = true;
+                e->ptype[e->nvars] = pt;
             }
             e->vname[e->nvars] = v->as.variant.name;
             e->tag[e->nvars] = variant_value(a, v, next);
@@ -66,11 +80,22 @@ bool aot_collect_enums(Aot *a, NodeId program) {
     return true;
 }
 
-static int find_variant(AotEnum *e, StrId name) {
+int aot_enum_variant(AotEnum *e, StrId name) {
     for (uint32_t i = 0; i < e->nvars; i++) {
         if (e->vname[i] == name) return (int)i;
     }
     return -1;
+}
+
+bool aot_is_payload_enum(Aot *a, AotType t) {
+    AotEnum *e = aot_enum(a, t);
+    return e && e->payload;
+}
+
+const char *aot_enum_payload_field(AotType pt) {
+    if (pt == AOT_FLOAT) return "f";
+    if (pt == AOT_STRING) return "s";
+    return "i";
 }
 
 bool aot_enum_member(Aot *a, AstNode *member, AotType *type) {
@@ -78,12 +103,21 @@ bool aot_enum_member(Aot *a, AstNode *member, AotType *type) {
     if (obj->kind != N_IDENT) return false;
     AotEnum *e = aot_find_enum(a, obj->as.ident.name);
     if (!e) return false;
-    int vi = find_variant(e, member->as.member.name);
+    int vi = aot_enum_variant(e, member->as.member.name);
     if (vi < 0) {
         aot_error(a, member->span, "unknown enum variant");
         return false;
     }
-    fprintf(a->out, "((int64_t)%lld)", (long long)e->tag[vi]);
+    if (e->has_payload[vi]) {
+        aot_error(a, member->span, "payload enum variant needs a value");
+        return false;
+    }
+    if (e->payload) {
+        fprintf(a->out, "((AotEnumVal){ .tag = %lld })",
+                (long long)e->tag[vi]);
+    } else {
+        fprintf(a->out, "((int64_t)%lld)", (long long)e->tag[vi]);
+    }
     *type = aot_enum_type(a, e);
     return true;
 }
@@ -91,9 +125,13 @@ bool aot_enum_member(Aot *a, AstNode *member, AotType *type) {
 bool aot_enum_pattern(Aot *a, AotType t, AstNode *pat, int64_t *tag) {
     AotEnum *e = aot_enum(a, t);
     if (!e || pat->kind != N_PAT_IDENT) return false;
-    int vi = find_variant(e, pat->as.pat_ident.name);
+    int vi = aot_enum_variant(e, pat->as.pat_ident.name);
     if (vi < 0) {
         aot_error(a, pat->span, "unknown enum variant in match");
+        return false;
+    }
+    if (e->has_payload[vi]) {
+        aot_error(a, pat->span, "payload variant needs a pattern binding");
         return false;
     }
     *tag = e->tag[vi];

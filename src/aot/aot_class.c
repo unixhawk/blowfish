@@ -8,7 +8,9 @@ const char *aot_ctype(Aot *a, AotType t) {
         AotClass *c = aot_class(a, t);
         return c ? c->cname : "int64_t";
     }
-    if (aot_is_enum(t)) return "int64_t";
+    if (aot_is_enum(t)) {
+        return aot_is_payload_enum(a, t) ? "AotEnumVal" : "int64_t";
+    }
     switch (t) {
     case AOT_INT: return "int64_t";
     case AOT_BOOL: return "bool";

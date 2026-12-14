@@ -73,6 +73,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/cli/aot_cmd.c src/aot/aot.c src/aot/aot_expr.c \
         src/aot/aot_infer.c src/aot/aot_stmt.c src/aot/aot_loop.c src/aot/aot_list.c src/aot/aot_class.c \
         src/aot/aot_method.c src/aot/aot_enum.c \
+        src/aot/aot_enum_payload.c src/aot/aot_match.c \
         src/aot/aot_builtin.c \
         src/cli/native_cc.c \
         src/cli/native_load.c src/main.c

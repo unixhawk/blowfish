@@ -273,12 +273,14 @@ implemented yet; the implementation only emits the codes above.
 ## A.11 AOT subset
 
 Supported: primitives, strings, primitive/string lists, classes with
-primitive/string fields and methods, simple enums, `if`, `while`, range/list
-`for`, `repeat`, `break`, `continue`, primitive/enum `match`, functions,
-recursion, `print`, `len`, `str`, string concatenation/equality.
+primitive/string fields and methods, simple enums, payload enums with one
+primitive/string payload, `if`, `while`, range/list `for`, `repeat`, `break`,
+`continue`, primitive/enum `match`, functions, recursion, `print`, `len`, `str`,
+string concatenation/equality.
 
-Rejected: payload enums, interfaces, exceptions, tasks, channels, `Shared`,
-atoms, FFI, maps, closures, pointers/slices/device classes, nested classes.
+Rejected: interfaces, exceptions, tasks, channels, `Shared`, atoms, FFI, maps,
+closures, pointers/slices/device classes, nested classes, payload enums with
+class or multi-value payloads.
 
 ## A.12 What to remember
 

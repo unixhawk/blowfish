@@ -38,7 +38,7 @@ Values:
 - `i8`…`i64`, `u8`…`u64`, `usize`, `f32`/`f64`, `bool`, `string`;
 - lists of primitive or string elements;
 - classes with primitive/string fields;
-- simple enums (no payload).
+- simple enums and payload enums with one primitive/string payload;
 
 Statements/expressions:
 
@@ -46,7 +46,7 @@ Statements/expressions:
 - arithmetic, comparison, bitwise, short-circuit logic;
 - `if`/`else`, `while`, `for i in a..b`, `repeat … until`;
 - `break`, `continue`, `return`;
-- `match` on primitive literals and simple enum variants;
+- `match` on primitive literals, simple variants and payload variants;
 - named functions, recursion, methods;
 - `print`, `len`, `str`, string concatenation/equality.
 
@@ -83,7 +83,45 @@ enum Color { Red, Green, Blue };
 ```
 
 The AOT backend assigns tags and lowers `Color.Green` to an integer. `match`
-becomes an if/else chain. Payload enums are rejected.
+becomes an if/else chain.
+
+A payload enum becomes a tagged value with one payload slot per kind:
+
+```c
+typedef struct { int64_t tag; int64_t i; double f; const char *s; } AotEnumVal;
+```
+
+`Event.Tick(21)` lowers to a compound literal with `.tag` and `.i`;
+`Event.Message("x")` uses `.s`. A payload variant pattern checks `.tag` and
+binds the slot to a local. AOT supports one primitive/string payload per
+variant; class and nested-enum payloads are rejected.
+
+```x
+enum Event {
+    Tick(i64)
+    Message(string)
+    Stop
+}
+
+func score(e: Event): i64 {
+    match e {
+        Tick(n) { return n * 2 }
+        Message(s) { return len(s) }
+        Stop { return -1 }
+    }
+    return 0
+}
+
+print(score(Event.Tick(21)))
+print(score(Event.Message("hello")))
+```
+
+Output:
+
+```text
+42
+5
+```
 
 ## 15.6 Strings and lists
 
@@ -99,8 +137,8 @@ mixed or empty literals are rejected.
 
 The AOT backend reports `E0400` for:
 
-- payload enums;
 - interfaces/inheritance (inheritance does not exist in X);
+- payload enums with class or multi-value payloads;
 - tasks, channels, `Shared`, atoms;
 - exceptions;
 - FFI (`extern`, `native c`);
@@ -149,10 +187,11 @@ LLVM support today.
 ## 15.11 What to remember
 
 - AOT emits C99 and uses `cc` for native code.
-- It supports primitives, strings, lists, classes and simple enums.
+- It supports primitives, strings, lists, classes, simple enums and payload
+  enums with one primitive/string payload.
 - `--exe` produces a binary in one command.
 - Strings/lists allocate and are not freed.
-- Payload enums, exceptions, concurrency, FFI and pointers are VM-only today.
+- Exceptions, concurrency, FFI and pointers are VM-only today.
 - LLVM/direct codegen is future work.
 
 Next: [bare metal: MCU, MMIO, interrupts](16-x-hardware.md).

@@ -138,6 +138,9 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
             return aot_class_constructor(a, n, type);
         }
         bool handled = false;
+        if (!aot_enum_construct(a, n, type, &handled)) return false;
+        if (handled) return true;
+        handled = false;
         if (!aot_class_method_call(a, n, type, &handled)) return false;
         if (handled) return true;
         if (c->kind != N_IDENT) {
