@@ -101,6 +101,7 @@ the local machine.
 | 88 | AOT closures: 8 captures, nested closures, aggregate captures |
 | 89 | AOT thread-safe arena and join-all at exit |
 | 90 | AOT receive-side select with timeout/default and AotSelect |
+| 91 | AOT map hash index: open-addressed slots, insertion-order arrays |
 
 AOT runtime plan: [`docs/AOT-RUNTIME.md`](./docs/AOT-RUNTIME.md) — maps,
 closures, concurrency, FFI and ownership for the C99 backend.

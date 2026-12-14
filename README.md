@@ -694,7 +694,7 @@ the host `cc`, without the VM.
 - classes with primitive/string fields, constructors, field access and methods;
 - interfaces with primitive/string methods and tag-based dynamic dispatch;
 - `try`/`catch`/`throw` with string exception values;
-- maps with string/int/bool keys and one homogeneous value type;
+- maps with string/int/bool keys, an open-addressed index and one homogeneous value type;
 - explicit `Map_<key>_<value>` types for parameters, returns and fields;
 - function values and closures with up to 8 captures, nested closures and
   scalar/string/list/map/class/interface captures;

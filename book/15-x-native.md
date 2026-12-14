@@ -216,7 +216,8 @@ Every map has one homogeneous value type: integer, float, bool or string. Keys c
 be strings, integers or booleans, and a map literal infers both key and value
 types. Index reads and writes accept expressions of the key type;
 `len(m)`, `m.has(k)`, `m.delete(k)`, `m.keys()`, `m.values()` and
-`for k, v in m` are supported.
+`for k, v in m` are supported. Lookup uses a power-of-two open-addressed
+key index; keys/values stay in insertion order.
 A missing key reads as the zero value (`0`, `0.0`, `false`, `NULL`), which is the
 AOT stand-in for `nil`. Explicit type names of the form `Map_<key>_<value>`
 (for example `Map_i64_string`, `Map_string_i64`, `Map_bool_string`) make maps
