@@ -178,8 +178,9 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    v3); aggregate element types are rejected. `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,
-   channels, `Shared`, atomics and native code. The target is Linux, not a real
-   MCU.
+   channels, `Shared`, atomics and native code. `ports/cortex-m0` targets the
+   RP2040/Cortex-M0+ with a linker script, startup, UART0 and embedded bytecode;
+   it compiles and links, but has not been run on hardware.
    Host-grant
    byte pointers, arithmetic, slices, `raw` blocks and host functions work.
    The raw gate is name-based (`read`/`write`/`ptr`), so user methods with those

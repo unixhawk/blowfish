@@ -86,8 +86,9 @@ step in that direction; it is not yet a board port.
 - Not a borrow-checked language: there are no lifetimes or ownership proofs.
 - Not an optimizing native-code compiler. Blowfish emits bytecode and a small
   set of bytecode-level optimizations.
-- Not yet a real MCU toolchain. The freestanding image targets x86-64 Linux;
-  a board port needs a linker script, startup code and board hooks.
+- Not yet a validated MCU toolchain. The reference image targets x86-64 Linux;
+  the Cortex-M0+ port has a linker script, startup, UART0 and embedded bytecode,
+  but has not been run on hardware or in an emulator.
 - Not a package ecosystem yet. Cubes, manifests and capabilities are on the
   roadmap.
 
@@ -115,8 +116,8 @@ linking, the C embedding API, the freestanding core profile.
 
 **Not implemented yet:** value semantics for classes, layout intrinsics
 (`size_of`, `align_of`, `offset_of`), channel send-select, arbitrary C
-container types in the native ABI, a real MCU board port, cubes, `.neb`
-signing, and embedding execution limits/JSON errors.
+container types in the native ABI, on-hardware validation of the Cortex-M0+
+image, cubes, `.neb` signing, and embedding execution limits/JSON errors.
 
 ---
 
@@ -217,6 +218,7 @@ limits · **❌** not implemented.
 | `blow` and `blow-runner` | ✅ | runner refuses `.x` |
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
+| Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
 | Test suite + sanitizers | ✅ | 170 golden + 46 script checks, clean ASan/UBSan/Leak |
 
 ---
@@ -238,6 +240,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 ```sh
 make                    # blow + blow-runner
 make test               # builds the test binaries, runs 216 checks (170 golden + 46 scripts)
+make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-asan          # the same suite with ASan + UBSan
 ```
 
@@ -375,8 +378,10 @@ The core profile is deliberately smaller:
 - a first-fit static arena, a tiny formatter and raw syscalls;
 - features outside the profile fail with a runtime error, not a linker error.
 
-It still targets x86-64 Linux. A real MCU port needs a linker script, startup
-code, UART and board hooks.
+The reference image targets x86-64 Linux. `ports/cortex-m0` adds an
+RP2040/Cortex-M0+ image with its own linker script, startup, UART0 driver and
+bytecode embedded in flash; it compiles and links, but hardware execution is
+still pending.
 
 ---
 
@@ -940,8 +945,9 @@ These are current limits, not hidden surprises.
 
 - `thread`, channels, `Shared` and `atom` are host features; the core profile
   excludes them.
-- The freestanding image targets x86-64 Linux, not a real MCU.
-- No linker script, startup for a board, UART driver or interrupt support.
+- The reference freestanding image targets x86-64 Linux. The Cortex-M0+ port
+  builds an RP2040 image but has not been exercised on a board.
+- The port has no interrupt-driven UART, DMA or multicore support.
 - No package manager, manifest or capabilities yet.
 - No `.neb` signing or sandbox profile.
 

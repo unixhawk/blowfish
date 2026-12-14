@@ -10,7 +10,8 @@ TESTING.md
 *.native.bridge.c
 *.native.so
 
-# Build artifacts: host binaries, ASan variants, MCU image, objects.
+# Build artifacts: host binaries, ASan variants, MCU images, objects.
+/build/
 *.o
 *.d
 a.out

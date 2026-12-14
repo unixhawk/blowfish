@@ -22,7 +22,11 @@ void gills_init(Gills *g) {
     g->used = 0;
     g->peak = 0;
     g->limit = 0;
+#ifdef BLOW_PROFILE_MCU
+    g->own_used = 0;
+#else
     atomic_init(&g->own_used, 0);
+#endif
     g->group_used = &g->own_used;
     g->grants = NULL;
     g->gcount = 0;
@@ -76,6 +80,14 @@ void gills_set_limit(Gills *g, size_t limit) { g->limit = limit; }
 /* Charges one allocation to the shared group budget. Threads race on the
  * same counter, so the check and the add form one compare-exchange loop. */
 static void reserve_group(Gills *g, size_t size) {
+#ifdef BLOW_PROFILE_MCU
+    size_t cur = *g->group_used;
+    if (g->limit && (cur > g->limit || size > g->limit - cur)) {
+        abort();
+    }
+    *g->group_used = cur + size;
+    return;
+#else
     size_t cur = atomic_load_explicit(g->group_used, memory_order_relaxed);
     for (;;) {
         bool over = g->limit && (cur > g->limit || size > g->limit - cur);
@@ -94,6 +106,7 @@ static void reserve_group(Gills *g, size_t size) {
             return;
         }
     }
+#endif
 }
 
 /* Limit violations abort: callers have no BLOW_ERR_LIMIT recovery path yet. */
@@ -128,8 +141,12 @@ void *gills_alloc(Gills *g, size_t size) {
 
 void gills_free_all(Gills *g) {
     for (uint32_t i = 0; i < g->count; i++) {
+#ifdef BLOW_PROFILE_MCU
+        *g->group_used -= g->blocks[i].size;
+#else
         atomic_fetch_sub_explicit(g->group_used, g->blocks[i].size,
                                   memory_order_relaxed);
+#endif
         free(g->blocks[i].ptr);
     }
     free(g->blocks);

@@ -32,7 +32,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_write.c \
         src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
-        src/lower/lower.c src/lower/lower_expr.c src/lower/lower_stmt.c \
+        src/lower/lower.c src/lower/lower_expr.c src/lower/lower_stmt.c src/lower/lower_select.c \
         src/lower/lower_lit.c src/lower/lower_for.c src/lower/lower_control.c \
         src/lower/lower_names.c src/lower/lower_class.c \
         src/lower/lower_call.c src/lower/lower_enum.c \
@@ -161,3 +161,46 @@ clean:
 	    $(RUNNER)-asan $(EMBED_BIN)-asan
 
 .PHONY: all test test-asan clean
+
+# Cortex-M0+ port (Raspberry Pi Pico / RP2040). This target needs the ARM
+# cross compiler and is not part of the host test suite.
+ARM_CC   ?= arm-none-eabi-gcc
+ARM_SIZE ?= arm-none-eabi-size
+MCU_ARM_DIR := build/mcu-arm
+MCU_ARM_SRC ?= examples/hello.x
+MCU_ARM_NEB := $(MCU_ARM_DIR)/app.neb
+MCU_ARM_ELF := $(MCU_ARM_DIR)/blow-mcu.elf
+MCU_ARM_SRCS := src/value/value.c src/value/slice_elem.c src/gills/gills.c \
+        src/bytecode/bytecode.c src/bytecode/neb_io.c src/bytecode/neb_read.c \
+        src/bytecode/neb_read_tables.c \
+        src/vm/vm.c src/vm/vm_ops.c src/vm/vm_run.c src/vm/vm_list.c \
+        src/vm/vm_map.c src/vm/vm_method.c src/vm/vm_class.c \
+        src/vm/vm_call.c src/vm/vm_print.c src/vm/vm_coll.c \
+        src/vm/vm_obj.c src/vm/vm_enum.c src/vm/vm_gc.c \
+        src/vm/vm_throw.c src/vm/vm_str.c src/vm/vm_strmethod.c \
+        src/vm/vm_listmethod.c src/vm/vm_bits.c src/vm/vm_range.c \
+        src/vm/vm_ptr.c src/vm/vm_slice.c src/vm/vm_dispatch.c \
+        src/vm/vm_stackops.c src/vm/vm_host.c src/vm/vm_exec.c \
+        src/vm/vm_out.c src/vm/vm_closure.c \
+        src/mcu/blow_mcu.c src/mcu/mcu_stubs.c \
+        src/mcu/mcu_printf.c src/mcu/mcu_float.c \
+        ports/cortex-m0/startup.c ports/cortex-m0/main.c \
+        ports/cortex-m0/board_pico.c ports/cortex-m0/port.c
+
+mcu-arm: $(BIN)
+	@command -v $(ARM_CC) >/dev/null || { \
+	    echo "error: $(ARM_CC) not found (install gcc-arm-none-eabi)"; \
+	    exit 1; }
+	@mkdir -p $(MCU_ARM_DIR)
+	./$(BIN) build $(MCU_ARM_SRC) $(MCU_ARM_NEB)
+	@printf '.section .rodata.blob,"a",%%progbits\n.global blow_neb\n.global blow_neb_end\nblow_neb:\n.incbin "%s"\nblow_neb_end:\n' \
+	    '$(MCU_ARM_NEB)' > $(MCU_ARM_DIR)/blob.S
+	$(ARM_CC) -std=c11 -Os -g -Wall -Wextra -Werror \
+	    -mcpu=cortex-m0plus -mthumb -DBLOW_PROFILE_MCU \
+	    -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie \
+	    -fno-unwind-tables -fno-asynchronous-unwind-tables \
+	    -Iports/cortex-m0/include -Iports/cortex-m0 $(CPPFLAGS) \
+	    -nostdlib -T ports/cortex-m0/link.ld -Wl,--gc-sections \
+	    -Wl,-Map=$(MCU_ARM_DIR)/blow-mcu.map -o $(MCU_ARM_ELF) \
+	    $(MCU_ARM_SRCS) $(MCU_ARM_DIR)/blob.S -lgcc
+	$(ARM_SIZE) $(MCU_ARM_ELF)

@@ -71,6 +71,7 @@ the local machine.
 | 58 | lock callbacks are non-preemptible critical sections |
 | 59 | portable MCU core profile (`blow_mcu.h`) |
 | 60 | freestanding static MCU image (no libc) |
+| 61 | Cortex-M0+ port: linker script, startup, UART0, embedded bytecode |
 
 **Total: 170 golden checks + 46 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
@@ -80,7 +81,7 @@ control (fixed-width integers, layout, pointers, `raw`, native C) plus optional
 managed layers. Implemented so far: integers, bitwise ops, fixed-width range
 checks, Gills heap accounting, host grants + byte pointers + arithmetic +
 slices, `raw` context, small VM, managed layer. Still missing: layout
-intrinsics, native ABI types, value semantics and a real MCU port.
+intrinsics, native ABI types, value semantics and hardware validation of the Cortex-M0+ port.
 
 | Suite | Checks |
 |---|---|
@@ -188,7 +189,9 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 - `blow_mcu_run` loads `.neb` from memory and writes through a callback; the
   reference image is freestanding and static on x86-64 Linux with a first-fit
   allocator, a tiny formatter, raw syscalls and no libc; it excludes pthread,
-  tasks, threads, channels, `Shared`, atomics and native code;
+  tasks, threads, channels, `Shared`, atomics and native code; `make mcu-arm`
+  builds the RP2040/Cortex-M0+ variant with UART0 output and bytecode embedded
+  in flash (see `ports/cortex-m0/README.md`);
 - native results may be `slice T`/`ptr T` over any numeric element; the VM
   copies the bytes and records the element width, so `len()` and `read(i)` use
   elements while the C side still sees a byte length;
@@ -332,7 +335,8 @@ print("total:", total)
 - channel send-select, `default` arms and timeouts;
 - aggregate types inside native slices;
 - aggregate types inside native slices;
-- a real MCU port (linker script, startup, UART, board hooks);
+- on-hardware execution of the Cortex-M0+ image (it compiles, links and has a
+  verified vector table, but the test host has no Pico or emulator);
 - cryptographic signatures and embedded profiles for `.neb`.
 
 

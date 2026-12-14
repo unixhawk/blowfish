@@ -28,6 +28,12 @@ typedef struct {
     bool        reserved; /* VM-owned (e.g. native slice results) */
 } GillsGrant;
 
+#ifdef BLOW_PROFILE_MCU
+typedef size_t GillsBudget; /* single-threaded core profile */
+#else
+typedef atomic_size_t GillsBudget;
+#endif
+
 typedef struct {
     GillsBlock *blocks;
     uint32_t    count;
@@ -38,8 +44,8 @@ typedef struct {
 
     /* Threads share one budget counter. The root VM owns the counter; child
      * heaps point at the same atomic and are charged against the same limit. */
-    atomic_size_t  own_used;
-    atomic_size_t *group_used;
+    GillsBudget  own_used;
+    GillsBudget *group_used;
 
     GillsGrant *grants;
     uint32_t    gcount;

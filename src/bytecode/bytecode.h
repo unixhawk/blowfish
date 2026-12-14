@@ -84,8 +84,7 @@ typedef enum {
     OP_HALT
 } OpCode;
 
-typedef enum { CAST_I8, CAST_I16, CAST_I32, CAST_I64, CAST_U8, CAST_U16,
-               CAST_U32, CAST_U64, CAST_USIZE, CAST_F32, CAST_F64 } CastKind;
+typedef enum { CAST_I8, CAST_I16, CAST_I32, CAST_I64, CAST_U8, CAST_U16, CAST_U32, CAST_U64, CAST_USIZE, CAST_F32, CAST_F64 } CastKind;
 
 typedef enum {
     M_PUSH,
