@@ -109,11 +109,16 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
     case N_BINARY: {
         TokenKind op = (TokenKind)n->as.binary.op;
         const char *opn = bin_op(op);
-        AotType l, r;
-        if (!opn) {
+        bool ok = true;
+        AotType l = aot_infer(a, n->as.binary.lhs, &ok);
+        AotType r = ok ? aot_infer(a, n->as.binary.rhs, &ok) : AOT_BAD;
+        if (!ok || !opn) {
             aot_error(a, n->span, "unsupported binary operator");
             return false;
         }
+        bool handled = false;
+        if (!aot_string_binary(a, n, op, l, r, type, &handled)) return false;
+        if (handled) return true;
         fputc('(', a->out);
         if (!aot_expr(a, n->as.binary.lhs, &l)) return false;
         fprintf(a->out, " %s ", opn);
@@ -131,6 +136,9 @@ bool aot_expr(Aot *a, NodeId id, AotType *type) {
             aot_error(a, n->span, "only named functions are supported");
             return false;
         }
+        bool handled = false;
+        if (!aot_builtin_call(a, n, type, &handled)) return false;
+        if (handled) return true;
         int fi = aot_find_func(a, c->as.ident.name);
         if (fi < 0) {
             aot_error(a, n->span, "unknown or unsupported function");

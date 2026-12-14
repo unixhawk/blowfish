@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "aot.h"
 #include "token.h"
 
@@ -27,12 +29,19 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
         TokenKind op = (TokenKind)n->as.binary.op;
         AotType l = aot_infer(a, n->as.binary.lhs, ok);
         AotType r = aot_infer(a, n->as.binary.rhs, ok);
+        if (op == TK_PLUS && (l == AOT_STRING || r == AOT_STRING)) {
+            return AOT_STRING;
+        }
         if (bin_bool(op)) return AOT_BOOL;
         return (l == AOT_FLOAT || r == AOT_FLOAT) ? AOT_FLOAT : AOT_INT;
     }
     case N_CALL: {
         AstNode *c = &a->ast->nodes[n->as.call.callee];
         if (c->kind != N_IDENT) { *ok = false; return AOT_BAD; }
+        uint32_t ln = 0;
+        const char *nm = ast_str(a->ast, c->as.ident.name, &ln);
+        if (ln == 3 && memcmp(nm, "len", 3) == 0) return AOT_INT;
+        if (ln == 3 && memcmp(nm, "str", 3) == 0) return AOT_STRING;
         int fi = aot_find_func(a, c->as.ident.name);
         if (fi < 0) { *ok = false; return AOT_BAD; }
         return a->fret[fi];

@@ -72,6 +72,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/cli/native_bridge.c src/cli/native_table.c src/cli/native_emit.c \
         src/cli/aot_cmd.c src/aot/aot.c src/aot/aot_expr.c \
         src/aot/aot_infer.c src/aot/aot_stmt.c src/aot/aot_loop.c \
+        src/aot/aot_builtin.c \
         src/cli/native_cc.c \
         src/cli/native_load.c src/main.c
 HDRS := $(shell find include src -name '*.h' 2>/dev/null)

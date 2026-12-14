@@ -116,7 +116,22 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     AstNode *prog = &ast->nodes[program];
 
     fprintf(out, "#include <stdint.h>\n#include <stdbool.h>\n"
-                 "#include <stdio.h>\n#include <string.h>\n\n");
+                 "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n"
+                 "static char *aot_concat(const char *a, const char *b) {\n"
+                 "    size_t la = strlen(a), lb = strlen(b);\n"
+                 "    char *r = (char *)malloc(la + lb + 1);\n"
+                 "    memcpy(r, a, la); memcpy(r + la, b, lb + 1);\n"
+                 "    return r;\n"
+                 "}\n"
+                 "static char *aot_str_i64(int64_t v) {\n"
+                 "    char tmp[32]; int n = snprintf(tmp, sizeof tmp, \"%%lld\", (long long)v);\n"
+                 "    char *r = (char *)malloc((size_t)n + 1); memcpy(r, tmp, (size_t)n + 1); return r;\n"
+                 "}\n"
+                 "static char *aot_str_f64(double v) {\n"
+                 "    char tmp[64]; int n = snprintf(tmp, sizeof tmp, \"%%g\", v);\n"
+                 "    char *r = (char *)malloc((size_t)n + 1); memcpy(r, tmp, (size_t)n + 1); return r;\n"
+                 "}\n"
+                 "static char *aot_str_bool(bool v) { return (char *)(v ? \"true\" : \"false\"); }\n\n");
 
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];

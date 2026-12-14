@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "ast.h"
+#include "token.h"
 #include "diag.h"
 
 typedef enum {
@@ -52,6 +53,9 @@ void aot_error(Aot *a, BlowfishSpan span, const char *msg);
 
 bool aot_expr(Aot *a, NodeId id, AotType *type);
 AotType aot_infer(Aot *a, NodeId id, bool *ok);
+bool aot_builtin_call(Aot *a, AstNode *n, AotType *type, bool *handled);
+bool aot_string_binary(Aot *a, AstNode *n, TokenKind op, AotType l, AotType r,
+                       AotType *type, bool *handled);
 bool aot_stmt(Aot *a, NodeId id);
 bool aot_block(Aot *a, NodeId id);
 bool aot_for(Aot *a, AstNode *n);
