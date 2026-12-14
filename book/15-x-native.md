@@ -41,6 +41,8 @@ Values:
 - simple enums and payload enums with one primitive/string payload;
 - interfaces with primitive/string methods and tag-based dispatch;
 - string `throw`/`try`/`catch` with nested handler unwinding;
+- string-keyed maps with one homogeneous value type;
+- function values and closures with scalar/string captures;
 
 Statements/expressions:
 
@@ -184,7 +186,48 @@ AOT supports string exception values only. Non-string throws are rejected with
 `E0400`. There are no destructors; strings and lists allocated before a throw are
 not freed, which is consistent with the rest of the AOT ownership model.
 
-## 15.8 Strings and lists
+## 15.8 Maps
+
+AOT maps are insertion-ordered arrays of string keys plus byte-copied values:
+
+```c
+typedef struct {
+    char **keys;
+    void *vals;
+    size_t len, cap, vsz;
+} AotMap;
+```
+
+Every map has one homogeneous value type: integer, float, bool or string. A map
+literal infers the type. Index reads and writes accept any string expression;
+`len(m)`, `m.has(k)`, `m.delete(k)`, `m.keys()` and `m.values()` are supported.
+A missing key reads as the zero value (`0`, `0.0`, `false`, `NULL`), which is the
+AOT stand-in for `nil`. Map parameters, returns, class fields, iteration and
+non-string keys are not implemented in this slice.
+
+## 15.9 Function values and closures
+
+A function value is a signature tag, a code pointer and up to four inline
+captures:
+
+```c
+typedef struct {
+    int64_t sig;
+    void (*fn)(void);
+    int64_t ci[4];
+    double cf[4];
+    const char *cs[4];
+} AotFn;
+```
+
+AOT has no function-type syntax, so it reserves type names such as
+`Fn_i64_i64` and `Fn_string_string`. The VM treats these as opaque `any`-like
+types; only AOT gives them static meaning. Lambdas require an explicit return
+type, capture scalars/strings by value, and are called through a per-signature
+invoke helper that checks the tag at run time. Nested lambdas and captures of
+classes, interfaces, lists or other function values are rejected.
+
+## 15.10 Strings and lists
 
 Strings are `const char *`. Concatenation and `str()` allocate with `malloc`;
 the generated program does not free them. This is acceptable for short-lived
@@ -194,7 +237,7 @@ Lists are generic arrays with an element size. Literals, `push`, indexing,
 assignment, `len` and `for` are supported. A list must have one element type;
 mixed or empty literals are rejected.
 
-## 15.9 Unsupported constructs
+## 15.11 Unsupported constructs
 
 The AOT backend reports `E0400` for:
 
@@ -203,15 +246,18 @@ The AOT backend reports `E0400` for:
 - payload enums with class or multi-value payloads;
 - tasks, channels, `Shared`, atoms;
 - non-string throw values;
+- map iteration, map parameters/returns/fields, non-string keys, nested maps;
+- nested closures, captures of class/interface/list values, function-valued
+  fields, more than four captures;
 - FFI (`extern`, `native c`);
-- maps, closures, `any`-heavy code;
+- `any`-heavy dynamic code;
 - device classes, pointers, slices;
 - nested classes, string slices.
 
 The VM supports these; AOT is a subset. The book is explicit: a feature that
 works in `.neb` may not work in AOT.
 
-## 15.10 Limits and ownership
+## 15.12 Limits and ownership
 
 The generated C does not free strings or list buffers. It is not a long-running
 service runtime. A future AOT runtime would need arenas or reference counting.
@@ -219,7 +265,7 @@ service runtime. A future AOT runtime would need arenas or reference counting.
 Classes are value structs, not reference-counted objects. A list of classes is
 not supported yet; a class containing a list is not supported.
 
-## 15.11 The native path vs the VM path
+## 15.13 The native path vs the VM path
 
 | Feature | VM | AOT |
 |---|---|---|
@@ -234,7 +280,7 @@ not supported yet; a class containing a list is not supported.
 Use the VM for the full language, tests and hardware bytecode. Use AOT for
 short-lived native tools in the supported subset.
 
-## 15.12 Future: LLVM or direct
+## 15.14 Future: LLVM or direct
 
 A production native backend could:
 
@@ -246,14 +292,15 @@ The C99 backend is a deliberate bootstrap: it proves the front end and the
 semantics before investing in a machine-code backend. The book does not claim
 LLVM support today.
 
-## 15.13 What to remember
+## 15.15 What to remember
 
 - AOT emits C99 and uses `cc` for native code.
-- It supports primitives, strings, lists, classes, enums, payload enums and
-  interfaces with tag-based dispatch.
+- It supports primitives, strings, lists, maps, classes, enums, payload enums,
+  interfaces, string exceptions and function values.
 - `--exe` produces a binary in one command.
 - Strings/lists allocate and are not freed.
-- String exceptions are supported; concurrency, FFI and pointers are VM-only.
+- Maps and closures have documented subsets; concurrency, FFI and pointers are
+  VM-only.
 - AOT interface values are copied unions; interface methods are primitive/string
   only.
 - LLVM/direct codegen is future work.

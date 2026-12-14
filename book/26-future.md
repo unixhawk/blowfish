@@ -16,7 +16,7 @@ what would make X better rather than merely bigger.
 - Cortex-M0+ image (compiled) and LM3S6965 QEMU execution;
 - AOT C99 backend for primitives, strings, lists, classes, simple enums and
   payload enums;
-- 245 automated checks, ASan/UBSan/Leak clean;
+- 247 automated checks, ASan/UBSan/Leak clean;
 - this book.
 
 ## 26.2 What is missing in AOT
@@ -24,7 +24,7 @@ what would make X better rather than merely bigger.
 - payload enums with class or multi-value payloads;
 - FFI;
 - tasks, channels, `Shared`, atoms;
-- maps, closures, `any`-heavy code;
+- map iteration, map parameters/returns/fields, closure nesting and larger captures;
 - device classes, pointers, slices;
 - nested classes and string slices;
 - ownership management for strings/lists (currently allocated, not freed);
