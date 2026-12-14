@@ -72,7 +72,7 @@ the local machine.
 | 59 | portable MCU core profile (`blow_mcu.h`) |
 | 60 | freestanding static MCU image (no libc) |
 
-**Total: 167 golden checks + 46 standalone negative-script assertions, clean
+**Total: 170 golden checks + 46 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -91,11 +91,11 @@ intrinsics, native ABI types, value semantics and a real MCU port.
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 11 |
+| native C extraction + link | 14 |
 | MCU core profile | 3 |
 | gills memory trace | 1 |
 | C embedding | 1 |
-| **Total** | **167** |
+| **Total** | **170** |
 
 The suite is split into `tests/suites/*.sh`, sourced by `tests/run.sh`. Ten
 standalone negative scripts run under the same driver with the same `BIN`,
@@ -218,9 +218,10 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   may be passed to threads, are owned by the creating VM, and are freed after
   threads join;
 - `Shared(v)` is a mutex-protected cell with `get`, `set` and `add`; it
-  deep-copies primitives, strings, lists and maps/classes into host memory, so
-  threads never share heap pointers; map keys must be strings and cycles are
-  rejected at depth 32;
+  deep-copies primitives, strings, lists, maps/classes and pointer/slice views
+  into host memory, so threads never share heap pointers; a view is copied as
+  bytes (a snapshot), map keys must be strings and cycles are rejected at
+  depth 32;
 - `atom(v)` is a C11 atomic with `load`/`store` and explicit `relaxed`,
   `acquire`, `release`, `seqcst`; both can cross threads;
 - `func(params) { ... }` creates a closure with by-value captures; function
@@ -329,9 +330,7 @@ print("total:", total)
 ## What does not run yet
 
 - channel send-select, `default` arms and timeouts;
-- `Shared` of `ref`/pointer values;
 - aggregate types inside native slices;
-- `Shared` of `ref`/pointer values;
 - aggregate types inside native slices;
 - a real MCU port (linker script, startup, UART, board hooks);
 - cryptographic signatures and embedded profiles for `.neb`.

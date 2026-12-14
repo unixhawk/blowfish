@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **213 checks** (167 golden + 46 scripts) · `.neb` v17<br>
+> **Status:** v0.1 MVP · **216 checks** (170 golden + 46 scripts) · `.neb` v17<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -98,7 +98,7 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **167** golden + **46** script assertions |
+| Automated checks | **170** golden + **46** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
 | Bytecode | `.neb` **v17**, deterministic, FNV-1a checksum |
@@ -114,9 +114,9 @@ atomics, closures, host functions, `extern func`, `native c` extraction and
 linking, the C embedding API, the freestanding core profile.
 
 **Not implemented yet:** value semantics for classes, layout intrinsics
-(`size_of`, `align_of`, `offset_of`), channel send-select, `Shared` of
-`ref`/pointer values, arbitrary C container types in the native ABI, a real MCU
-board port, cubes, `.neb` signing, and embedding execution limits/JSON errors.
+(`size_of`, `align_of`, `offset_of`), channel send-select, arbitrary C
+container types in the native ABI, a real MCU board port, cubes, `.neb`
+signing, and embedding execution limits/JSON errors.
 
 ---
 
@@ -178,7 +178,7 @@ limits · **❌** not implemented.
 | Slices | ✅ | byte views over a grant |
 | `raw { }` access gate | ✅ | `read`/`write`/`ptr` outside `raw` → `E0210` |
 | Per-thread Gills heaps | ✅ | `thread` gets its own VM+heap |
-| `Shared` of classes/containers | 🟡 | deep copies; no `ref`/pointer members |
+| `Shared` of classes/containers | ✅ | deep copies; pointer/slice bytes snapshotted |
 
 ### Concurrency
 
@@ -189,7 +189,7 @@ limits · **❌** not implemented.
 | Preemption | ✅ | deterministic instruction quantum, FIFO |
 | `thread` / `join` | ✅ | POSIX, isolated VM/Gills |
 | Channels | 🟡 | primitives/strings, `close`, `select([...])`, blocking |
-| `Shared` | 🟡 | mutex + deep copies, `lock(f)`; no `ref` values |
+| `Shared` | ✅ | mutex + deep copies, `lock(f)`; views copied as bytes |
 | `atom` | 🟡 | bool/int/float `load`/`store`, explicit orderings |
 | Channels/Shared across threads | ✅ | handles are shareable; values are copied |
 
@@ -217,7 +217,7 @@ limits · **❌** not implemented.
 | `blow` and `blow-runner` | ✅ | runner refuses `.x` |
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
-| Test suite + sanitizers | ✅ | 167 golden + 46 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 170 golden + 46 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -237,7 +237,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 213 checks (167 golden + 46 scripts)
+make test               # builds the test binaries, runs 216 checks (170 golden + 46 scripts)
 make test-asan          # the same suite with ASan + UBSan
 ```
 
@@ -567,8 +567,9 @@ print(counter.get())    // 2000
   `[index, value]`, or `nil` once every channel is closed. It scans from a
   rotating offset and yields between passes, so it works with `spawn` tasks and
   OS threads.
-- `Shared` deep-copies primitives, strings, lists and maps/classes, so no heap
-  pointer crosses a thread boundary. `s.lock(f)` holds the mutex while
+- `Shared` deep-copies primitives, strings, lists, maps/classes and pointer/
+  slice views, so no heap pointer crosses a thread boundary. A view is a
+  byte-for-byte snapshot, not shared memory. `s.lock(f)` holds the mutex while
   `f(current)` runs; the callback result is stored, or the mutated argument
   when it returns `nil`.
 - `atom` provides `load`/`store` with explicit `relaxed`, `acquire`, `release`
@@ -825,11 +826,11 @@ The suite is split by concern:
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 11 |
+| native C extraction + link | 14 |
 | MCU core profile | 3 |
 | Gills memory trace | 1 |
 | C embedding | 1 |
-| **Total golden** | **167** |
+| **Total golden** | **170** |
 
 Ten standalone negative scripts run as part of the same target and add 46
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
@@ -861,7 +862,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (213 checks: 167 golden + 46 scripts) and
+- `make test` passes (216 checks: 170 golden + 46 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
@@ -916,6 +917,7 @@ These are current limits, not hidden surprises.
   `ptr` also require a `raw { }` block in v0.
 - Host globals do not persist between `blow_run_source` calls.
 - `Shared` performs deep copies; it is not a zero-copy shared-memory model.
+- A `Shared` pointer/slice is a snapshot: writes to a copy do not propagate.
 - `Shared` map keys must be strings; cycles are rejected at depth 32.
 - Channels are buffered primitives and strings; `close` and receive-side
   `select` are supported, but there are no send cases or timeouts.

@@ -4,8 +4,44 @@
 #include "vm_internal.h"
 #include "vm_sharedval.h"
 
+#define SV_MAX_BYTES (16u * 1024u * 1024u)
+
+static SV *slice_from_value(VM *vm, Value v, SV *sv, const char **err) {
+    const Gills *g = &vm->gills;
+    uint32_t grant = v.kind == V_PTR ? v.as.ptr.grant : v.as.slice.grant;
+    uint32_t offset = v.kind == V_PTR ? v.as.ptr.offset : v.as.slice.offset;
+    uint32_t gen = v.kind == V_PTR ? v.as.ptr.gen : v.as.slice.gen;
+    if (grant >= g->gcount || !g->grants[grant].alive ||
+        g->grants[grant].gen != gen) {
+        *err = "Shared pointer refers to a revoked grant";
+        return NULL;
+    }
+    const GillsGrant *gr = &g->grants[grant];
+    uint64_t bytes = v.kind == V_PTR
+                         ? (uint64_t)(gr->len - offset)
+                         : (uint64_t)v.as.slice.len *
+                               slice_elem_width(v.as.slice.elem);
+    if (offset > gr->len || bytes > gr->len - offset) {
+        *err = "Shared pointer is outside the granted region";
+        return NULL;
+    }
+    if (bytes > SV_MAX_BYTES) {
+        *err = "Shared pointer is too large to copy";
+        return NULL;
+    }
+    sv->kind = SV_SLICE;
+    sv->as.slice.len = (uint32_t)bytes;
+    sv->as.slice.elem = v.kind == V_PTR ? SLICE_U8 : v.as.slice.elem;
+    sv->as.slice.data = (uint8_t *)malloc(bytes ? (size_t)bytes : 1);
+    if (!sv->as.slice.data) {
+        *err = "out of memory";
+        return NULL;
+    }
+    if (bytes) memcpy(sv->as.slice.data, gr->base + offset, (size_t)bytes);
+    return sv;
+}
+
 static SV *from_value(VM *vm, Value v, int depth, const char **err) {
-    (void)vm;
     if (depth > SV_MAX_DEPTH) {
         *err = "Shared value is too deep or cyclic";
         return NULL;
@@ -108,9 +144,23 @@ static SV *from_value(VM *vm, Value v, int depth, const char **err) {
         }
         return sv;
     }
+    case V_PTR:
+    case V_SLICE:
+        if (!slice_from_value(vm, v, sv, err)) {
+            free(sv);
+            return NULL;
+        }
+        return sv;
+    case V_CHANNEL:
+    case V_SHARED:
+    case V_ATOM:
+    case V_TASK:
+    case V_THREAD:
+    case V_FUNC:
+    case V_ENUM:
     default:
         free(sv);
-        *err = "Shared supports primitives, strings, lists and maps";
+        *err = "Shared supports primitives, strings, lists, maps and views";
         return NULL;
     }
 }

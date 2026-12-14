@@ -527,7 +527,9 @@ Rules:
 - **A single consumer** produces a deterministic message order. With more
   consumers, the order is nondeterministic.
 - The values sent follow the rules from "Memory boundary": primitives by
-  copy, containers by move, `ref`/`ptr` rejected with `E0801`.
+  copy, containers by move. In v0 a `Shared` value may also contain a
+  `ref`/`ptr`/slice, but it is copied as a byte snapshot, not shared memory;
+  the v1 target is `E0801` for crossing views.
 - `channel`, `Shared`, and `atom` handles **can** cross the boundary between
   threads. They are safe by construction, not by discipline.
 

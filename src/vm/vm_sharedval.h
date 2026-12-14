@@ -15,7 +15,8 @@ typedef enum {
     SV_FLOAT,
     SV_STR,
     SV_LIST,
-    SV_MAP
+    SV_MAP,
+    SV_SLICE
 } SVKind;
 
 struct SV {
@@ -39,6 +40,11 @@ struct SV {
             SV      **vals;
             uint32_t  count;
         } map;
+        struct {
+            uint8_t *data;
+            uint32_t len; /* bytes */
+            uint8_t  elem;
+        } slice;
     } as;
 };
 

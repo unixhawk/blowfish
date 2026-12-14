@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 213 checks: 167 golden + 46 scripts
+make test            # 216 checks: 170 golden + 46 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -117,7 +117,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 167 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 170 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
 - Ten standalone negative scripts add 46 assertions: malformed `.neb`
@@ -125,7 +125,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
   errors, the thread-budget check and the closed-channel send check.
   `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
   environment and a timeout; stderr and exit codes are preserved.
-- `as` casts, nested `match`, enum identity, channel strings/close/select, typed native slices, thread
+- `as` casts, nested `match`, enum identity, channel strings/close/select, typed native slices, Shared views, thread
   failure reporting, the shared thread budget and `u8` slice returns each have
   tests in this total.
 - Suite code lives in `tests/suites/*.sh`; `tests/run.sh` is only the driver
@@ -152,7 +152,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    the OS thread, so cooperative tasks on the same VM should not share a
    channel. `Shared(v)` is a mutex-protected cell with `get`/`set`/`add`; it
    deep-copies primitives, strings, lists and maps/classes into host memory so
-   another thread's heap never sees a foreign pointer. Map keys must be
+   another thread's heap never sees a foreign pointer; pointer and slice views
+   are copied as byte snapshots. Map keys must be
    strings and cycles are rejected at depth 32; a lock callback is a
    non-preemptible critical section, so tasks on the same VM cannot deadlock on
    the mutex. `atom(v)` is a C11 atomic with `load`/`store` and explicit
@@ -162,8 +163,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    one lexical level are rejected. `Shared.lock(f)` runs `f(current)` under the
    mutex and stores a primitive result of the same kind; `yield`/`await` while
    holding a lock are rejected, and exceptions release locks during unwinding.
-   `Shared` deep-copies classes and containers but has no `ref`/pointer
-   members. `extern func` resolves to a
+   `Shared` deep-copies classes, containers and pointer/slice views; views
+   become byte snapshots rather than shared memory. `extern func` resolves to a
    `blow_register` host function by name at run time; an unlinked symbol is a
    runtime error. `native c { ... }` blocks are extracted verbatim to
    `<out>.native.c`; `blow build --link` generates a bridge from primitive,

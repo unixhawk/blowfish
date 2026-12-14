@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "vm_internal.h"
+#include "blow.h"
 #include "vm_sharedval.h"
 
 static char *vm_str_copy(VM *vm, const char *s, uint32_t len) {
@@ -53,6 +54,25 @@ static bool to_value(VM *vm, SV *sv, Value *out, int depth,
         *out = value_list(l);
         return true;
     }
+    case SV_SLICE: {
+        uint32_t width = slice_elem_width(sv->as.slice.elem);
+        if (sv->as.slice.len % width != 0) {
+            *err = "corrupt Shared slice length";
+            return false;
+        }
+        uint8_t *copy = (uint8_t *)vm_alloc(vm, (size_t)sv->as.slice.len + 1);
+        if (sv->as.slice.len) {
+            memcpy(copy, sv->as.slice.data, sv->as.slice.len);
+        }
+        copy[sv->as.slice.len] = '\0';
+        uint32_t id = gills_grant(&vm->gills, "<shared>", 8, copy,
+                                  sv->as.slice.len,
+                                  BLOW_PERM_READ | BLOW_PERM_WRITE);
+        vm->gills.grants[id].reserved = true;
+        *out = value_slice(id, 0, sv->as.slice.len / width,
+                           vm->gills.grants[id].gen, sv->as.slice.elem);
+        return true;
+    }
     case SV_MAP: {
         uint32_t n = sv->as.map.count;
         Map *m = (Map *)vm_alloc(vm, sizeof(Map));
@@ -97,6 +117,8 @@ void sv_free(SV *sv) {
             }
             free(sv->as.list.items);
         }
+    } else if (sv->kind == SV_SLICE) {
+        free(sv->as.slice.data);
     } else if (sv->kind == SV_MAP) {
         /* count is set before the arrays are allocated, so each array may
          * still be NULL after a partial allocation failure. */
