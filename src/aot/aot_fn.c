@@ -47,16 +47,18 @@ AotType aot_func_ret(Aot *a, AotType t) {
     return s ? s->ret : AOT_BAD;
 }
 
-bool aot_sig_ok(AotType ret, const AotType *pt, uint32_t np) {
-    if (ret != AOT_INT && ret != AOT_BOOL && ret != AOT_FLOAT &&
-        ret != AOT_STRING && ret != AOT_VOID) {
-        return false;
+static bool sig_type_ok(AotType t, bool allow_void) {
+    if (t == AOT_INT || t == AOT_BOOL || t == AOT_FLOAT ||
+        t == AOT_STRING || aot_is_func(t)) {
+        return true;
     }
+    return allow_void && t == AOT_VOID;
+}
+
+bool aot_sig_ok(AotType ret, const AotType *pt, uint32_t np) {
+    if (!sig_type_ok(ret, true)) return false;
     for (uint32_t i = 0; i < np; i++) {
-        if (pt[i] != AOT_INT && pt[i] != AOT_BOOL && pt[i] != AOT_FLOAT &&
-            pt[i] != AOT_STRING) {
-            return false;
-        }
+        if (!sig_type_ok(pt[i], false)) return false;
     }
     return true;
 }

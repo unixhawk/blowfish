@@ -55,7 +55,8 @@ typedef enum {
 #define AOT_MAX_PARAM 8
 #define AOT_MAX_SIG 64
 #define AOT_MAX_LAMBDA 32
-#define AOT_MAX_CAP 4
+#define AOT_MAX_CAP 8
+#define AOT_CAP_USE 32
 #define AOT_MAX_WRAP 64
 
 /*
@@ -63,6 +64,11 @@ typedef enum {
  * value AOT_FUNC_BASE + i names the AotSig at index i; the generated C type
  * is always the tagged `AotFn` struct. Function types are spelled in source
  * with the AOT-only name `Fn_<ret>_<param>...` (for example `Fn_i64_i64`).
+ *
+ * Captures are snapshots: scalars and strings are copied by value, lists and
+ * maps copy their handle (so mutations alias, like VM values), class and
+ * interface values are copied into the arena by value (matching AOT's
+ * value-class convention), and function values are copied into the arena too.
  */
 typedef struct {
     AotType  ret;
@@ -78,7 +84,9 @@ typedef struct {
     uint32_t ncap;
     StrId    cap_name[AOT_MAX_CAP];
     AotType  cap_type[AOT_MAX_CAP];
-    int      cap_kind[AOT_MAX_CAP]; /* 0 int/bool, 1 float, 2 string */
+    /* 0 int/bool, 1 float, 2 string, 3 list/map handle or boxed
+     * class/interface value copy, 4 boxed function value copy. */
+    int      cap_kind[AOT_MAX_CAP];
     uint32_t cap_slot[AOT_MAX_CAP];
 } AotLambda;
 
@@ -128,7 +136,7 @@ typedef struct {
 
 typedef struct {
     StrId    name;
-    char     cname[32];
+    char     cname[64];
     AotType  type;
     bool     is_ptr;
     int      cap_kind;           /* -1 when the symbol is not a capture */
@@ -352,5 +360,6 @@ bool aot_collect_lambdas(Aot *a);
 bool aot_lambda_expr(Aot *a, NodeId id, AotType *type);
 bool aot_emit_lambdas(Aot *a);
 bool aot_capture_names(Aot *a, AstNode *fn, StrId *out, uint32_t *count);
+bool aot_lambda_bind_caps(Aot *a, AotLambda *l);
 
 #endif /* BLOW_AOT_H */

@@ -25,15 +25,26 @@ static void inv_default(Aot *a, AotType ret) {
     else if (ret == AOT_STRING) fputs("        return NULL;\n", a->out);
     else if (ret == AOT_FLOAT) fputs("        return 0.0;\n", a->out);
     else if (ret == AOT_BOOL) fputs("        return false;\n", a->out);
+    else if (aot_is_func(ret)) fputs("        return (AotFn){0};\n", a->out);
     else fputs("        return 0;\n", a->out);
 }
 
 void aot_emit_fn_support(Aot *a) {
-    fputs("typedef void (*AotFnPtr)(void);\n"
-          "typedef struct {\n"
-          "    int64_t sig;\n    AotFnPtr fn;\n"
-          "    int64_t ci[4];\n    double cf[4];\n    const char *cs[4];\n"
-          "} AotFn;\n\n", a->out);
+    fprintf(a->out,
+            "typedef void (*AotFnPtr)(void);\n"
+            "typedef struct AotFn {\n"
+            "    int64_t sig;\n    AotFnPtr fn;\n"
+            "    int64_t ci[%d];\n    double cf[%d];\n"
+            "    const char *cs[%d];\n    void *cp[%d];\n"
+            "    struct AotFn *af[%d];\n"
+            "} AotFn;\n"
+            "static void *aot_fn_box(const void *p, size_t n) {\n"
+            "    void *q = aot_alloc(n);\n"
+            "    memcpy(q, p, n);\n"
+            "    return q;\n"
+            "}\n\n",
+            AOT_MAX_CAP, AOT_MAX_CAP, AOT_MAX_CAP, AOT_MAX_CAP,
+            AOT_MAX_CAP);
     for (uint32_t i = 0; i < a->nsigs; i++) {
         AotSig *s = &a->sigs[i];
         fputs("static ", a->out);
