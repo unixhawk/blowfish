@@ -274,13 +274,14 @@ implemented yet; the implementation only emits the codes above.
 
 Supported: primitives, strings, primitive/string lists, classes with
 primitive/string fields and methods, simple enums, payload enums with one
-primitive/string payload, interfaces with primitive/string methods, `if`, `while`,
-range/list `for`, `repeat`, `break`, `continue`, primitive/enum `match`, functions,
-recursion, `print`, `len`, `str`, string concatenation/equality.
+primitive/string payload, interfaces with primitive/string methods, string
+`try`/`catch`/`throw`, `if`, `while`, range/list `for`, `repeat`, `break`,
+`continue`, primitive/enum `match`, functions, recursion, `print`, `len`, `str`,
+string concatenation/equality.
 
-Rejected: exceptions, tasks, channels, `Shared`, atoms, FFI, maps, closures,
-pointers/slices/device classes, nested classes, interface fields, non-local
-interface receivers, payload enums with class or multi-value payloads.
+Rejected: non-string throws, tasks, channels, `Shared`, atoms, FFI, maps,
+closures, pointers/slices/device classes, nested classes, interface fields,
+non-local interface receivers, payload enums with class or multi-value payloads.
 
 ## A.12 What to remember
 

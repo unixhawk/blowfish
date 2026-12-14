@@ -60,6 +60,7 @@ static bool emit_method(Aot *a, AotMethod *m) {
     a->vcounter = 0;
     a->nsyms = 0;
     a->current_ret = m->ret;
+    a->ntry = 0; a->nloops = 0;
     StrId self = ast_str_add(a->ast, "self", 4);
     AotSym *ss = aot_declare(a, self, (AotType)(AOT_CLASS_BASE + m->cls));
     if (!ss) return false;

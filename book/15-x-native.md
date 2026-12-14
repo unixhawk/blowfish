@@ -40,6 +40,7 @@ Values:
 - classes with primitive/string fields;
 - simple enums and payload enums with one primitive/string payload;
 - interfaces with primitive/string methods and tag-based dispatch;
+- string `throw`/`try`/`catch` with nested handler unwinding;
 
 Statements/expressions:
 
@@ -154,7 +155,36 @@ deliberate: interface methods take and return primitives or strings; the receive
 must be a local; class fields cannot have interface type; there is no cast from an
 interface back to a concrete class.
 
-## 15.7 Strings and lists
+## 15.7 Exceptions
+
+AOT exceptions use a handler stack and `setjmp`/`longjmp`:
+
+```c
+typedef struct AotTryFrame {
+    jmp_buf env;
+    struct AotTryFrame *prev;
+} AotTryFrame;
+
+static AotTryFrame *aot_try_top;
+
+static void aot_throw(const char *message) {
+    aot_error_value = message;
+    if (aot_try_top) longjmp(aot_try_top->env, 1);
+    fprintf(stderr, "uncaught: %s\n", message);
+    exit(1);
+}
+```
+
+A `try` frame links to the previous handler. `throw` jumps to the innermost
+frame; `catch` binds the string. Nested handlers work. `return`, `break` and
+`continue` reset the handler pointer before leaving the protected region, so a
+later throw cannot jump into a frame that no longer exists.
+
+AOT supports string exception values only. Non-string throws are rejected with
+`E0400`. There are no destructors; strings and lists allocated before a throw are
+not freed, which is consistent with the rest of the AOT ownership model.
+
+## 15.8 Strings and lists
 
 Strings are `const char *`. Concatenation and `str()` allocate with `malloc`;
 the generated program does not free them. This is acceptable for short-lived
@@ -164,7 +194,7 @@ Lists are generic arrays with an element size. Literals, `push`, indexing,
 assignment, `len` and `for` are supported. A list must have one element type;
 mixed or empty literals are rejected.
 
-## 15.8 Unsupported constructs
+## 15.9 Unsupported constructs
 
 The AOT backend reports `E0400` for:
 
@@ -172,7 +202,7 @@ The AOT backend reports `E0400` for:
 - interface fields, non-local interface receivers, class/interface casts;
 - payload enums with class or multi-value payloads;
 - tasks, channels, `Shared`, atoms;
-- exceptions;
+- non-string throw values;
 - FFI (`extern`, `native c`);
 - maps, closures, `any`-heavy code;
 - device classes, pointers, slices;
@@ -181,7 +211,7 @@ The AOT backend reports `E0400` for:
 The VM supports these; AOT is a subset. The book is explicit: a feature that
 works in `.neb` may not work in AOT.
 
-## 15.9 Limits and ownership
+## 15.10 Limits and ownership
 
 The generated C does not free strings or list buffers. It is not a long-running
 service runtime. A future AOT runtime would need arenas or reference counting.
@@ -189,7 +219,7 @@ service runtime. A future AOT runtime would need arenas or reference counting.
 Classes are value structs, not reference-counted objects. A list of classes is
 not supported yet; a class containing a list is not supported.
 
-## 15.10 The native path vs the VM path
+## 15.11 The native path vs the VM path
 
 | Feature | VM | AOT |
 |---|---|---|
@@ -204,7 +234,7 @@ not supported yet; a class containing a list is not supported.
 Use the VM for the full language, tests and hardware bytecode. Use AOT for
 short-lived native tools in the supported subset.
 
-## 15.11 Future: LLVM or direct
+## 15.12 Future: LLVM or direct
 
 A production native backend could:
 
@@ -216,14 +246,14 @@ The C99 backend is a deliberate bootstrap: it proves the front end and the
 semantics before investing in a machine-code backend. The book does not claim
 LLVM support today.
 
-## 15.12 What to remember
+## 15.13 What to remember
 
 - AOT emits C99 and uses `cc` for native code.
 - It supports primitives, strings, lists, classes, enums, payload enums and
   interfaces with tag-based dispatch.
 - `--exe` produces a binary in one command.
 - Strings/lists allocate and are not freed.
-- Exceptions, concurrency, FFI and pointers are VM-only today.
+- String exceptions are supported; concurrency, FFI and pointers are VM-only.
 - AOT interface values are copied unions; interface methods are primitive/string
   only.
 - LLVM/direct codegen is future work.

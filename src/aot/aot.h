@@ -97,6 +97,10 @@ typedef struct {
     AotIface  ifaces[16];
     uint32_t  nifaces;
     AotType   current_ret;
+    char      try_name[16][12];
+    uint32_t  ntry;
+    uint32_t  loop_try[16];
+    uint32_t  nloops;
     int        errors;
 } Aot;
 
@@ -168,5 +172,11 @@ bool aot_emit_iface_defs(Aot *a);
 bool aot_iface_method_call(Aot *a, AstNode *call, AotType *type,
                            bool *handled);
 bool aot_expr_as(Aot *a, NodeId id, AotType want, AotType *got);
+void aot_emit_try_support(Aot *a);
+bool aot_try_stmt(Aot *a, AstNode *n);
+bool aot_throw_stmt(Aot *a, AstNode *n);
+void aot_unwind_to(Aot *a, uint32_t depth);
+void aot_loop_enter(Aot *a);
+void aot_loop_leave(Aot *a);
 
 #endif /* BLOW_AOT_H */

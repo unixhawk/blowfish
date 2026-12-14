@@ -73,9 +73,9 @@ void aot_error(Aot *a, BlowfishSpan span, const char *msg) {
 
 static bool emit_func(Aot *a, uint32_t i) {
     AstNode *f = &a->ast->nodes[a->funcs[i]];
-    a->vcounter = 0;
-    a->nsyms = 0;
-    a->current_ret = a->fret[i];    fprintf(a->out, "static %s %s(", aot_ctype(a, a->fret[i]), a->fname[i]);
+    a->vcounter = 0; a->nsyms = 0; a->current_ret = a->fret[i];
+    a->ntry = 0; a->nloops = 0;
+    fprintf(a->out, "static %s %s(", aot_ctype(a, a->fret[i]), a->fname[i]);
     for (uint32_t k = 0; k < f->as.func.params.count; k++) {
         NodeId pid = a->ast->extra[f->as.func.params.start + k];
         AstNode *p = &a->ast->nodes[pid];
@@ -109,12 +109,10 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     a.out = out;
     a.diags = diags;
     AstNode *prog = &ast->nodes[program];
-
     if (!aot_collect_enums(&a, program) || !aot_collect_classes(&a, program) ||
         !aot_collect_ifaces(&a, program)) {
         free(a.syms); return false;
     }
-
     fprintf(out, "#include <stdint.h>\n#include <stdbool.h>\n"
                  "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n"
                  "typedef struct { void *data; size_t len, cap, esz; } AotList;\n"
@@ -143,6 +141,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
                  "    char *r = (char *)malloc((size_t)n + 1); memcpy(r, tmp, (size_t)n + 1); return r;\n"
                  "}\n"
                  "static char *aot_str_bool(bool v) { return (char *)(v ? \"true\" : \"false\"); }\n\n");
+    aot_emit_try_support(&a);
     aot_emit_structs(&a); aot_emit_iface_structs(&a);
     if (!aot_collect_methods(&a)) { free(a.syms); return false; }
     for (uint32_t i = 0; i < prog->as.program.decls.count; i++) {
@@ -179,6 +178,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
         return false;
     }
     a.vcounter = 0; a.nsyms = 0; a.current_ret = AOT_VOID;
+    a.ntry = 0; a.nloops = 0;
     fprintf(out, "int main(void) {\n");
     bool ok = true;
     for (uint32_t i = 0; i < prog->as.program.decls.count && ok; i++) {

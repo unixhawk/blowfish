@@ -41,8 +41,8 @@ difficulty, not by chapter.
     be typed.
 24. Extend AOT payload enums to class payloads. What changes in `aot_infer`,
     `aot_match` and the generated C ownership rules?
-25. Add exceptions to AOT using `setjmp`/`longjmp`. What cleanup is required for
-    lists/strings?
+25. Extend AOT exceptions to non-string values. How do you keep the catch type
+    static, and what cleanup is required for lists/strings?
 26. Add FFI to AOT: `extern` prototypes and a link step. How do you validate
     results?
 27. Implement a `Shared` primitive in AOT using pthreads. Which operations are

@@ -28,7 +28,9 @@ bool aot_for(Aot *a, AstNode *n) {
         fprintf(a->out, "        %s %s = *(%s *)aot_list_at(&%s, i%u);\n",
                 aot_ctype(a, aot_list_elem(it)), s->cname,
                 aot_ctype(a, aot_list_elem(it)), ls->cname, ix);
+        aot_loop_enter(a);
         bool body = aot_block(a, n->as.for_.body);
+        aot_loop_leave(a);
         fputs("    }\n", a->out);
         aot_restore(a, mark);
         return body;
@@ -53,7 +55,9 @@ bool aot_for(Aot *a, AstNode *n) {
     fprintf(a->out, "; %s %s ", s->cname, r->as.range.inclusive ? "<=" : "<");
     if (!aot_expr(a, r->as.range.hi, &t)) return false;
     fprintf(a->out, "; %s++) {\n", s->cname);
+    aot_loop_enter(a);
     bool body = aot_block(a, n->as.for_.body);
+    aot_loop_leave(a);
     fputs("    }\n", a->out);
     aot_restore(a, mark);
     return body;
@@ -61,7 +65,9 @@ bool aot_for(Aot *a, AstNode *n) {
 
 bool aot_repeat(Aot *a, AstNode *n) {
     fputs("    do {\n", a->out);
+    aot_loop_enter(a);
     if (!aot_block(a, n->as.repeat.body)) return false;
+    aot_loop_leave(a);
     AotType t;
     fputs("    } while (!(", a->out);
     if (!aot_expr(a, n->as.repeat.cond, &t)) return false;

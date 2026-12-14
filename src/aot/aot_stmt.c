@@ -1,5 +1,4 @@
 #include <string.h>
-
 #include "aot.h"
 #include "token.h"
 static const char *assign_op(TokenKind k) {
@@ -81,8 +80,7 @@ bool aot_stmt(Aot *a, NodeId id) {
     case N_VAL:
     case N_CONST: {
         AotType t = n->as.var.has_type ? aot_type(a, n->as.var.type) : AOT_BAD;
-        AotType it = AOT_BAD;
-        bool iok = true;
+        AotType it = AOT_BAD; bool iok = true;
         if (n->as.var.init != BLOW_NONE) {
             it = aot_infer(a, n->as.var.init, &iok);
             if (!iok) {
@@ -161,25 +159,28 @@ bool aot_stmt(Aot *a, NodeId id) {
         fputs("    while (", a->out);
         if (!aot_expr(a, n->as.while_.cond, &t)) return false;
         fputs(") {\n", a->out);
+        aot_loop_enter(a);
         if (!aot_block(a, n->as.while_.body)) return false;
+        aot_loop_leave(a);
         fputs("    }\n", a->out);
         return true;
     }
-    case N_BLOCK:
-        return aot_block(a, id);
-    case N_FOR:
-        return aot_for(a, n);
-    case N_REPEAT:
-        return aot_repeat(a, n);
-    case N_MATCH:
-        return aot_match(a, n);
+    case N_BLOCK: return aot_block(a, id);
+    case N_FOR: return aot_for(a, n);
+    case N_REPEAT: return aot_repeat(a, n);
+    case N_MATCH: return aot_match(a, n);
+    case N_TRY: return aot_try_stmt(a, n);
+    case N_THROW: return aot_throw_stmt(a, n);
     case N_BREAK:
+        aot_unwind_to(a, a->nloops ? a->loop_try[a->nloops - 1] : 0);
         fputs("    break;\n", a->out);
         return true;
     case N_CONTINUE:
+        aot_unwind_to(a, a->nloops ? a->loop_try[a->nloops - 1] : 0);
         fputs("    continue;\n", a->out);
         return true;
     case N_RETURN:
+        aot_unwind_to(a, 0);
         fputs("    return", a->out);
         if (n->as.ret.value != BLOW_NONE) {
             AotType t;
@@ -193,8 +194,7 @@ bool aot_stmt(Aot *a, NodeId id) {
     default: {
         char msg[64];
         snprintf(msg, sizeof(msg), "statement kind %d not supported", (int)n->kind);
-        aot_error(a, n->span, msg);
-        return false;
+        aot_error(a, n->span, msg); return false;
     }
     }
 }
