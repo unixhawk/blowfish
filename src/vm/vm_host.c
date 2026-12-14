@@ -15,8 +15,9 @@ static GillsGrant *host_grant(VM *vm, uint32_t id, uint32_t gen) {
     return gr;
 }
 
-static bool to_public(VM *vm, Value v, BlowfishValue *out) {
+static bool to_public(VM *vm, Value v, BlowfishValue *out, void **lock) {
     memset(out, 0, sizeof(*out));
+    *lock = NULL;
     switch (v.kind) {
     case V_NIL:
         out->kind = BLOW_VAL_NIL;
@@ -52,6 +53,9 @@ static bool to_public(VM *vm, Value v, BlowfishValue *out) {
         out->as.slice.data = gr->base + v.as.ptr.offset;
         out->as.slice.len = (uint32_t)(gr->len - v.as.ptr.offset);
         out->as.slice.perms = gr->perms;
+#ifndef BLOW_PROFILE_MCU
+        *lock = gr->shared_lock;
+#endif
         return true;
     }
     case V_SLICE: {
@@ -67,6 +71,9 @@ static bool to_public(VM *vm, Value v, BlowfishValue *out) {
         out->as.slice.data = gr->base + v.as.slice.offset;
         out->as.slice.len = (uint32_t)bytes;
         out->as.slice.perms = gr->perms;
+#ifndef BLOW_PROFILE_MCU
+        *lock = gr->shared_lock;
+#endif
         return true;
     }
     default:
@@ -144,8 +151,9 @@ bool vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
     uint32_t start = vm->sp - argc;
     BlowfishValue args[16];
     char *owned[16] = {0};
+    void *locks[16] = {0};
     for (uint32_t i = 0; i < argc; i++) {
-        if (!to_public(vm, vm->stack[start + i], &args[i])) {
+        if (!to_public(vm, vm->stack[start + i], &args[i], &locks[i])) {
             free_owned(owned, i);
             *err = "host functions accept primitives, strings and slices";
             return false;
@@ -154,8 +162,27 @@ bool vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
             owned[i] = (char *)args[i].as.str.data;
         }
     }
+    void *uniq[16];
+    uint32_t nlock = 0;
+    for (uint32_t i = 0; i < argc; i++) {
+        if (!locks[i]) continue;
+        bool seen = false;
+        for (uint32_t k = 0; k < nlock; k++) {
+            if (uniq[k] == locks[i]) { seen = true; break; }
+        }
+        if (!seen) uniq[nlock++] = locks[i];
+    }
+#ifndef BLOW_PROFILE_MCU
+    for (uint32_t i = 0; i < nlock; i++) pthread_mutex_lock((pthread_mutex_t *)uniq[i]);
+#endif
     BlowfishValue res = {BLOW_VAL_NIL, {0}};
-    if (entry->fn(args, argc, &res, entry->user) != BLOW_OK) {
+    BlowfishStatus hs = entry->fn(args, argc, &res, entry->user);
+#ifndef BLOW_PROFILE_MCU
+    for (uint32_t i = 0; i < nlock; i++) pthread_mutex_unlock((pthread_mutex_t *)uniq[i]);
+#else
+    (void)uniq;
+#endif
+    if (hs != BLOW_OK) {
         free_owned(owned, argc);
         *err = "host function failed";
         return false;

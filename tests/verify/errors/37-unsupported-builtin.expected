@@ -1,1 +1,1 @@
-tests/verify/errors/37-unsupported-builtin.x:2:11: error[E0202]: undefined function `size_of`
+tests/verify/errors/37-unsupported-builtin.x:2:11: error[E0202]: undefined function `Error`

@@ -1,3 +1,3 @@
 func main() {
-    print(size_of(1))
+    print(Error(1))
 }

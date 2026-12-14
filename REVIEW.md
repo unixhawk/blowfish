@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 222 checks: 174 golden + 48 scripts
+make test            # 223 checks: 175 golden + 48 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -117,7 +117,7 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 174 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 175 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
 - Ten standalone negative scripts add 48 assertions: malformed `.neb`
@@ -165,7 +165,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    mutex and stores a primitive result of the same kind; `yield`/`await` while
    holding a lock are rejected, and exceptions release locks during unwinding.
    `Shared` deep-copies classes and containers; pointer/slice views become
-   reference-counted zero-copy buffers with their own lock. `extern func` resolves to a
+   reference-counted zero-copy buffers with their own lock, and native calls
+   lock every shared view they receive. `extern func` resolves to a
    `blow_register` host function by name at run time; an unlinked symbol is a
    runtime error. `native c { ... }` blocks are extracted verbatim to
    `<out>.native.c`; `blow build --link` generates a bridge from primitive,
@@ -193,16 +194,18 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    read/write/offset and revocation between runs; thread VMs get their own
    heaps but charge one shared atomic budget, and channels live outside them
    so send/recv can cross threads.
-5. **Interfaces are nominal on assignment**, but dispatch is by name at
+5. **`size_of`, `align_of` and `offset_of`** are folded to constants from the
+   same field layout used by aggregate slices.
+6. **Interfaces are nominal on assignment**, but dispatch is by name at
    runtime; no vtable.
-6. **`.neb` v19** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
-7. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
+7. **`.neb` v19** uses FNV-1a 32-bit, not BLAKE2s; no signature, no span table.
+8. **Inlining has budget limits** (4 levels, 64 calls, body ≤ 8 instructions)
    and does not cover methods on other receivers.
-8. **The GC is stop-the-world on the host**; no write barriers, weak refs or
+9. **The GC is stop-the-world on the host**; no write barriers, weak refs or
    finalizers.
-9. **Maps keep insertion order**; string keys use an open-addressed index
+10. **Maps keep insertion order**; string keys use an open-addressed index
    (expected `O(1)`), while non-string keys use the linear path.
-10. **The CLI** is `blow ...`, not `cube ...`; cubes and manifests are still
+11. **The CLI** is `blow ...`, not `cube ...`; cubes and manifests are still
     only in the documentation.
 
 ## Risks and technical debt

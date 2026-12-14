@@ -22,6 +22,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/verify/verify.c \
         src/verify/verify_scope.c src/verify/verify_types.c \
         src/verify/verify_check_type.c src/verify/verify_expr.c \
+        src/verify/verify_call.c \
         src/verify/verify_stmt.c src/verify/verify_decl.c \
         src/verify/verify_assign.c src/verify/verify_mut.c \
         src/verify/verify_match.c src/verify/verify_infer.c \
@@ -33,6 +34,7 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/bytecode/neb_io.c src/bytecode/neb_write.c \
         src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
         src/lower/lower.c src/lower/lower_expr.c src/lower/lower_stmt.c src/lower/lower_select.c \
+        src/lower/lower_layout.c \
         src/lower/lower_lit.c src/lower/lower_for.c src/lower/lower_control.c \
         src/lower/lower_names.c src/lower/lower_class.c \
         src/lower/lower_call.c src/lower/lower_enum.c \

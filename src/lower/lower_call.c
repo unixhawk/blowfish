@@ -145,7 +145,7 @@ void compile_call(L *l, AstNode *n) {
         emit_u32(l, argc);
         return;
     }
-    if (lower_select(l, n, callee, argc)) return;
+    if (lower_layout_intrinsic(l, n, callee, argc) || lower_select(l, n, callee, argc)) return;
     if (lower_name_is(l, callee->as.ident.name, "yield")) {
         if (argc != 0) {
             diag_l(l, "E0204", n->span, "`yield` expects no arguments");

@@ -66,7 +66,16 @@ NodeId parse_postfix(P *p) {
             e = id;
         } else if (at(p, TK_LPAREN)) {
             BlowfishSpan span = p->cur.span;
-            IdRange args = parse_args(p);
+            AstNode *cal = ast_node(p->ast, e);
+            bool layout = cal->kind == N_IDENT;
+            if (layout) {
+                uint32_t ln = 0;
+                const char *ls = ast_str(p->ast, cal->as.ident.name, &ln);
+                layout = (ln == 7 && memcmp(ls, "size_of", 7) == 0) ||
+                         (ln == 8 && memcmp(ls, "align_of", 8) == 0) ||
+                         (ln == 9 && memcmp(ls, "offset_of", 9) == 0);
+            }
+            IdRange args = layout ? parse_layout_args(p) : parse_args(p);
             NodeId id = ast_add(p->ast, N_CALL, span);
             AstNode *n = ast_node(p->ast, id);
             n->as.call.callee = e;

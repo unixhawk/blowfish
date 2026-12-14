@@ -74,8 +74,9 @@ the local machine.
 | 61 | Cortex-M0+ port: linker script, startup, UART0, embedded bytecode |
 | 62 | channel `select` with send cases, default and timeout |
 | 63 | zero-copy locked `Shared` views and fixed-layout aggregate slices |
+| 64 | `size_of` / `align_of` / `offset_of` layout intrinsics |
 
-**Total: 174 golden checks + 48 standalone negative-script assertions, clean
+**Total: 175 golden checks + 48 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -90,7 +91,7 @@ intrinsics, native ABI types, value semantics and hardware validation of the Cor
 | lexer | 7 |
 | parser + parser errors | 20 |
 | verify + verify errors | 40 |
-| `tests/lang` programs | 59 |
+| `tests/lang` programs | 60 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -98,7 +99,7 @@ intrinsics, native ABI types, value semantics and hardware validation of the Cor
 | MCU core profile | 3 |
 | gills memory trace | 1 |
 | C embedding | 1 |
-| **Total** | **174** |
+| **Total** | **175** |
 
 The suite is split into `tests/suites/*.sh`, sourced by `tests/run.sh`. Ten
 standalone negative scripts run under the same driver with the same `BIN`,
@@ -226,7 +227,8 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
 - `Shared(v)` is a mutex-protected cell with `get`, `set` and `add`; it
   deep-copies primitives, strings, lists and maps/classes into host memory;
   pointer/slice views become reference-counted zero-copy buffers with their own
-  lock, so writes are visible across thread heaps, map keys must be strings and
+  lock, so writes are visible across thread heaps; native calls lock the views
+  they receive for the duration of the call; map keys must be strings and
   cycles are rejected at depth 32;
 - `atom(v)` is a C11 atomic with `load`/`store` and explicit `relaxed`,
   `acquire`, `release`, `seqcst`; both can cross threads;
@@ -248,6 +250,9 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   (`E0210` outside);
 - `wait until cond` compiles to `while !cond { yield() }`, so cooperative
   tasks make progress between checks;
+- `size_of(T)`, `align_of(T)` and `offset_of(T, field)` are compile-time
+  constants for fixed-layout classes and numeric types; they use the same
+  field table as aggregate slices;
 - string-keyed maps use an open-addressed index while keeping insertion order;
   non-string keys use the linear path;
 - `&&` / `||` with short-circuit evaluation;
@@ -338,6 +343,7 @@ print("total:", total)
 - channel send-select, `default` arms and timeouts;
 - string, container and nested-class elements in native slices;
 - string, container and nested-class elements in native slices;
+- nested, string and container elements in native slice types;
 - on-hardware execution of the Cortex-M0+ image (it compiles, links and has a
   verified vector table, but the test host has no Pico or emulator);
 - cryptographic signatures and embedded profiles for `.neb`.

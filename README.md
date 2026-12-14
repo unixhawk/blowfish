@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **222 checks** (174 golden + 48 scripts) · `.neb` v19<br>
+> **Status:** v0.1 MVP · **223 checks** (175 golden + 48 scripts) · `.neb` v19<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -99,7 +99,7 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **174** golden + **48** script assertions |
+| Automated checks | **175** golden + **48** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
 | Bytecode | `.neb` **v19**, deterministic, FNV-1a checksum |
@@ -111,13 +111,12 @@ step in that direction; it is not yet a board port.
 **Implemented and tested:** lexer, parser, verifier, lowering, optimizer,
 bytecode, VM, GC, classes, enums, interfaces, exceptions, collections, Gills
 grants and pointers, tasks, preemption, POSIX threads, channels, `Shared`,
-atomics, closures, host functions, `extern func`, `native c` extraction and
-linking, the C embedding API, the freestanding core profile.
+atomics, closures, layout intrinsics, host functions, `extern func`, `native c`
+extraction and linking, the C embedding API, the freestanding core profile.
 
-**Not implemented yet:** value semantics for classes, layout intrinsics
-(`size_of`, `align_of`, `offset_of`), nested/string/container elements in
-native slice types, on-hardware validation of the Cortex-M0+ image, cubes,
-`.neb` signing, and embedding execution limits/JSON errors.
+**Not implemented yet:** value semantics for classes, nested/string/container
+elements in native slice types, on-hardware validation of the Cortex-M0+ image,
+cubes, `.neb` signing, and embedding execution limits/JSON errors.
 
 ---
 
@@ -166,7 +165,7 @@ limits · **❌** not implemented.
 | String and list methods | ✅ | `trim`, `split`, `join`, `contains`, … |
 | Closures and function values | ✅ | by-value captures, one lexical level |
 | `as` conversions | ✅ | checked numeric casts, `OP_CAST` |
-| Layout intrinsics | ❌ | `size_of`/`align_of`/`offset_of` not lowered |
+| Layout intrinsics | ✅ | `size_of`/`align_of`/`offset_of` on fixed layouts |
 
 ### Memory and runtime
 
@@ -219,7 +218,7 @@ limits · **❌** not implemented.
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
 | Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
-| Test suite + sanitizers | ✅ | 174 golden + 48 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 175 golden + 48 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -239,7 +238,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 222 checks (174 golden + 48 scripts)
+make test               # builds the test binaries, runs 223 checks (175 golden + 48 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
 make test-asan          # the same suite with ASan + UBSan
 ```
@@ -827,7 +826,7 @@ The suite is split by concern:
 | lexer | 7 |
 | parser + parser errors | 20 |
 | verifier + verifier errors | 40 |
-| `tests/lang` programs | 59 |
+| `tests/lang` programs | 60 |
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
@@ -835,7 +834,7 @@ The suite is split by concern:
 | MCU core profile | 3 |
 | Gills memory trace | 1 |
 | C embedding | 1 |
-| **Total golden** | **174** |
+| **Total golden** | **175** |
 
 Ten standalone negative scripts run as part of the same target and add 48
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
@@ -867,7 +866,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (222 checks: 174 golden + 48 scripts) and
+- `make test` passes (223 checks: 175 golden + 48 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
@@ -910,7 +909,6 @@ These are current limits, not hidden surprises.
 
 - Classes have reference semantics, not value semantics.
 - No inheritance.
-- `size_of`, `align_of` and `offset_of` are declared but not lowered.
 - `wait until` compiles to a `yield` loop; it needs another runnable task (or
   an external change) to make progress.
 - No generics or traits.
@@ -921,8 +919,8 @@ These are current limits, not hidden surprises.
 - The `raw` gate is name-based, so user methods named `read`, `write` or
   `ptr` also require a `raw { }` block in v0.
 - Host globals do not persist between `blow_run_source` calls.
-- `Shared` views are zero-copy and guarded by a per-buffer lock; native calls
-  see the raw buffer without that lock, so synchronise at the FFI boundary.
+- `Shared` views are zero-copy and guarded by a per-buffer lock; a native call
+  locks every shared view it receives for the duration of the call.
 - `Shared` map keys must be strings; cycles are rejected at depth 32.
 - Channels are buffered primitives and strings; `close` and receive-side
   `select` are supported, but there are no send cases or timeouts.

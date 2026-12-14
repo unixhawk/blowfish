@@ -131,6 +131,8 @@ void check_type(V *v, TypeId id);
 void check_expr(V *v, NodeId id);
 void check_condition(V *v, NodeId cond, const char *what);
 void check_match(V *v, AstNode *n);
+void verify_check_args(V *v, IdRange args);
+void verify_call_arg_types(V *v, AstNode *call, Sym *sym);
 NodeId verify_find_variant(V *v, Sym *en, StrId name);
 void check_stmt(V *v, NodeId id);
 void check_assign(V *v, AstNode *n);

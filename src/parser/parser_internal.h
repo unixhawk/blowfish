@@ -72,6 +72,7 @@ NodeId make_unary(P *p, BlowfishSpan span, uint16_t op, NodeId operand);
 NodeId make_binary(P *p, BlowfishSpan span, uint16_t op, NodeId lhs,
                    NodeId rhs);
 IdRange parse_args(P *p);
+IdRange parse_layout_args(P *p);
 NodeId  parse_list(P *p);
 NodeId  make_string_literal(P *p, BlowfishSpan span, StrId text);
 NodeId  parse_map(P *p);

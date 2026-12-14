@@ -963,7 +963,8 @@ val cadru = job.await()          // string
 
 Layout intrinsics, available as special forms:
 
-- `size_of(Type)` — the size in bytes.
+- `size_of(Type)` — the size in bytes. Implemented for numeric types and
+  fixed-layout classes.
 - `align_of(Type)` — the alignment.
 - `offset_of(Type, field)` — the offset of a field.
 
@@ -1360,7 +1361,7 @@ Builtins are reserved: they cannot be redefined and cannot be shadowed.
 | `atom(v)` | constructor | atomic value with explicit ordering (§4.8) |
 | `list.filled(n, v)` | constructor | list of `n` elements |
 | `list.grid(dims, v)` | constructor | N-dimensional matrix |
-| `size_of(T)` | special form | size in bytes, evaluable at build time |
+| `size_of(T)` | special form | size in bytes, folded at build time |
 | `align_of(T)` | special form | the alignment |
 | `offset_of(T, field)` | special form | the offset of a field |
 | `Error(code: s, message: s)` | builtin class | the canonical error for `throw` |
