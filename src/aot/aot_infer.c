@@ -52,9 +52,9 @@ AotType aot_infer(Aot *a, NodeId id, bool *ok) {
         return lok ? aot_list_of(et) : AOT_BAD;
     }
     case N_MAP: {
-        AotType vt;
-        if (!aot_map_literal_type(a, n, &vt)) { *ok = false; return AOT_BAD; }
-        return aot_map_of_value(vt);
+        AotType mt;
+        if (!aot_map_literal_type(a, n, &mt)) { *ok = false; return AOT_BAD; }
+        return mt;
     }
     case N_INDEX: {
         AotType ot = aot_infer(a, n->as.index.object, ok);

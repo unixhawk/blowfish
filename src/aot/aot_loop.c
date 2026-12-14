@@ -44,7 +44,8 @@ bool aot_for(Aot *a, AstNode *n) {
         AotSym *ms = aot_find(a, obj->as.ident.name);
         if (!ms) return false;
         size_t mark = aot_mark(a);
-        AotSym *ks = aot_declare(a, n->as.for_.name, AOT_STRING);
+        AotType kt = aot_map_key_elem(it);
+        AotSym *ks = aot_declare(a, n->as.for_.name, kt);
         AotSym *vs = NULL;
         AotType vt = aot_map_value(it);
         if (n->as.for_.has_second) {
@@ -58,8 +59,16 @@ bool aot_for(Aot *a, AstNode *n) {
         uint32_t ix = a->vcounter++;
         fprintf(a->out, "    for (size_t i%u = 0; i%u < %s->len; i%u++) {\n",
                 ix, ix, ms->cname, ix);
-        fprintf(a->out, "        const char *%s = %s->keys[i%u];\n",
-                ks->cname, ms->cname, ix);
+        if (kt == AOT_INT) {
+            fprintf(a->out, "        int64_t %s = %s->keys[i%u].i;\n",
+                    ks->cname, ms->cname, ix);
+        } else if (kt == AOT_BOOL) {
+            fprintf(a->out, "        bool %s = %s->keys[i%u].b;\n",
+                    ks->cname, ms->cname, ix);
+        } else {
+            fprintf(a->out, "        const char *%s = %s->keys[i%u].s;\n",
+                    ks->cname, ms->cname, ix);
+        }
         if (vs) {
             fprintf(a->out, "        %s %s = *(%s *)aot_map_slot(%s, i%u);\n",
                     aot_ctype(a, vt), vs->cname, aot_ctype(a, vt),

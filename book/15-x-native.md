@@ -199,7 +199,11 @@ A map variable is a pointer to a shared header:
 
 ```c
 typedef struct {
-    char **keys;
+    int tag; int64_t i; bool b; const char *s;
+} AotKey;
+
+typedef struct {
+    AotKey *keys;
     void *vals;
     size_t len, cap, vsz;
 } AotMap;
@@ -208,13 +212,14 @@ typedef struct {
 `AotMap *` handles alias like VM maps, so assigning a map and mutating through
 one name is visible through the other.
 
-Every map has one homogeneous value type: integer, float, bool or string. A map
-literal infers the type. Index reads and writes accept any string expression;
+Every map has one homogeneous value type: integer, float, bool or string. Keys can
+be strings, integers or booleans, and a map literal infers both key and value
+types. Index reads and writes accept expressions of the key type;
 `len(m)`, `m.has(k)`, `m.delete(k)`, `m.keys()`, `m.values()` and
 `for k, v in m` are supported.
 A missing key reads as the zero value (`0`, `0.0`, `false`, `NULL`), which is the
-AOT stand-in for `nil`. Map parameters, returns, class fields and non-string keys are not implemented in
-this slice.
+AOT stand-in for `nil`. Map parameters, returns and class fields are not
+implemented in this slice.
 
 ## 15.9 Function values and closures
 
@@ -366,7 +371,7 @@ The AOT backend reports `E0400` for:
 - interface fields, non-local interface receivers, class/interface casts;
 - payload enums with class or multi-value payloads;
 - non-string throw values;
-- map parameters/returns/fields, non-string keys, nested maps;
+- map parameters/returns/fields, nested maps;
 - nested closures, captures of class/interface/list values, function-valued
   fields, more than four captures;
 - `any`-heavy dynamic code;

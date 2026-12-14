@@ -3,12 +3,6 @@
 
 #include "aot.h"
 
-/*
- * Map methods supported by the AOT core: has(k), delete(k), keys() and
- * values(). They require a local map because the generated C takes the map by
- * address. `keys()` returns a new list of copied strings in insertion order;
- * `values()` returns a copy of the values in insertion order.
- */
 static bool name_is(Aot *a, StrId id, const char *s) {
     uint32_t len = 0;
     const char *n = ast_str(a->ast, id, &len);
@@ -16,7 +10,7 @@ static bool name_is(Aot *a, StrId id, const char *s) {
     return len == m && memcmp(n, s, m) == 0;
 }
 
-static bool emit_key_arg(Aot *a, AstNode *call) {
+static bool emit_key_arg(Aot *a, AstNode *call, AotType kt) {
     if (call->as.call.args.count != 1) {
         aot_error(a, call->span, "AOT map method expects one key");
         return false;
@@ -25,12 +19,17 @@ static bool emit_key_arg(Aot *a, AstNode *call) {
     NodeId eid = a->ast->nodes[aid].as.arg.value;
     bool ok = true;
     AotType t = aot_infer(a, eid, &ok);
-    if (!ok || t != AOT_STRING) {
-        aot_error(a, a->ast->nodes[eid].span, "AOT map keys must be strings");
+    if (!ok || t != kt) {
+        aot_error(a, a->ast->nodes[eid].span, "AOT map key type mismatch");
         return false;
     }
+    const char *fn = kt == AOT_INT ? "aot_key_i64" :
+                     kt == AOT_BOOL ? "aot_key_bool" : "aot_key_str";
+    fprintf(a->out, "%s(", fn);
     AotType et;
-    return aot_expr(a, eid, &et);
+    if (!aot_expr(a, eid, &et)) return false;
+    fputc(')', a->out);
+    return true;
 }
 
 AotType aot_map_method_type(Aot *a, AstNode *call, AotType ot, bool *ok) {
@@ -38,13 +37,10 @@ AotType aot_map_method_type(Aot *a, AstNode *call, AotType ot, bool *ok) {
     StrId name = callee->as.member.name;
     if (name_is(a, name, "has")) return AOT_BOOL;
     if (name_is(a, name, "delete")) return AOT_VOID;
-    if (name_is(a, name, "keys")) return AOT_LIST_STRING;
+    if (name_is(a, name, "keys")) return aot_list_of(aot_map_key_elem(ot));
     if (name_is(a, name, "values")) {
         AotType lt = aot_list_of(aot_map_value(ot));
-        if (lt == AOT_BAD) {
-            *ok = false;
-            return AOT_BAD;
-        }
+        if (lt == AOT_BAD) { *ok = false; return AOT_BAD; }
         return lt;
     }
     *ok = false;
@@ -68,11 +64,12 @@ bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled) {
     }
     *handled = true;
     StrId name = callee->as.member.name;
+    AotType kt = aot_map_key_elem(ot);
     if (name_is(a, name, "has") || name_is(a, name, "delete")) {
         fprintf(a->out, "%s(%s, ",
                 name_is(a, name, "has") ? "aot_map_has" : "aot_map_del",
                 s->cname);
-        if (!emit_key_arg(a, call)) return false;
+        if (!emit_key_arg(a, call, kt)) return false;
         fputc(')', a->out);
         *type = name_is(a, name, "has") ? AOT_BOOL : AOT_VOID;
         return true;
@@ -82,8 +79,9 @@ bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled) {
         return false;
     }
     if (name_is(a, name, "keys")) {
-        fprintf(a->out, "aot_map_keys(%s)", s->cname);
-        *type = AOT_LIST_STRING;
+        fprintf(a->out, "aot_map_keys(%s, sizeof(%s))", s->cname,
+                aot_ctype(a, kt));
+        *type = aot_list_of(kt);
         return true;
     }
     if (name_is(a, name, "values")) {

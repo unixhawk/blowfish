@@ -4,6 +4,7 @@
 #include "aot.h"
 
 const char *aot_ctype(Aot *a, AotType t) {
+    if (aot_is_map(t)) return "AotMap *";
     if (aot_is_func(t)) return "AotFn";
     if (aot_is_class(t)) {
         AotClass *c = aot_class(a, t);
@@ -24,8 +25,7 @@ const char *aot_ctype(Aot *a, AotType t) {
     case AOT_SHARED: return "AotShared *";
     case AOT_LIST_INT: case AOT_LIST_FLOAT:
     case AOT_LIST_BOOL: case AOT_LIST_STRING: return "AotList *";
-    case AOT_MAP_INT: case AOT_MAP_FLOAT:
-    case AOT_MAP_BOOL: case AOT_MAP_STRING: return "AotMap *";
+
     case AOT_ATOM_INT: return "AotAtomI64 *";
     case AOT_ATOM_FLOAT: return "AotAtomF64 *";
     case AOT_ATOM_BOOL: return "AotAtomBool *";
@@ -46,7 +46,6 @@ AotType aot_list_elem(AotType t) {
     default: return AOT_BAD;
     }
 }
-
 AotType aot_list_of(AotType elem) {
     switch (elem) {
     case AOT_INT: return AOT_LIST_INT;
@@ -56,7 +55,6 @@ AotType aot_list_of(AotType elem) {
     default: return AOT_BAD;
     }
 }
-
 bool aot_is_class(AotType t) {
     return (int)t >= AOT_CLASS_BASE && (int)t < AOT_ENUM_BASE;
 }

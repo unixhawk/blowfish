@@ -25,6 +25,14 @@ typedef enum {
     AOT_MAP_FLOAT,
     AOT_MAP_BOOL,
     AOT_MAP_STRING,
+    AOT_IMAP_INT,
+    AOT_IMAP_FLOAT,
+    AOT_IMAP_BOOL,
+    AOT_IMAP_STRING,
+    AOT_BMAP_INT,
+    AOT_BMAP_FLOAT,
+    AOT_BMAP_BOOL,
+    AOT_BMAP_STRING,
     AOT_CHAN,
     AOT_SHARED,
     AOT_ATOM_INT,
@@ -203,8 +211,10 @@ bool aot_index_assign(Aot *a, AstNode *assign, bool *handled);
 void aot_emit_string(Aot *a, StrId id);
 bool aot_is_map(AotType t);
 AotType aot_map_of_value(AotType v);
+AotType aot_map_of(AotType key, AotType val);
 AotType aot_map_value(AotType t);
-bool aot_map_literal_type(Aot *a, AstNode *n, AotType *vt);
+AotType aot_map_key_elem(AotType t);
+bool aot_map_literal_type(Aot *a, AstNode *n, AotType *map_type);
 bool aot_map_literal(Aot *a, AstNode *n, AotType *type);
 bool aot_map_index_expr(Aot *a, AstNode *n, AotType ot, AotType *type);
 bool aot_map_index_assign(Aot *a, AstNode *assign, AotSym *s);
