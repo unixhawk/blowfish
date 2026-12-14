@@ -8,7 +8,7 @@ to use it, but how programming languages work underneath: tokens, trees, types,
 IR, assembly, bytecode, virtual machines, linkers, memory, concurrency, and the
 distance between a source file and a running machine.
 
-> Version: X 0.1 · 26 chapters · beginner to advanced
+> Version: X 0.1 · 26 chapters + appendices · beginner to advanced
 > The compiler still lives behind the historical `blow` command and the
 > `.neb` bytecode format; the language and project are X.
 
@@ -86,6 +86,12 @@ bytecode in flash ──► freestanding VM ──► UART / MMIO / interrupts
 24. [Glossary](24-glossary.md)
 25. [Exercises](25-exercises.md)
 26. [The road ahead](26-future.md)
+
+Appendices:
+
+A. [Language reference](A-language-reference.md)
+B. [Bytecode and opcode reference](B-bytecode-reference.md)
+C. [CLI, environment and build reference](C-cli-and-environment.md)
 
 ## Conventions
 

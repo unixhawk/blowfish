@@ -23,9 +23,9 @@ renaming the CLI and ABI is a separate migration.
 
 ---
 
-> **Book:** [The X book](book/README.md) — 26 chapters from source to silicon,
-> from “what is a programming language” to assembly, bytecode, VMs, AOT,
-> hardware and operating systems. Run `make book` and open
+> **Book:** [The X book](book/README.md) — 26 chapters + language, bytecode and
+> CLI references, from “what is a programming language” to assembly, bytecode,
+> VMs, AOT, hardware and operating systems. Run `make book` and open
 > `http://127.0.0.1:9797/`.
 
 ## Contents
@@ -948,7 +948,7 @@ ports/            Cortex-M0+ and LM3S6965/QEMU board ports
 tests/            lexer, parser, verify, lang, opt, inline, neb, native, mcu, aot
 tests/suites/     the harness split by suite, sourced by tests/run.sh
 examples/         small runnable programs
-book/             the 26-chapter X book
+book/             the X book: 26 chapters + reference appendices
 scripts/          host-sync and repository helpers
 ```
 
