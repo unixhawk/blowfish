@@ -20,18 +20,14 @@ void vm_init(VM *vm, Program *prog) {
     gills_init(&vm->gills);
 #ifndef BLOW_PROFILE_MCU
     const char *limit = getenv("BLOW_MAX_BYTES");
-    if (limit && *limit) {
-        gills_set_limit(&vm->gills, (size_t)strtoull(limit, NULL, 10));
-    }
+    if (limit && *limit) gills_set_limit(&vm->gills, (size_t)strtoull(limit, NULL, 10));
     vm->trace = getenv("BLOW_TRACE") != NULL;
 #endif
     vm->prog = prog;
     vm->gcount = prog->global_count;
     vm->globals = (Value *)xrealloc(NULL, (vm->gcount ? vm->gcount : 1) *
                                               sizeof(Value));
-    for (uint32_t i = 0; i < vm->gcount; i++) {
-        vm->globals[i] = value_nil();
-    }
+    for (uint32_t i = 0; i < vm->gcount; i++) vm->globals[i] = value_nil();
     vm->gc_threshold = 1024;
 #ifdef BLOW_PROFILE_MCU
     vm->gc_enabled = false;
@@ -44,9 +40,7 @@ void vm_init(VM *vm, Program *prog) {
     const char *q = getenv("BLOW_QUANTUM");
     if (q && *q) {
         unsigned long v = strtoul(q, NULL, 10);
-        if (v >= 16 && v <= 1000000) {
-            vm->quantum = (uint32_t)v;
-        }
+        if (v >= 16 && v <= 1000000) vm->quantum = (uint32_t)v;
     }
 #endif
 }

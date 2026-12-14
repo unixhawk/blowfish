@@ -221,3 +221,33 @@ mcu-arm: $(BIN)
 	    -Wl,-Map=$(MCU_ARM_DIR)/blow-mcu.map -o $(MCU_ARM_ELF) \
 	    $(MCU_ARM_SRCS) $(MCU_ARM_DIR)/blob.S -lgcc
 	$(ARM_SIZE) $(MCU_ARM_ELF)
+
+# QEMU LM3S6965EVB port: executes the VM on emulated Cortex-M3 hardware.
+QEMU_ARM ?= qemu-system-arm
+MCU_QEMU_DIR := build/mcu-qemu
+MCU_QEMU_SRC ?= examples/hello.x
+MCU_QEMU_NEB := $(MCU_QEMU_DIR)/app.neb
+MCU_QEMU_ELF := $(MCU_QEMU_DIR)/blow-mcu.elf
+MCU_QEMU_SRCS := $(filter-out ports/cortex-m0/board_pico.c,$(MCU_ARM_SRCS))
+
+test-qemu: mcu-qemu
+	sh ports/lm3s6965/run.sh
+
+mcu-qemu: $(BIN)
+	@command -v $(ARM_CC) >/dev/null || { \
+	    echo "error: $(ARM_CC) not found (install gcc-arm-none-eabi)"; \
+	    exit 1; }
+	@mkdir -p $(MCU_QEMU_DIR)
+	./$(BIN) build $(MCU_QEMU_SRC) $(MCU_QEMU_NEB)
+	@printf '.section .rodata.blob,"a",%%progbits\n.global blow_neb\n.global blow_neb_end\nblow_neb:\n.incbin "%s"\nblow_neb_end:\n' \
+	    '$(MCU_QEMU_NEB)' > $(MCU_QEMU_DIR)/blob.S
+	$(ARM_CC) -std=c11 -Os -g -Wall -Wextra -Werror \
+	    -mcpu=cortex-m3 -mthumb -DBLOW_PROFILE_MCU -DBLOW_MCU_HEAP_SIZE=32768 \
+	    -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie \
+	    -fno-unwind-tables -fno-asynchronous-unwind-tables \
+	    -Iports/cortex-m0/include -Iports/lm3s6965 -Iports/cortex-m0 $(CPPFLAGS) \
+	    -nostdlib -T ports/lm3s6965/link.ld -Wl,--gc-sections \
+	    -Wl,-Map=$(MCU_QEMU_DIR)/blow-mcu.map -o $(MCU_QEMU_ELF) \
+	    $(MCU_QEMU_SRCS) ports/lm3s6965/board.c $(MCU_QEMU_DIR)/blob.S -lgcc
+	$(ARM_SIZE) $(MCU_QEMU_ELF)
+

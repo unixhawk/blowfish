@@ -80,6 +80,7 @@ the local machine.
 | 67 | typed pointers: element-width casts, read/write, scaled arithmetic |
 | 68 | Cortex-M0+ IRQ dispatch: NVIC install/enable/disable |
 | 69 | deterministic no-GC profile for core/MCU |
+| 70 | LM3S6965 QEMU port: VM and UART executed on emulated Cortex-M3 |
 
 **Total: 182 golden checks + 49 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
@@ -263,6 +264,8 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   volatile-style load/store, and nested device fields become sub-views;
 - `p as ptr u32` changes the element width of a pointer; `read`/`write` and
   `p + n` then operate on whole elements;
+- the LM3S6965 QEMU port runs the VM and UART on emulated Cortex-M3 hardware
+  (`make test-qemu`);
 - the core/MCU profile disables the collector; the host can opt in with
   `BLOW_NO_GC=1`, so memory grows to the Gills limit and then stops
   deterministically;

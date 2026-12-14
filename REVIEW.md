@@ -181,7 +181,9 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    accepted, list/map elements are not. `@device` classes map fields directly
    onto a grant or raw address; typed pointers select the element width for
    load/store and pointer arithmetic. The Cortex-M0+ port exposes a C-level
-   IRQ install/enable API; the VM stays out of interrupt context.
+   IRQ install/enable API; the VM stays out of interrupt context. The
+   LM3S6965 QEMU port executes the VM and UART end to end (`make test-qemu`);
+   the RP2040 image is linked but still not run on a board.
    `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,

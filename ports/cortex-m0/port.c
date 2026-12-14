@@ -1,7 +1,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define HEAP_SIZE (128u * 1024u)
+#ifndef BLOW_MCU_HEAP_SIZE
+#define BLOW_MCU_HEAP_SIZE (128u * 1024u)
+#endif
+#define HEAP_SIZE BLOW_MCU_HEAP_SIZE
 
 typedef struct Block {
     size_t        size;

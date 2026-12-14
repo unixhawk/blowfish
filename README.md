@@ -223,6 +223,7 @@ limits · **❌** not implemented.
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
 | Cortex-M0+ / RP2040 image | 🟡 | compiles and links; not run on hardware yet |
+| LM3S6965 QEMU image | ✅ | VM + UART executed under qemu-system-arm |
 | Test suite + sanitizers | ✅ | 182 golden + 49 script checks, clean ASan/UBSan/Leak |
 
 ---
@@ -245,6 +246,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 make                    # blow + blow-runner
 make test               # builds the test binaries, runs 231 checks (182 golden + 49 scripts)
 make mcu-arm            # Cortex-M0+ flash image (needs arm-none-eabi-gcc)
+make test-qemu          # run the LM3S6965 image under QEMU
 make test-asan          # the same suite with ASan + UBSan
 ```
 
@@ -385,7 +387,8 @@ The core profile is deliberately smaller:
 The reference image targets x86-64 Linux. `ports/cortex-m0` adds an
 RP2040/Cortex-M0+ image with its own linker script, startup, UART0 driver and
 bytecode embedded in flash; it compiles and links, but hardware execution is
-still pending.
+still pending. `ports/lm3s6965` adds a QEMU Cortex-M3 image that runs the VM
+and UART under `qemu-system-arm`; `make test-qemu` checks the output.
 
 ---
 
@@ -974,7 +977,8 @@ These are current limits, not hidden surprises.
 - `thread`, channels, `Shared` and `atom` are host features; the core profile
   excludes them.
 - The reference freestanding image targets x86-64 Linux. The Cortex-M0+ port
-  builds an RP2040 image but has not been exercised on a board.
+  builds an RP2040 image but has not been exercised on a board; the LM3S6965
+  QEMU port executes the same VM on emulated hardware.
 - The port has no interrupt-driven UART, DMA or multicore support.
 - No package manager, manifest or capabilities yet.
 - No `.neb` signing or sandbox profile.
