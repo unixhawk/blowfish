@@ -668,6 +668,25 @@ byte count. The sidecar ABI version is 4, so older sidecars are rebuilt.
 
 ---
 
+## AOT core (experimental)
+
+`blow aot program.x out.c` emits a standalone C99 program for a small subset:
+
+- `i8`…`i64`, `u8`…`u64`, `usize`, `f32`/`f64`, `bool`, `string`;
+- string concatenation, `len(string)`, `str(...)`, `==`/`!=` on strings;
+- locals, assignment, arithmetic/comparison/bitwise operators;
+- `if`/`else`, `while`, `for i in a..b`, `repeat … until`;
+- `break`, `continue`, `return`;
+- `match` on primitive literals with `_`;
+- named functions and recursion;
+- `print(...)`.
+
+The generated file is compiled with `cc` and does not contain the VM. Classes,
+collections, tasks, channels, `Shared`, exceptions, `match` on enums and FFI
+are rejected with an AOT diagnostic. Generated string helpers allocate and are
+not freed, so this path targets short-lived native tools rather than long-lived
+services. Six native programs are compiled and checked by the suite.
+
 ## Memory and Gills
 
 Gills is the script-visible heap. Every block is tracked with its size, so the
