@@ -3,11 +3,6 @@
 
 #include "vm_internal.h"
 
-/* A slice result is copied into the VM heap during the call and exposed as a
- * reserved read-only grant. The GC marks the grant base for live slices, so
- * the copy is collected with the slice. The name is not user-resolvable. */
-static const char host_result_grant[] = "<native result>";
-
 static GillsGrant *host_grant(VM *vm, uint32_t id, uint32_t gen) {
     Gills *g = &vm->gills;
     if (id >= g->gcount) {
@@ -61,13 +56,15 @@ static bool to_public(VM *vm, Value v, BlowfishValue *out) {
     }
     case V_SLICE: {
         GillsGrant *gr = host_grant(vm, v.as.slice.grant, v.as.slice.gen);
+        uint64_t bytes = (uint64_t)v.as.slice.len *
+                         slice_elem_width(v.as.slice.elem);
         if (!gr || v.as.slice.offset > gr->len ||
-            v.as.slice.len > gr->len - v.as.slice.offset) {
+            bytes > gr->len - v.as.slice.offset || bytes > UINT32_MAX) {
             return false;
         }
         out->kind = BLOW_VAL_SLICE;
         out->as.slice.data = gr->base + v.as.slice.offset;
-        out->as.slice.len = v.as.slice.len;
+        out->as.slice.len = (uint32_t)bytes;
         out->as.slice.perms = gr->perms;
         return true;
     }
@@ -76,33 +73,7 @@ static bool to_public(VM *vm, Value v, BlowfishValue *out) {
     }
 }
 
-/* Copies a host slice result into VM-owned storage and registers it as a
- * read-only grant. `perms` is informational: only read is required, and the
- * copy is read-only because writes could not reach the native buffer. */
-static bool result_slice(VM *vm, BlowfishValue *in, Value *out,
-                         const char **err) {
-    uint32_t len = in->as.slice.len;
-    bool null_len = !in->as.slice.data && len > 0;
-    bool too_big = len > BLOW_MAX_RESULT_SLICE;
-    bool no_read = !(in->as.slice.perms & BLOW_PERM_READ);
-    if (null_len || too_big || no_read) {
-        *err = null_len ? "host returned a null slice pointer with a length"
-             : too_big   ? "host returned an oversized slice"
-                         : "host returned a slice that is not readable";
-        return false;
-    }
-    uint8_t *copy = (uint8_t *)vm_alloc(vm, (size_t)len + 1);
-    if (len) memcpy(copy, in->as.slice.data, len);
-    copy[len] = '\0';
-    uint32_t id = gills_grant(&vm->gills, host_result_grant,
-                              (uint32_t)(sizeof(host_result_grant) - 1), copy,
-                              (size_t)len, BLOW_PERM_READ);
-    vm->gills.grants[id].reserved = true;
-    *out = value_slice(id, 0, len, vm->gills.grants[id].gen);
-    return true;
-}
-
-static bool from_public(VM *vm, BlowfishValue *in, Value *out,
+static bool from_public(VM *vm, BlowfishValue *in, uint8_t elem, Value *out,
                         const char **err) {
     switch (in->kind) {
     case BLOW_VAL_NIL:
@@ -128,7 +99,7 @@ static bool from_public(VM *vm, BlowfishValue *in, Value *out,
         return true;
     }
     case BLOW_VAL_SLICE:
-        return result_slice(vm, in, out, err);
+        return vm_result_slice(vm, in, elem, out, err);
     default:
         return false;
     }
@@ -184,7 +155,7 @@ bool vm_op_call_host(VM *vm, uint32_t name_id, uint32_t argc,
         return false;
     }
     Value out;
-    if (!from_public(vm, &res, &out, err)) {
+    if (!from_public(vm, &res, entry->ret_elem, &out, err)) {
         free_owned(owned, argc);
         if (!*err) *err = "host function returned an unsupported value";
         return false;

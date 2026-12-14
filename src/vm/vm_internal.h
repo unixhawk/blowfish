@@ -78,6 +78,8 @@ bool     vm_channel_try_recv(VM *vm, Channel *ch, Value *out, bool *ready,
 bool     vm_select(VM *vm, Value list, Value *out, bool *done,
                    const char **err);
 void     vm_select_pause(VM *vm);
+bool     vm_result_slice(VM *vm, BlowfishValue *in, uint8_t elem, Value *out,
+                         const char **err);
 bool     vm_op_select(VM *vm, uint32_t *ip);
 void     vm_channels_free_all(VM *vm);
 bool     vm_op_lock_begin(VM *vm, const char **err);

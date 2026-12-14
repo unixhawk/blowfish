@@ -9,7 +9,7 @@ specification remains [`SPEC.md`](./SPEC.md); the slice-by-slice status is in
 
 ```sh
 make                 # blow + blow-runner
-make test            # 209 checks: 164 golden + 45 scripts
+make test            # 213 checks: 167 golden + 46 scripts
 make test-asan       # the same tests with ASan + UBSan + LeakSanitizer
 
 ./blow run tests/lang/07-class.x
@@ -117,15 +117,15 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
 
 ## Testing
 
-- 164 golden checks: lexer, parser, parser errors, verify, verify errors,
+- 167 golden checks: lexer, parser, parser errors, verify, verify errors,
   executable programs, inlining, optimizations, `.neb` roundtrip + determinism,
   runner, native C, the MCU image and the embedding host.
-- Ten standalone negative scripts add 45 assertions: malformed `.neb`
+- Ten standalone negative scripts add 46 assertions: malformed `.neb`
   fixtures, native cwd/quoted-path/nil/libc/slice cases, MCU input/runtime
   errors, the thread-budget check and the closed-channel send check.
   `tests/run.sh` runs them with the same `BIN`/`RUNNER`/`MCU`/`ASAN`
   environment and a timeout; stderr and exit codes are preserved.
-- `as` casts, nested `match`, enum identity, channel strings/close/select, thread
+- `as` casts, nested `match`, enum identity, channel strings/close/select, typed native slices, thread
   failure reporting, the shared thread budget and `u8` slice returns each have
   tests in this total.
 - Suite code lives in `tests/suites/*.sh`; `tests/run.sh` is only the driver
@@ -173,8 +173,8 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    in one translation unit and links with `--no-undefined`, so conflicting
    signatures fail as `E0903` and missing symbols as `E0902`. Only primitive,
    `string` and slice/pointer parameter types are bridged; `slice u8`/`ptr u8`
-   results are copied during the call (sidecar ABI v2), while wider element
-   views are rejected. `blow_mcu.h` runs memory bytecode against an output sink; the
+   results are copied during the call with their element width (sidecar ABI
+   v3); aggregate element types are rejected. `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,
    channels, `Shared`, atomics and native code. The target is Linux, not a real

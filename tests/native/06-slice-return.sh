@@ -5,8 +5,7 @@
 # set without read. Runtime errors are not catchable in Blow, so each bad unit
 # is run once and must exit non-zero with the expected message.
 #
-# Register with: run_script "tests/native/06-slice-return.sh" \
-#                            tests/native/06-slice-return.sh
+# Typed slices also reject a byte length that is not a whole element.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -90,6 +89,24 @@ extern func bad_perm(): slice u8
 print(bad_perm().len())
 EOF
 
+cat >"$d/bad_partial.x" <<'EOF'
+native c {
+    /* BLOW_NATIVE_MARKER */
+    #include <stdint.h>
+
+    BlowSlice bad_partial(void) {
+        static uint16_t v[2] = {1, 2};
+        BlowSlice s = {(uint8_t *)v, 3u, 1u};
+        return s;
+    }
+}
+
+extern func bad_partial(): slice u16
+
+print(bad_partial().len())
+EOF
+
 probe bad_null "host returned a null slice pointer"
 probe bad_big "host returned an oversized slice"
 probe bad_perm "host returned a slice that is not readable"
+probe bad_partial "host returned a slice with a partial element"

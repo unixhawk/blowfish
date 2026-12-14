@@ -69,13 +69,14 @@ Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen) {
 }
 
 Value value_slice(uint32_t grant, uint32_t offset, uint32_t len,
-                  uint32_t gen) {
+                  uint32_t gen, uint8_t elem) {
     Value v = value_nil();
     v.kind = V_SLICE;
     v.as.slice.grant = grant;
     v.as.slice.offset = offset;
     v.as.slice.len = len;
     v.as.slice.gen = gen;
+    v.as.slice.elem = elem;
     return v;
 }
 
@@ -161,13 +162,12 @@ bool value_equal(Value a, Value b) {
         return a.as.map == b.as.map;
     case V_PTR:
         return a.as.ptr.grant == b.as.ptr.grant &&
-               a.as.ptr.offset == b.as.ptr.offset &&
-               a.as.ptr.gen == b.as.ptr.gen;
+               a.as.ptr.offset == b.as.ptr.offset && a.as.ptr.gen == b.as.ptr.gen;
     case V_SLICE:
         return a.as.slice.grant == b.as.slice.grant &&
                a.as.slice.offset == b.as.slice.offset &&
                a.as.slice.len == b.as.slice.len &&
-               a.as.slice.gen == b.as.slice.gen;
+               a.as.slice.gen == b.as.slice.gen && a.as.slice.elem == b.as.slice.elem;
     case V_TASK:
         return a.as.task == b.as.task;
     case V_THREAD:

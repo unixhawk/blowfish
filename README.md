@@ -3,7 +3,7 @@
 **A low-level systems language with optional managed layers, compiled on the
 host and executed by a small deterministic VM.**
 
-> **Status:** v0.1 MVP · **209 checks** (164 golden + 45 scripts) · `.neb` v17<br>
+> **Status:** v0.1 MVP · **213 checks** (167 golden + 46 scripts) · `.neb` v17<br>
 > **Host:** Linux/POSIX · **Core profile:** freestanding static x86-64<br>
 > **License:** TBD
 
@@ -98,7 +98,7 @@ step in that direction; it is not yet a board port.
 | Item | Value |
 |---|---|
 | Version | `0.1.0` (v0.1 MVP) |
-| Automated checks | **164** golden + **45** script assertions |
+| Automated checks | **167** golden + **46** script assertions |
 | Toolchain build | clean with `-Wall -Wextra -Werror` |
 | Sanitizers | ASan + UBSan + LeakSanitizer clean |
 | Bytecode | `.neb` **v17**, deterministic, FNV-1a checksum |
@@ -115,8 +115,8 @@ linking, the C embedding API, the freestanding core profile.
 
 **Not implemented yet:** value semantics for classes, layout intrinsics
 (`size_of`, `align_of`, `offset_of`), channel send-select, `Shared` of
-`ref`/pointer values, native returns other than `u8` views, a real MCU board
-port, cubes, `.neb` signing, and embedding execution limits/JSON errors.
+`ref`/pointer values, arbitrary C container types in the native ABI, a real MCU
+board port, cubes, `.neb` signing, and embedding execution limits/JSON errors.
 
 ---
 
@@ -201,8 +201,8 @@ limits · **❌** not implemented.
 | `native c { }` extraction | ✅ | `blow build` writes `<out>.native.c` |
 | `--link` bridge | ✅ | compiles `<out>.native.so`, loaded by run/runner |
 | Signature checks | 🟡 | compiler-based, mapped to `E0902`/`E0903` |
-| Primitive/string/slice parameters | ✅ | slice/pointer parameters are byte views |
-| Slice/pointer returns | ✅ | `slice u8`/`ptr u8`, copied, ABI v2 |
+| Primitive/string/slice parameters | ✅ | slices carry an element kind |
+| Slice/pointer returns | ✅ | numeric element slices, copied, ABI v3 |
 | Arbitrary C containers/types | ❌ | not part of the ABI |
 
 ### Toolchain and quality
@@ -217,7 +217,7 @@ limits · **❌** not implemented.
 | `blow` and `blow-runner` | ✅ | runner refuses `.x` |
 | C embedding API | ✅ | `include/blow.h` |
 | Freestanding core profile | ✅ | `include/blow_mcu.h`, static x86-64 |
-| Test suite + sanitizers | ✅ | 164 golden + 45 script checks, clean ASan/UBSan/Leak |
+| Test suite + sanitizers | ✅ | 167 golden + 46 script checks, clean ASan/UBSan/Leak |
 
 ---
 
@@ -237,7 +237,7 @@ pthreads; the freestanding profile uses raw syscalls and a static arena.
 
 ```sh
 make                    # blow + blow-runner
-make test               # builds the test binaries, runs 209 checks (164 golden + 45 scripts)
+make test               # builds the test binaries, runs 213 checks (167 golden + 46 scripts)
 make test-asan          # the same suite with ASan + UBSan
 ```
 
@@ -646,9 +646,10 @@ native source in the same translation unit, and builds the shared object with
 | `slice T` / `ptr T` | `BlowSlice` (`data`, `len`, `perms`) |
 
 Strings and slices are borrowed for the duration of the call. Returned strings
-are copied into the VM heap. `slice u8` and `ptr u8` results are copied into
-VM-owned storage during the call; wider element types are rejected. The
-sidecar ABI version is 2, so older sidecars are rebuilt.
+are copied into the VM heap. `slice T` and `ptr T` results over numeric
+elements are copied into VM-owned storage during the call; the element kind
+travels with the value, while `BlowSlice.len` stays a byte count. The sidecar
+ABI version is 3, so older sidecars are rebuilt.
 
 ---
 
@@ -824,13 +825,13 @@ The suite is split by concern:
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 8 |
+| native C extraction + link | 11 |
 | MCU core profile | 3 |
 | Gills memory trace | 1 |
 | C embedding | 1 |
-| **Total golden** | **164** |
+| **Total golden** | **167** |
 
-Ten standalone negative scripts run as part of the same target and add 45
+Ten standalone negative scripts run as part of the same target and add 46
 assertions: malformed `.neb` fixtures (16 files in both the VM and the runner),
 native cwd/quoted-path/nil/libc/slice cases, MCU oversized-input/runtime-error
 cases, and the thread-budget and closed-channel checks. They receive the same `BIN`, `RUNNER`, `MCU` and `ASAN` settings, keep
@@ -860,7 +861,7 @@ The project is intentionally small and strict. A change is ready when:
 - it builds with `-Wall -Wextra -Werror`;
 - new or edited source files stay at or below 200 lines;
 - comments and diagnostics are in English;
-- `make test` passes (209 checks: 164 golden + 45 scripts) and
+- `make test` passes (213 checks: 167 golden + 46 scripts) and
   `make test-asan` is clean;
 - new behavior has a golden test or a documented reason why it does not;
 - `SPEC.md` and `STATUS.md` are updated when behavior or coverage changes.
@@ -925,10 +926,11 @@ These are current limits, not hidden surprises.
 ### Native boundary
 
 - Inline C is not executed directly; it is extracted and linked as a sidecar.
-- Only primitive, string and slice/pointer parameters are bridged, plus
-  `slice u8`/`ptr u8` returns (sidecar ABI v2).
-- Slice/pointer returns are limited to byte (`u8`) views; wider element
-  views are rejected.
+- Primitive, string and slice/pointer parameters are bridged, plus typed
+  `slice T`/`ptr T` returns over numeric elements (sidecar ABI v3).
+- A returned slice's `len` is bytes on the C side and elements on the Blow
+  side; the element width comes from `T`. Aggregate element types are not part
+  of the ABI yet.
 - C signature checks rely on the C compiler; they are mapped to `E0902`/
   `E0903` but are not a semantic type checker.
 

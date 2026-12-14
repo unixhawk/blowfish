@@ -12,6 +12,7 @@ typedef struct {
     const char    *name;
     BlowfishHostFn fn;
     uint32_t       arity;
+    uint8_t        ret_elem; /* SliceElem for a slice/ptr result */
     void          *user;
 } BlowHostEntry;
 

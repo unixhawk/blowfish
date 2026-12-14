@@ -27,7 +27,8 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/verify/verify_match.c src/verify/verify_infer.c \
         src/verify/verify_member.c src/verify/verify_iface.c \
         src/verify/verify_ret.c src/verify/verify_ret_scan.c \
-        src/value/value.c src/value/value_print.c src/gills/gills.c \
+        src/value/value.c src/value/value_print.c src/value/slice_elem.c \
+        src/gills/gills.c \
         src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_write.c \
         src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
@@ -70,7 +71,7 @@ RUNNER    := blow-runner
 EMBED_BIN := blow-embed-test
 MCU_BIN   := blow-mcu-test
 
-MCU_SRCS := src/value/value.c src/gills/gills.c \
+MCU_SRCS := src/value/value.c src/value/slice_elem.c src/gills/gills.c \
         src/bytecode/bytecode.c src/bytecode/neb_io.c \
         src/bytecode/neb_read.c src/bytecode/neb_read_tables.c \
         src/vm/vm.c src/vm/vm_ops.c src/vm/vm_run.c src/vm/vm_list.c \
@@ -86,7 +87,8 @@ MCU_SRCS := src/value/value.c src/gills/gills.c \
         src/mcu/mcu_runtime.c src/mcu/mcu_printf.c src/mcu/mcu_float.c \
         src/mcu/mcu_main.c
 
-RUNNER_SRCS := src/value/value.c src/value/value_print.c src/gills/gills.c \
+RUNNER_SRCS := src/value/value.c src/value/value_print.c src/value/slice_elem.c \
+        src/gills/gills.c \
         src/bytecode/bytecode.c \
         src/bytecode/neb_io.c src/bytecode/neb_read.c \
         src/bytecode/neb_read_tables.c \

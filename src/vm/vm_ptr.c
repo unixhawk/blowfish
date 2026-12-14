@@ -128,7 +128,7 @@ bool vm_ptr_method(VM *vm, MethodId m, Value obj, uint32_t argc, Value arg,
             return false;
         }
         *result = value_slice(obj.as.ptr.grant, obj.as.ptr.offset,
-                              (uint32_t)arg.as.i, obj.as.ptr.gen);
+                              (uint32_t)arg.as.i, obj.as.ptr.gen, SLICE_U8);
         return true;
     }
     default:

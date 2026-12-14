@@ -72,7 +72,7 @@ the local machine.
 | 59 | portable MCU core profile (`blow_mcu.h`) |
 | 60 | freestanding static MCU image (no libc) |
 
-**Total: 164 golden checks + 45 standalone negative-script assertions, clean
+**Total: 167 golden checks + 46 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
 
 **Direction:** low-level core first. The language is meant to offer C-level
@@ -91,18 +91,18 @@ intrinsics, native ABI types, value semantics and a real MCU port.
 | inlining | 9 |
 | optimizations | 12 |
 | `.neb` + runner | 4 |
-| native C extraction + link | 8 |
+| native C extraction + link | 11 |
 | MCU core profile | 3 |
 | gills memory trace | 1 |
 | C embedding | 1 |
-| **Total** | **164** |
+| **Total** | **167** |
 
 The suite is split into `tests/suites/*.sh`, sourced by `tests/run.sh`. Ten
 standalone negative scripts run under the same driver with the same `BIN`,
 `RUNNER`, `MCU` and `ASAN` settings: malformed `.neb` fixtures (16 files,
 checked in both the VM and the runner), native cwd/quoted-path/nil/libc/slice
 cases, the MCU oversized-input/runtime-error cases, and the thread-budget and
-closed-channel checks. They add 45 assertions and their failures, timeouts and
+closed-channel checks. They add 46 assertions and their failures, timeouts and
 stderr are kept.
 
 ## `src/` structure
@@ -189,6 +189,9 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   reference image is freestanding and static on x86-64 Linux with a first-fit
   allocator, a tiny formatter, raw syscalls and no libc; it excludes pthread,
   tasks, threads, channels, `Shared`, atomics and native code;
+- native results may be `slice T`/`ptr T` over any numeric element; the VM
+  copies the bytes and records the element width, so `len()` and `read(i)` use
+  elements while the C side still sees a byte length;
 - `extern func f(...)` calls a host function by name at run time; an unlinked
   symbol fails with a runtime error; `native c { ... }` blocks are extracted
   verbatim to `<out>.native.c`; `blow build --link` generates a bridge for
@@ -327,7 +330,9 @@ print("total:", total)
 
 - channel send-select, `default` arms and timeouts;
 - `Shared` of `ref`/pointer values;
+- aggregate types inside native slices;
 - `Shared` of `ref`/pointer values;
+- aggregate types inside native slices;
 - a real MCU port (linker script, startup, UART, board hooks);
 - cryptographic signatures and embedded profiles for `.neb`.
 

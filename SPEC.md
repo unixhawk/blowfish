@@ -2285,10 +2285,11 @@ externDecl ::= "extern" "func" IDENT "(" [ params ] ")" [ ":" type ]
 | `void` | `void` |
 
 In the v0 ABI, `slice T` and `ptr T` arguments and results are exchanged as a
-`BlowSlice` (`data`, `len`, `perms`). The length is explicit for pointers too,
-so a returned `ptr u8` is surfaced as a byte slice. A returned slice is copied
-into VM memory during the call; the native pointer is never stored. A
-`@repr(C) class` is passed as a pointer to the C layout.
+`BlowSlice` (`data`, `len`, `perms`). `len` is always a byte count on the C
+side; on the Blow side the value carries the element kind of `T`, so `len()`
+and `read(i)` use elements. A returned slice is copied into VM memory during
+the call and must contain a whole number of elements; the native pointer is
+never stored. A `@repr(C) class` is passed as a pointer to the C layout.
 
 ### 15.5 Pointer lifetime
 

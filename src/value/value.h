@@ -8,6 +8,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "slice_elem.h"
+
 typedef enum {
     V_NIL,
     V_BOOL,
@@ -60,10 +62,7 @@ typedef struct Value {
         bool    b;
         int64_t i;
         double  f;
-        struct {
-            const char *s;
-            uint32_t    len;
-        } str;
+        struct { const char *s; uint32_t len; } str;
         List    *list;
         struct Map *map;
         EnumVal *enumv;
@@ -77,6 +76,7 @@ typedef struct Value {
             uint32_t offset;
             uint32_t len;
             uint32_t gen;
+            uint8_t  elem;
         } slice;
         Task    *task;
         Thread  *thread;
@@ -185,7 +185,7 @@ Value value_map(Map *map);
 Value value_enum(EnumVal *enumv);
 Value value_ptr(uint32_t grant, uint32_t offset, uint32_t gen);
 Value value_slice(uint32_t grant, uint32_t offset, uint32_t len,
-                  uint32_t gen);
+                  uint32_t gen, uint8_t elem);
 Value value_task(Task *task);
 Value value_thread(Thread *thread);
 Value value_channel(Channel *ch);

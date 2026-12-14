@@ -95,28 +95,31 @@ bool ntype_info(const Ast *ast, TypeId t, NumKind *kind, const char **ctype) {
     return false;
 }
 
-/* A slice/ptr result is exposed as a BlowSlice: a byte view needs no element
- * size, while wider elements would make the copy ambiguous. Only `u8` views
- * are accepted for returns in v0. */
-bool ntype_u8_view(const Ast *ast, TypeId t) {
-    if (t == BLOW_NONE || t >= ast->node_count) {
-        return false;
-    }
+/* Maps a slice/ptr element to the numeric kind understood by the VM. The
+ * numbers match SliceElem in src/value/slice_elem.h. */
+bool ntype_slice_elem(const Ast *ast, TypeId t, uint8_t *elem) {
+    if (t == BLOW_NONE || t >= ast->node_count) return false;
     AstNode *n = &ast->nodes[t];
-    if (n->kind != N_TYPE_SLICE && n->kind != N_TYPE_PTR) {
-        return false;
-    }
+    if (n->kind != N_TYPE_SLICE && n->kind != N_TYPE_PTR) return false;
     TypeId inner = n->as.type.inner;
-    if (inner == BLOW_NONE || inner >= ast->node_count) {
-        return false;
-    }
+    if (inner == BLOW_NONE || inner >= ast->node_count) return false;
     AstNode *e = &ast->nodes[inner];
-    if (e->kind != N_TYPE_BASE) {
-        return false;
-    }
+    if (e->kind != N_TYPE_BASE) return false;
     uint32_t len = 0;
     const char *name = ast_str(ast, e->as.type.name, &len);
-    return len == 2 && memcmp(name, "u8", 2) == 0;
+    static const struct { const char *name; uint8_t code; } map[] = {
+        {"u8", 0}, {"i8", 1}, {"u16", 2}, {"i16", 3}, {"u32", 4},
+        {"i32", 5}, {"u64", 6}, {"i64", 7}, {"usize", 8},
+        {"f32", 9}, {"f64", 10},
+    };
+    for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
+        size_t m = strlen(map[i].name);
+        if (len == m && memcmp(name, map[i].name, m) == 0) {
+            *elem = map[i].code;
+            return true;
+        }
+    }
+    return false;
 }
 
 /* Copies a native symbol name into buf. Returns false when the name does not
