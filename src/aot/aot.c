@@ -35,7 +35,7 @@ AotType aot_type(Aot *a, TypeId t) {
         return AOT_INT;
     }
     AotType fn = AOT_BAD;
-    if (aot_fn_named_type(a, n->as.type.name, &fn)) return fn;
+    if (aot_named_type(a, n->as.type.name, &fn)) return fn;
     return AOT_BAD;
 }
 

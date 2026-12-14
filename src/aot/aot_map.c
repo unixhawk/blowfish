@@ -61,6 +61,19 @@ static bool emit_key(Aot *a, NodeId id, AotType kt) {
     return true;
 }
 
+bool aot_map_obj_expr(Aot *a, NodeId id, AotType *type) {
+    bool ok = true;
+    AotType t = aot_infer(a, id, &ok);
+    if (!ok || !aot_is_map(t)) {
+        aot_error(a, a->ast->nodes[id].span,
+                  "AOT map operation requires a map value");
+        return false;
+    }
+    if (!aot_expr(a, id, &t)) return false;
+    *type = t;
+    return true;
+}
+
 bool aot_map_literal_type(Aot *a, AstNode *n, AotType *map_type) {
     uint32_t count = n->as.map.entries.count;
     if (count == 0) return false;
@@ -115,16 +128,6 @@ bool aot_map_literal(Aot *a, AstNode *n, AotType *type) {
 }
 
 bool aot_map_index_expr(Aot *a, AstNode *n, AotType ot, AotType *type) {
-    AstNode *obj = &a->ast->nodes[n->as.index.object];
-    if (obj->kind != N_IDENT) {
-        aot_error(a, n->span, "AOT map indexing requires a local map");
-        return false;
-    }
-    AotSym *s = aot_find(a, obj->as.ident.name);
-    if (!s || !aot_is_map(s->type)) {
-        aot_error(a, n->span, "AOT map indexing requires a local map");
-        return false;
-    }
     AotType vt = aot_map_value(ot), kt = aot_map_key_elem(ot);
     bool ok = true;
     AotType lit = aot_infer(a, n->as.index.index, &ok);
@@ -132,27 +135,31 @@ bool aot_map_index_expr(Aot *a, AstNode *n, AotType ot, AotType *type) {
         aot_error(a, n->span, "AOT map key type mismatch");
         return false;
     }
-    fprintf(a->out, "(*(%s *)aot_map_ref(%s, ", aot_ctype(a, vt), s->cname);
+    fprintf(a->out, "(*(%s *)aot_map_ref(", aot_ctype(a, vt));
+    AotType mot;
+    if (!aot_map_obj_expr(a, n->as.index.object, &mot)) return false;
+    fputs(", ", a->out);
     if (!emit_key(a, n->as.index.index, kt)) return false;
     fputs("))", a->out);
     *type = vt;
     return true;
 }
 
-bool aot_map_index_assign(Aot *a, AstNode *assign, AotSym *s) {
+bool aot_map_index_assign(Aot *a, AstNode *assign, AotType mtype,
+                          NodeId objid) {
     if (assign->as.assign.op != TK_ASSIGN) {
         aot_error(a, assign->span,
                   "AOT map index assignment supports only `=`");
         return false;
     }
     AstNode *target = &a->ast->nodes[assign->as.assign.target];
-    AotType kt = aot_map_key_elem(s->type);
+    AotType kt = aot_map_key_elem(mtype);
     bool ok = true;
     if (aot_infer(a, target->as.index.index, &ok) != kt || !ok) {
         aot_error(a, target->span, "AOT map key type mismatch");
         return false;
     }
-    AotType vt = aot_map_value(s->type);
+    AotType vt = aot_map_value(mtype);
     fputs("    { AotKey mk = ", a->out);
     if (!emit_key(a, target->as.index.index, kt)) return false;
     fprintf(a->out, "; %s mv = ", aot_ctype(a, vt));
@@ -163,6 +170,9 @@ bool aot_map_index_assign(Aot *a, AstNode *assign, AotSym *s) {
                   "AOT map value type does not match the map");
         return false;
     }
-    fprintf(a->out, "; aot_map_set(%s, mk, &mv); }\n", s->cname);
+    fputs("; aot_map_set(", a->out);
+    AotType mot;
+    if (!aot_map_obj_expr(a, objid, &mot)) return false;
+    fputs(", mk, &mv); }\n", a->out);
     return true;
 }

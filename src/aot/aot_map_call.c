@@ -55,20 +55,15 @@ bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled) {
     bool ok = true;
     AotType ot = aot_infer(a, callee->as.member.object, &ok);
     if (!ok || !aot_is_map(ot)) return true;
-    AstNode *obj = &a->ast->nodes[callee->as.member.object];
-    AotSym *s = obj->kind == N_IDENT ? aot_find(a, obj->as.ident.name) : NULL;
-    if (!s || !aot_is_map(s->type)) {
-        aot_error(a, call->span, "AOT map methods require a local map");
-        *handled = true;
-        return false;
-    }
     *handled = true;
     StrId name = callee->as.member.name;
     AotType kt = aot_map_key_elem(ot);
+    AotType mot;
     if (name_is(a, name, "has") || name_is(a, name, "delete")) {
-        fprintf(a->out, "%s(%s, ",
-                name_is(a, name, "has") ? "aot_map_has" : "aot_map_del",
-                s->cname);
+        fprintf(a->out, "%s(",
+                name_is(a, name, "has") ? "aot_map_has" : "aot_map_del");
+        if (!aot_map_obj_expr(a, callee->as.member.object, &mot)) return false;
+        fputs(", ", a->out);
         if (!emit_key_arg(a, call, kt)) return false;
         fputc(')', a->out);
         *type = name_is(a, name, "has") ? AOT_BOOL : AOT_VOID;
@@ -79,8 +74,9 @@ bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled) {
         return false;
     }
     if (name_is(a, name, "keys")) {
-        fprintf(a->out, "aot_map_keys(%s, sizeof(%s))", s->cname,
-                aot_ctype(a, kt));
+        fputs("aot_map_keys(", a->out);
+        if (!aot_map_obj_expr(a, callee->as.member.object, &mot)) return false;
+        fprintf(a->out, ", sizeof(%s))", aot_ctype(a, kt));
         *type = aot_list_of(kt);
         return true;
     }
@@ -90,7 +86,9 @@ bool aot_map_call(Aot *a, AstNode *call, AotType *type, bool *handled) {
             aot_error(a, call->span, "AOT values() needs a primitive map");
             return false;
         }
-        fprintf(a->out, "aot_map_values(%s)", s->cname);
+        fputs("aot_map_values(", a->out);
+        if (!aot_map_obj_expr(a, callee->as.member.object, &mot)) return false;
+        fputc(')', a->out);
         *type = lt;
         return true;
     }

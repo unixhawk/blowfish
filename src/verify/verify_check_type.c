@@ -28,6 +28,12 @@ static bool is_fn_type_name(const Ast *ast, StrId id) {
     return n >= 3 && memcmp(s, "Fn_", 3) == 0;
 }
 
+static bool is_map_type_name(const Ast *ast, StrId id) {
+    uint32_t n = 0;
+    const char *s = ast_str(ast, id, &n);
+    return n >= 4 && memcmp(s, "Map_", 4) == 0;
+}
+
 void check_type(V *v, TypeId id) {
     if (id == BLOW_NONE || id >= v->ast->node_count) {
         return;
@@ -49,9 +55,10 @@ void check_type(V *v, TypeId id) {
         char nb[64];
         name_at(v->ast, name, nb, sizeof(nb));
         if (!sym) {
-            /* `Fn_<ret>_<param>...` is the AOT function value type; the
-             * verifier keeps it opaque, like `any`. */
-            if (is_fn_type_name(v->ast, name)) {
+            /* `Fn_<ret>_<param>...` and `Map_<key>_<value>` are AOT-only
+             * type spellings; the verifier keeps them opaque, like `any`. */
+            if (is_fn_type_name(v->ast, name) ||
+                is_map_type_name(v->ast, name)) {
                 return;
             }
             diag(v, "E0217", n->span, "unknown type `%s`", nb);

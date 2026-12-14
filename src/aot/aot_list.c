@@ -118,6 +118,11 @@ bool aot_index_assign(Aot *a, AstNode *assign, bool *handled) {
     if (t->kind != N_INDEX) return true;
     *handled = true;
     AstNode *obj = &a->ast->nodes[t->as.index.object];
+    bool ok = true;
+    AotType ot = aot_infer(a, t->as.index.object, &ok);
+    if (ok && aot_is_map(ot)) {
+        return aot_map_index_assign(a, assign, ot, t->as.index.object);
+    }
     if (obj->kind != N_IDENT) {
         aot_error(a, t->span, "AOT index assignment requires a local list");
         return false;
@@ -127,7 +132,6 @@ bool aot_index_assign(Aot *a, AstNode *assign, bool *handled) {
         aot_error(a, t->span, "unknown local in AOT core");
         return false;
     }
-    if (aot_is_map(s->type)) return aot_map_index_assign(a, assign, s);
     if (!aot_is_list(s->type)) {
         aot_error(a, t->span, "AOT index assignment supports lists and maps");
         return false;

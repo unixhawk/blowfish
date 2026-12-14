@@ -143,6 +143,14 @@ bool aot_expr_as(Aot *a, NodeId id, AotType want, AotType *got) {
         *got = want;
         return true;
     }
+    if (aot_is_map(want)) {
+        if (have != want) {
+            aot_error(a, a->ast->nodes[id].span,
+                      "map type does not match the expected type");
+            return false;
+        }
+        return aot_expr(a, id, got);
+    }
     if (aot_is_func(want)) {
         if (!aot_is_func(have)) {
             aot_error(a, a->ast->nodes[id].span,

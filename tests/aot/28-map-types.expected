@@ -1,0 +1,9 @@
+colors: 3 red green blue true
+summary: 3 5 8
+ratios: 1.5 2.5 2
+flags: on off true
+reg: 10 20 2
+add: 30 3
+has: true 30
+set: 11
+replace: 1 7 false
