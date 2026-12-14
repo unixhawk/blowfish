@@ -34,6 +34,10 @@
 #define UART_FBRD  REG(UART0_BASE + 0x28u)
 #define UART_LCR_H REG(UART0_BASE + 0x2cu)
 #define UART_CR    REG(UART0_BASE + 0x30u)
+#define NVIC_ISER  REG(0xe000e100u)
+#define NVIC_ICER  REG(0xe000e180u)
+#define NVIC_ICPR  REG(0xe000e280u)
+#define SCB_ICSR   REG(0xe000ed04u)
 
 #define RESET_PLL_SYS (1u << 14)
 #define RESET_UART0   (1u << 22)
@@ -91,5 +95,39 @@ void board_write(const char *data, size_t len) {
         while (UART_FR & UART_FR_TXFF) {
         }
         UART_DR = (uint8_t)data[i];
+    }
+}
+
+static void (*irq_table[32])(void);
+
+void board_irq_install(unsigned irq, void (*fn)(void)) {
+    if (irq < 32) irq_table[irq] = fn;
+}
+
+void board_irq_enable(unsigned irq) {
+    if (irq >= 32) return;
+    NVIC_ISER = 1u << irq;
+    barrier();
+}
+
+void board_irq_disable(unsigned irq) {
+    if (irq >= 32) return;
+    NVIC_ICER = 1u << irq;
+    barrier();
+}
+
+/* All IRQ vectors point here. The active exception number selects the
+ * registered handler; an unhandled interrupt is cleared to avoid a storm. */
+void IRQ_Handler(void) {
+    uint32_t active = SCB_ICSR & 0x1ffu;
+    if (active < 16u) {
+        for (;;) {
+        }
+    }
+    uint32_t irq = active - 16u;
+    if (irq < 32u && irq_table[irq]) {
+        irq_table[irq]();
+    } else {
+        NVIC_ICPR = 1u << irq;
     }
 }

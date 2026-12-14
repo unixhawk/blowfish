@@ -5,6 +5,7 @@ int main(void);
 
 void Reset_Handler(void);
 void Default_Handler(void);
+void IRQ_Handler(void);
 
 #define H (uintptr_t)Default_Handler
 
@@ -13,8 +14,17 @@ __attribute__((section(".vectors"), used))
 const uintptr_t vectors[48] = {
     (uintptr_t)&_estack, (uintptr_t)Reset_Handler,
     H, H, H, H, H, H, H, H, H, H, H, H, H, H,
-    H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H,
-    H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler,
+    (uintptr_t)IRQ_Handler, (uintptr_t)IRQ_Handler
 };
 
 void Reset_Handler(void) {

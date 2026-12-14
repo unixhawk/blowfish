@@ -169,6 +169,7 @@ limits · **❌** not implemented.
 | `@device` / MMIO | ✅ | device classes over grants or raw addresses |
 | `volatile` device access | ✅ | every device field is a direct load/store |
 | Typed pointers | ✅ | `ptr u32`/`ptr u16`/… with element-scaled arithmetic |
+| Cortex-M0+ IRQ dispatch | 🟡 | NVIC install/enable/disable; not run on hardware |
 
 ### Memory and runtime
 

@@ -180,7 +180,9 @@ body or a block ≤ 8 instructions, plus methods called via `self`.
    (sidecar ABI v4); numeric, `string` and fixed-layout class elements are
    accepted, list/map elements are not. `@device` classes map fields directly
    onto a grant or raw address; typed pointers select the element width for
-   load/store and pointer arithmetic. `blow_mcu.h` runs memory bytecode against an output sink; the
+   load/store and pointer arithmetic. The Cortex-M0+ port exposes a C-level
+   IRQ install/enable API; the VM stays out of interrupt context.
+   `blow_mcu.h` runs memory bytecode against an output sink; the
    reference image is freestanding and static on x86-64 Linux with a first-fit
    allocator, a tiny formatter and syscall I/O. It excludes pthread, tasks,
    channels, `Shared`, atomics and native code. `ports/cortex-m0` targets the

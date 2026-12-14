@@ -78,6 +78,7 @@ the local machine.
 | 65 | nested fixed-layout classes and `string` elements in native slices |
 | 66 | `@device` classes: MMIO views, volatile field access, nested device views |
 | 67 | typed pointers: element-width casts, read/write, scaled arithmetic |
+| 68 | Cortex-M0+ IRQ dispatch: NVIC install/enable/disable |
 
 **Total: 182 golden checks + 48 standalone negative-script assertions, clean
 build with `-Werror`. ASan/UBSan/LeakSanitizer clean.**
@@ -261,6 +262,9 @@ exist; tasks, the scheduler, threads and the GC live inside `src/vm`.
   volatile-style load/store, and nested device fields become sub-views;
 - `p as ptr u32` changes the element width of a pointer; `read`/`write` and
   `p + n` then operate on whole elements;
+- the Cortex-M0+ port routes all peripheral IRQs through a generic dispatcher;
+  C board code installs handlers with `board_irq_install` and toggles NVIC
+  lines with `board_irq_enable`/`board_irq_disable`;
 - string-keyed maps use an open-addressed index while keeping insertion order;
   non-string keys use the linear path;
 - `&&` / `||` with short-circuit evaluation;
