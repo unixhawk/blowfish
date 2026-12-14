@@ -44,6 +44,7 @@ Values:
 - string-keyed maps with one homogeneous value type;
 - function values and closures with scalar/string captures;
 - `extern func` declarations and `native c` blocks;
+- atomics with int/float/bool payloads and explicit orderings;
 
 Statements/expressions:
 
@@ -256,7 +257,21 @@ extra signature validation beyond what `cc` performs, so mismatched declarations
 are a link/compile error, not an AOT diagnostic. `extern` parameters and returns
 are limited to primitive and string types.
 
-## 15.11 Strings and lists
+## 15.11 Atomics
+
+`atom(value)` allocates a C11 atomic cell from the arena:
+
+```c
+typedef struct { _Atomic int64_t v; } AotAtomI64;
+typedef struct { _Atomic double v; } AotAtomF64;
+typedef struct { _Atomic bool v; } AotAtomBool;
+```
+
+`load(order)` and `store(value, order)` accept `relaxed`, `acquire`, `release`
+and `seqcst`, mapped to the corresponding `memory_order_*` constants. Atoms are
+available now; threads, channels and `Shared` are the next concurrency slice.
+
+## 15.12 Strings and lists
 
 Strings are `const char *`. Concatenation and `str()` allocate from the generated
 arena. The arena is destroyed at process exit; there is no per-value `free`.
@@ -267,14 +282,14 @@ indexing, assignment, `len` and `for` are supported. A list must have one elemen
 type; mixed or empty literals are rejected. Growth allocates a new arena block
 and copies the old buffer; the old block is reclaimed only at exit.
 
-## 15.12 Unsupported constructs
+## 15.13 Unsupported constructs
 
 The AOT backend reports `E0400` for:
 
 - inheritance (it does not exist in X);
 - interface fields, non-local interface receivers, class/interface casts;
 - payload enums with class or multi-value payloads;
-- tasks, channels, `Shared`, atoms;
+- tasks, channels, `Shared`;
 - non-string throw values;
 - map parameters/returns/fields, non-string keys, nested maps;
 - nested closures, captures of class/interface/list values, function-valued
@@ -286,7 +301,7 @@ The AOT backend reports `E0400` for:
 The VM supports these; AOT is a subset. The book is explicit: a feature that
 works in `.neb` may not work in AOT.
 
-## 15.13 Limits and ownership
+## 15.14 Limits and ownership
 
 The generated C uses one arena for strings, lists, maps and closure captures,
 and destroys it at exit. There is no per-value free, so a long-running process
@@ -301,7 +316,7 @@ between `setjmp` and `longjmp` otherwise. Class locals in such functions are
 promoted to arena pointers so the pointer variable can be volatile while the
 object stays ordinary memory.
 
-## 15.14 The native path vs the VM path
+## 15.15 The native path vs the VM path
 
 | Feature | VM | AOT |
 |---|---|---|
@@ -316,7 +331,7 @@ object stays ordinary memory.
 Use the VM for the full language, tests and hardware bytecode. Use AOT for
 short-lived native tools in the supported subset.
 
-## 15.15 Future: LLVM or direct
+## 15.16 Future: LLVM or direct
 
 A production native backend could:
 
@@ -328,17 +343,18 @@ The C99 backend is a deliberate bootstrap: it proves the front end and the
 semantics before investing in a machine-code backend. The book does not claim
 LLVM support today.
 
-## 15.16 What to remember
+## 15.17 What to remember
 
 - AOT emits C99 and uses `cc` for native code.
 - It supports primitives, strings, lists, maps, classes, enums, payload enums,
-  interfaces, string exceptions, function values and a C FFI.
+  interfaces, string exceptions, function values, C FFI and atoms.
 - `--exe` produces a binary in one command.
 - Strings, lists, maps and captures allocate from an arena freed at exit.
 - Lists are pointer handles and alias like VM lists.
 - Maps support iteration but not parameters/returns/fields or non-string keys.
 - Closures have documented subset limits; concurrency and pointers are VM-only.
 - FFI is direct C; ABI mismatches surface through the host C compiler.
+- Atoms are implemented; threads, channels and `Shared` are still VM-only.
 - AOT interface values are copied unions; interface methods are primitive/string
   only.
 - LLVM/direct codegen is future work.

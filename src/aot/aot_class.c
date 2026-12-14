@@ -21,6 +21,9 @@ const char *aot_ctype(Aot *a, AotType t) {
     case AOT_LIST_BOOL: case AOT_LIST_STRING: return "AotList *";
     case AOT_MAP_INT: case AOT_MAP_FLOAT:
     case AOT_MAP_BOOL: case AOT_MAP_STRING: return "AotMap *";
+    case AOT_ATOM_INT: return "AotAtomI64 *";
+    case AOT_ATOM_FLOAT: return "AotAtomF64 *";
+    case AOT_ATOM_BOOL: return "AotAtomBool *";
     default: return "int64_t";
     }
 }
@@ -130,7 +133,6 @@ void aot_emit_structs(Aot *a) {
     }
     fputc('\n', a->out);
 }
-
 bool aot_class_constructor(Aot *a, AstNode *call, AotType *type) {
     AstNode *cal = &a->ast->nodes[call->as.call.callee];
     AotClass *c = aot_find_class(a, cal->as.ident.name);
@@ -153,7 +155,6 @@ bool aot_class_constructor(Aot *a, AstNode *call, AotType *type) {
     *type = class_type(a, c);
     return true;
 }
-
 bool aot_class_field(Aot *a, AstNode *member, AotType *type) {
     bool ok = true;
     AotType ot = aot_infer(a, member->as.member.object, &ok);
@@ -170,7 +171,6 @@ bool aot_class_field(Aot *a, AstNode *member, AotType *type) {
     *type = c->ftype[fi];
     return true;
 }
-
 bool aot_class_field_set(Aot *a, AstNode *assign, bool *handled) {
     *handled = false;
     AstNode *t = &a->ast->nodes[assign->as.assign.target];

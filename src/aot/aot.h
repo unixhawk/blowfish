@@ -24,6 +24,9 @@ typedef enum {
     AOT_MAP_FLOAT,
     AOT_MAP_BOOL,
     AOT_MAP_STRING,
+    AOT_ATOM_INT,
+    AOT_ATOM_FLOAT,
+    AOT_ATOM_BOOL,
     AOT_BAD
 } AotType;
 
@@ -260,6 +263,16 @@ AotExtern *aot_find_extern(Aot *a, StrId name);
 const char *aot_ffi_ctype(Aot *a, TypeId t);
 AotType aot_extern_type(Aot *a, AstNode *call, bool *handled);
 bool aot_extern_call(Aot *a, AstNode *call, AotType *type, bool *handled);
+
+bool aot_is_atom(AotType t);
+AotType aot_atom_of(AotType t);
+AotType aot_atom_value(AotType t);
+AotType aot_atom_type_of(Aot *a, AstNode *call);
+bool aot_atom_call(Aot *a, AstNode *call, AotType *type, bool *handled);
+AotType aot_atom_method_type(Aot *a, AstNode *call, AotType ot, bool *ok);
+bool aot_atom_method_call(Aot *a, AstNode *call, AotType *type,
+                          bool *handled);
+void aot_emit_atom_support(Aot *a);
 
 /* Function values and closures (AOT-only subset). */
 bool aot_is_func(AotType t);

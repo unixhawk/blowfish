@@ -32,6 +32,12 @@ bool aot_call(Aot *a, NodeId id, AotType *type) {
     if (!aot_map_call(a, n, type, &handled)) return false;
     if (handled) return true;
     handled = false;
+    if (!aot_atom_call(a, n, type, &handled)) return false;
+    if (handled) return true;
+    handled = false;
+    if (!aot_atom_method_call(a, n, type, &handled)) return false;
+    if (handled) return true;
+    handled = false;
     if (!aot_extern_call(a, n, type, &handled)) return false;
     if (handled) return true;
     if (c->kind != N_IDENT) {

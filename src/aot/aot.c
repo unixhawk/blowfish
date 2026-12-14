@@ -8,6 +8,9 @@ AotType aot_type(Aot *a, TypeId t) {
     if (t == BLOW_NONE) return AOT_VOID;
     if (t >= a->ast->node_count) return AOT_BAD;
     AstNode *n = &a->ast->nodes[t];
+    if (n->kind == N_TYPE_ATOM) {
+        return aot_atom_of(aot_type(a, n->as.type.inner));
+    }
     if (n->kind != N_TYPE_BASE) return AOT_BAD;
     uint32_t len = 0;
     const char *src = ast_str(a->ast, n->as.type.name, &len);
@@ -134,6 +137,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     aot_emit_prelude(&a);
     aot_emit_try_support(&a);
     aot_emit_map_support(&a);
+    aot_emit_atom_support(&a);
     aot_emit_fn_support(&a);
     aot_emit_structs(&a); aot_emit_iface_structs(&a);
     aot_emit_ffi_protos(&a);
