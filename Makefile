@@ -77,6 +77,8 @@ SRCS := src/lexer/lexer.c src/lexer/token.c \
         src/aot/aot_enum_payload.c src/aot/aot_match.c \
         src/aot/aot_iface.c src/aot/aot_iface_call.c \
         src/aot/aot_try.c \
+        src/aot/aot_scan_try.c \
+        src/aot/aot_arena.c \
         src/aot/aot_builtin.c \
         src/aot/aot_prelude.c src/aot/aot_fn.c src/aot/aot_fn_emit.c \
         src/aot/aot_fn_call.c src/aot/aot_call.c src/aot/aot_lambda.c \

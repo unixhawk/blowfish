@@ -61,6 +61,7 @@ static bool emit_method(Aot *a, AotMethod *m) {
     a->nsyms = 0;
     a->current_ret = m->ret;
     a->ntry = 0; a->nloops = 0;
+    a->volatile_locals = aot_has_try(a, f->as.func.body);
     StrId self = ast_str_add(a->ast, "self", 4);
     AotSym *ss = aot_declare(a, self, (AotType)(AOT_CLASS_BASE + m->cls));
     if (!ss) return false;

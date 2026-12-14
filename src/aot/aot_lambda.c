@@ -124,7 +124,6 @@ static bool lambda_caps(Aot *a, NodeId id, AotLambda *l) {
     }
     return true;
 }
-
 bool aot_lambda_expr(Aot *a, NodeId id, AotType *type) {
     AotLambda *l = aot_find_lambda(a, id);
     if (!l) {
@@ -164,6 +163,7 @@ bool aot_emit_lambdas(Aot *a) {
         a->current_ret = s->ret;
         a->ntry = 0;
         a->nloops = 0;
+        a->volatile_locals = aot_has_try(a, f->as.func.body);
         fputs("static ", a->out);
         fputs(s->ret == AOT_VOID ? "void" : aot_ctype(a, s->ret), a->out);
         fprintf(a->out, " %s(AotFn *self", l->cname);

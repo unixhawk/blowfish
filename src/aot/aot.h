@@ -144,6 +144,7 @@ typedef struct {
     AotWrap   wraps[AOT_MAX_WRAP];
     uint32_t  nwraps;
     AotType   current_ret;
+    bool      volatile_locals;
     char      try_name[16][12];
     uint32_t  ntry;
     uint32_t  loop_try[16];
@@ -233,11 +234,13 @@ bool aot_iface_method_call(Aot *a, AstNode *call, AotType *type,
                            bool *handled);
 bool aot_expr_as(Aot *a, NodeId id, AotType want, AotType *got);
 void aot_emit_try_support(Aot *a);
+void aot_emit_arena(Aot *a);
 bool aot_try_stmt(Aot *a, AstNode *n);
 bool aot_throw_stmt(Aot *a, AstNode *n);
 void aot_unwind_to(Aot *a, uint32_t depth);
 void aot_loop_enter(Aot *a);
 void aot_loop_leave(Aot *a);
+bool aot_has_try(Aot *a, NodeId id);
 
 /* Function values and closures (AOT-only subset). */
 bool aot_is_func(AotType t);

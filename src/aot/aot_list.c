@@ -52,7 +52,7 @@ bool aot_index_expr(Aot *a, AstNode *n, AotType *type) {
     AotSym *s = aot_find(a, obj->as.ident.name);
     if (!s) return false;
     AotType et = aot_list_elem(ot);
-    fprintf(a->out, "(*(%s *)aot_list_at(&%s, ", aot_ctype(a, et), s->cname);
+    fprintf(a->out, "(*(%s *)aot_list_at(%s, ", aot_ctype(a, et), s->cname);
     AotType it;
     if (!aot_expr(a, n->as.index.index, &it)) return false;
     fputs("))", a->out);
@@ -93,7 +93,7 @@ bool aot_list_push_call(Aot *a, AstNode *call, bool *handled) {
         aot_error(a, call->span, "AOT push element type mismatch");
         return false;
     }
-    fprintf(a->out, "; aot_list_push(&%s, &pv); }\n", s->cname);
+    fprintf(a->out, "; aot_list_push(%s, &pv); }\n", s->cname);
     return true;
 }
 
@@ -118,7 +118,7 @@ bool aot_index_assign(Aot *a, AstNode *assign, bool *handled) {
         return false;
     }
     AotType et = aot_list_elem(s->type);
-    fprintf(a->out, "    *(%s *)aot_list_at(&%s, ", aot_ctype(a, et), s->cname);
+    fprintf(a->out, "    *(%s *)aot_list_at(%s, ", aot_ctype(a, et), s->cname);
     AotType it;
     if (!aot_expr(a, t->as.index.index, &it)) return false;
     fputs(") = ", a->out);

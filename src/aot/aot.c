@@ -80,6 +80,7 @@ static bool emit_func(Aot *a, uint32_t i) {
     AstNode *f = &a->ast->nodes[a->funcs[i]];
     a->vcounter = 0; a->nsyms = 0; a->current_ret = a->fret[i];
     a->ntry = 0; a->nloops = 0;
+    a->volatile_locals = aot_has_try(a, f->as.func.body);
     fprintf(a->out, "static %s %s(", aot_ctype(a, a->fret[i]), a->fname[i]);
     for (uint32_t k = 0; k < f->as.func.params.count; k++) {
         NodeId pid = a->ast->extra[f->as.func.params.start + k];
@@ -129,6 +130,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
         }
     }
     if (!aot_collect_fn(&a, program)) { free(a.syms); return false; }
+    aot_emit_arena(&a);
     aot_emit_prelude(&a);
     aot_emit_try_support(&a);
     aot_emit_map_support(&a);
@@ -162,7 +164,8 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
     }
     a.vcounter = 0; a.nsyms = 0; a.current_ret = AOT_VOID;
     a.ntry = 0; a.nloops = 0;
-    fprintf(out, "int main(void) {\n");
+    a.volatile_locals = aot_has_try(&a, program);
+    fprintf(out, "int main(void) {\n    aot_arena_init();\n");
     bool ok = true;
     for (uint32_t i = 0; i < prog->as.program.decls.count && ok; i++) {
         NodeId id = ast->extra[prog->as.program.decls.start + i];
@@ -177,7 +180,7 @@ bool aot_emit(Ast *ast, NodeId program, FILE *out, DiagList *diags) {
         }
         ok = aot_stmt(&a, id);
     }
-    fprintf(out, "    return 0;\n}\n");
+    fprintf(out, "    aot_arena_destroy();\n    return 0;\n}\n");
     if (ok) ok = aot_emit_lambdas(&a);
     free(a.syms);
     return ok && a.errors == 0;

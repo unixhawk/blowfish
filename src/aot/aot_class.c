@@ -18,7 +18,7 @@ const char *aot_ctype(Aot *a, AotType t) {
     case AOT_STRING: return "const char *";
     case AOT_VOID: return "void";
     case AOT_LIST_INT: case AOT_LIST_FLOAT:
-    case AOT_LIST_BOOL: case AOT_LIST_STRING: return "AotList";
+    case AOT_LIST_BOOL: case AOT_LIST_STRING: return "AotList *";
     case AOT_MAP_INT: case AOT_MAP_FLOAT:
     case AOT_MAP_BOOL: case AOT_MAP_STRING: return "AotMap";
     default: return "int64_t";

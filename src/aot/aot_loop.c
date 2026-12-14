@@ -23,9 +23,9 @@ bool aot_for(Aot *a, AstNode *n) {
         AotSym *s = aot_declare(a, n->as.for_.name, aot_list_elem(it));
         if (!s) return false;
         uint32_t ix = a->vcounter++;
-        fprintf(a->out, "    for (size_t i%u = 0; i%u < %s.len; i%u++) {\n",
+        fprintf(a->out, "    for (size_t i%u = 0; i%u < %s->len; i%u++) {\n",
                 ix, ix, ls->cname, ix);
-        fprintf(a->out, "        %s %s = *(%s *)aot_list_at(&%s, i%u);\n",
+        fprintf(a->out, "        %s %s = *(%s *)aot_list_at(%s, i%u);\n",
                 aot_ctype(a, aot_list_elem(it)), s->cname,
                 aot_ctype(a, aot_list_elem(it)), ls->cname, ix);
         aot_loop_enter(a);

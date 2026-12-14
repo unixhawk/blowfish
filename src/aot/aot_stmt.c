@@ -90,7 +90,8 @@ bool aot_stmt(Aot *a, NodeId id) {
         if (t == AOT_BAD || t == AOT_VOID) { aot_error(a, n->span, "cannot infer local type"); return false; }
         AotSym *s = aot_declare(a, n->as.var.name, t);
         if (!s) return false;
-        fprintf(a->out, "    %s %s = ", aot_ctype(a, t), s->cname);
+        fprintf(a->out, "    %s%s %s = ", aot_ctype(a, t),
+                a->volatile_locals ? " volatile" : "", s->cname);
         if (n->as.var.init != BLOW_NONE) {
             if (aot_is_iface(t) || aot_is_func(t)) {
                 if (!aot_expr_as(a, n->as.var.init, t, &it)) return false;

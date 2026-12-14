@@ -16,7 +16,7 @@ what would make X better rather than merely bigger.
 - Cortex-M0+ image (compiled) and LM3S6965 QEMU execution;
 - AOT C99 backend for primitives, strings, lists, classes, simple enums and
   payload enums;
-- 247 automated checks, ASan/UBSan/Leak clean;
+- 248 automated checks, ASan/UBSan/Leak clean;
 - this book.
 
 ## 26.2 What is missing in AOT
@@ -27,7 +27,7 @@ what would make X better rather than merely bigger.
 - map iteration, map parameters/returns/fields, closure nesting and larger captures;
 - device classes, pointers, slices;
 - nested classes and string slices;
-- ownership management for strings/lists (currently allocated, not freed);
+- per-value ownership and freeing (the arena frees only at exit);
 - a direct/LLVM backend.
 
 ## 26.3 What is missing in the VM

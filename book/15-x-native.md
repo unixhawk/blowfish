@@ -229,13 +229,14 @@ classes, interfaces, lists or other function values are rejected.
 
 ## 15.10 Strings and lists
 
-Strings are `const char *`. Concatenation and `str()` allocate with `malloc`;
-the generated program does not free them. This is acceptable for short-lived
-CLI tools and is documented as a limitation.
+Strings are `const char *`. Concatenation and `str()` allocate from the generated
+arena. The arena is destroyed at process exit; there is no per-value `free`.
 
-Lists are generic arrays with an element size. Literals, `push`, indexing,
-assignment, `len` and `for` are supported. A list must have one element type;
-mixed or empty literals are rejected.
+Lists are a pointer to a generic array header (`AotList *`), so assignment and
+parameter passing alias the same list, matching the VM. Literals, `push`,
+indexing, assignment, `len` and `for` are supported. A list must have one element
+type; mixed or empty literals are rejected. Growth allocates a new arena block
+and copies the old buffer; the old block is reclaimed only at exit.
 
 ## 15.11 Unsupported constructs
 
@@ -259,11 +260,17 @@ works in `.neb` may not work in AOT.
 
 ## 15.12 Limits and ownership
 
-The generated C does not free strings or list buffers. It is not a long-running
-service runtime. A future AOT runtime would need arenas or reference counting.
+The generated C uses one arena for strings, lists, maps and closure captures,
+and destroys it at exit. There is no per-value free, so a long-running process
+would keep growing until exit. Reference counting or a real GC is future work.
 
 Classes are value structs, not reference-counted objects. A list of classes is
 not supported yet; a class containing a list is not supported.
+
+Functions containing `try` declare their scalar, string, list and interface
+locals `volatile`, because C does not guarantee the value of a local modified
+between `setjmp` and `longjmp` otherwise. Class locals are not promoted to
+arena pointers yet; that remains a documented limitation.
 
 ## 15.13 The native path vs the VM path
 
@@ -298,7 +305,8 @@ LLVM support today.
 - It supports primitives, strings, lists, maps, classes, enums, payload enums,
   interfaces, string exceptions and function values.
 - `--exe` produces a binary in one command.
-- Strings/lists allocate and are not freed.
+- Strings, lists, maps and captures allocate from an arena freed at exit.
+- Lists are pointer handles and alias like VM lists.
 - Maps and closures have documented subsets; concurrency, FFI and pointers are
   VM-only.
 - AOT interface values are copied unions; interface methods are primitive/string
